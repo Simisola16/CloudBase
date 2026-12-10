@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   LogOut,
+  MapPin,
   Megaphone,
   Menu,
   Moon,
@@ -36,6 +37,7 @@ import { useAuth, useTheme } from './providers';
 const ADMIN_NAV = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
   { href: '/admin/customers', label: 'Customers', icon: Users },
+  { href: '/admin/locations', label: 'Live Locations', icon: MapPin },
   { href: '/admin/organizations', label: 'Organizations', icon: Building2 },
   { href: '/admin/deployments', label: 'Database Deployments', icon: Database },
   { href: '/admin/providers', label: 'Providers', icon: Server },

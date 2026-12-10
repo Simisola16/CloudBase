@@ -10,6 +10,7 @@ import {
 } from '../lib/api-client';
 import { CommandPalette } from './command-palette';
 import { ChatAssistant } from './chat-assistant';
+import { PresenceTracker } from './presence-tracker';
 
 type Theme = 'dark' | 'light';
 
@@ -217,6 +218,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
               isAdmin={Boolean(user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role))}
             />
             <ChatAssistant openExternal={chatOpen} onOpenChange={setChatOpen} />
+            <PresenceTracker />
           </ToastProvider>
         </AuthContext.Provider>
       </CommandPaletteContext.Provider>
