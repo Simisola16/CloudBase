@@ -1,0 +1,218 @@
+'use client';
+
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { ToastProvider } from '@cloudbase/ui';
+import {
+  apiRequest,
+  getActiveOrganizationId,
+  setAccessToken,
+  setActiveOrganizationId,
+} from '../lib/api-client';
+import { CommandPalette } from './command-palette';
+import { ChatAssistant } from './chat-assistant';
+
+type Theme = 'dark' | 'light';
+
+interface ThemeContextValue {
+  theme: Theme;
+  toggleTheme: () => void;
+  setTheme: (theme: Theme) => void;
+}
+
+const ThemeContext = createContext<ThemeContextValue>({
+  theme: 'dark',
+  toggleTheme: () => {},
+  setTheme: () => {},
+});
+
+export function useTheme() {
+  return useContext(ThemeContext);
+}
+
+interface CommandPaletteContextValue {
+  openCommandPalette: () => void;
+  openAssistant: () => void;
+}
+
+const CommandPaletteContext = createContext<CommandPaletteContextValue>({
+  openCommandPalette: () => {},
+  openAssistant: () => {},
+});
+
+export function useCommandPalette() {
+  return useContext(CommandPaletteContext);
+}
+
+export interface UserSummary {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  mfaEnabled: boolean;
+  emailVerified: boolean;
+  createdAt: string;
+}
+
+export interface OrgMembership {
+  id: string;
+  name: string;
+  slug: string;
+  role: string;
+  isPersonal: boolean;
+  status: string;
+}
+
+interface AuthContextValue {
+  user: UserSummary | null;
+  organizations: OrgMembership[];
+  activeOrg: OrgMembership | null;
+  loading: boolean;
+  selectOrg: (orgId: string) => void;
+  refreshSession: () => Promise<void>;
+  setSession: (accessToken: string, user: UserSummary) => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue>({
+  user: null,
+  organizations: [],
+  activeOrg: null,
+  loading: true,
+  selectOrg: () => {},
+  refreshSession: async () => {},
+  setSession: async () => {},
+  logout: async () => {},
+});
+
+export function useAuth() {
+  return useContext(AuthContext);
+}
+
+export function AppProviders({ children }: { children: React.ReactNode }) {
+  const [theme, setThemeState] = useState<Theme>('dark');
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [user, setUser] = useState<UserSummary | null>(null);
+  const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
+  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const stored = typeof window !== 'undefined' ? (window.localStorage.getItem('cb_theme') as Theme | null) : null;
+    const initial: Theme = stored === 'light' || stored === 'dark' ? stored : 'dark';
+    setThemeState(initial);
+    document.documentElement.classList.toggle('dark', initial === 'dark');
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const setTheme = useCallback((next: Theme) => {
+    setThemeState(next);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('cb_theme', next);
+      document.documentElement.classList.toggle('dark', next === 'dark');
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+  }, [theme, setTheme]);
+
+  const loadMe = useCallback(async () => {
+    const me = await apiRequest<{ user: UserSummary; organizations: OrgMembership[] }>('/auth/me');
+    setUser(me.user);
+    setOrganizations(me.organizations);
+    const saved = getActiveOrganizationId();
+    const valid = me.organizations.find((o) => o.id === saved) ?? me.organizations[0] ?? null;
+    if (valid) {
+      setSelectedOrgId(valid.id);
+      setActiveOrganizationId(valid.id);
+    }
+  }, []);
+
+  const refreshSession = useCallback(async () => {
+    setLoading(true);
+    try {
+      const refreshed = await apiRequest<{ accessToken: string; user: UserSummary }>('/auth/refresh', {
+        method: 'POST',
+        skipAuthRetry: true,
+      });
+      setAccessToken(refreshed.accessToken);
+      await loadMe();
+    } catch {
+      setAccessToken(null);
+      setUser(null);
+      setOrganizations([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [loadMe]);
+
+  useEffect(() => {
+    refreshSession();
+  }, [refreshSession]);
+
+  const setSession = useCallback(
+    async (accessToken: string, loggedUser: UserSummary) => {
+      setAccessToken(accessToken);
+      setUser(loggedUser);
+      try {
+        await loadMe();
+      } catch {
+        // Keep basic user state if org load fails transiently
+      }
+    },
+    [loadMe],
+  );
+
+  const selectOrg = useCallback((orgId: string) => {
+    setSelectedOrgId(orgId);
+    setActiveOrganizationId(orgId);
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiRequest('/auth/logout', { method: 'POST' });
+    } catch {
+      // Ignore network errors during logout
+    }
+    setAccessToken(null);
+    setActiveOrganizationId(null);
+    setUser(null);
+    setOrganizations([]);
+    setSelectedOrgId(null);
+  }, []);
+
+  const activeOrg = organizations.find((o) => o.id === selectedOrgId) ?? organizations[0] ?? null;
+
+  return (
+    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+      <CommandPaletteContext.Provider value={{ openCommandPalette: () => setCommandOpen(true), openAssistant: () => setChatOpen(true) }}>
+        <AuthContext.Provider
+          value={{ user, organizations, activeOrg, loading, selectOrg, refreshSession, setSession, logout }}
+        >
+          <ToastProvider>
+            {children}
+            <CommandPalette
+              open={commandOpen}
+              onClose={() => setCommandOpen(false)}
+              theme={theme}
+              toggleTheme={toggleTheme}
+              isAdmin={Boolean(user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role))}
+            />
+            <ChatAssistant openExternal={chatOpen} onOpenChange={setChatOpen} />
+          </ToastProvider>
+        </AuthContext.Provider>
+      </CommandPaletteContext.Provider>
+    </ThemeContext.Provider>
+  );
+}

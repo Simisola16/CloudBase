@@ -1,0 +1,23 @@
+{
+  "name": "cloudbase-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudbase frontend monorepo — Next.js App Router web application, UI design system, and shared client contracts.",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "web",
+    "ui",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @cloudbase/web",
+    "build": "npm run build -w @cloudbase/web",
+    "start": "npm run start -w @cloudbase/web",
+    "typecheck": "npm run typecheck -w @cloudbase/ui && npm run typecheck -w @cloudbase/web"
+  },
+  "devDependencies": {
+    "typescript": "~5.8.3"
+  }
+}

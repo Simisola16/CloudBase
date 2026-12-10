@@ -1,0 +1,111 @@
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') || 'http://localhost:4000/v1';
+
+export class ApiClientError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly status: number,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = 'ApiClientError';
+  }
+}
+
+let inMemoryAccessToken: string | null = null;
+let activeOrgId: string | null = null;
+
+export function setAccessToken(token: string | null) {
+  inMemoryAccessToken = token;
+}
+
+export function getAccessToken(): string | null {
+  return inMemoryAccessToken;
+}
+
+export function setActiveOrganizationId(orgId: string | null) {
+  activeOrgId = orgId;
+  if (typeof window !== 'undefined') {
+    if (orgId) window.localStorage.setItem('cb_org_id', orgId);
+    else window.localStorage.removeItem('cb_org_id');
+  }
+}
+
+export function getActiveOrganizationId(): string | null {
+  if (activeOrgId) return activeOrgId;
+  if (typeof window !== 'undefined') {
+    activeOrgId = window.localStorage.getItem('cb_org_id');
+  }
+  return activeOrgId;
+}
+
+export interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  body?: unknown;
+  headers?: Record<string, string>;
+  organizationId?: string | null;
+  skipAuthRetry?: boolean;
+}
+
+export async function apiRequest<T = any>(path: string, options: RequestOptions = {}): Promise<T> {
+  const url = path.startsWith('http') ? path : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'X-Requested-With': 'cloudbase',
+    ...(options.headers ?? {}),
+  };
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (inMemoryAccessToken) {
+    headers.Authorization = `Bearer ${inMemoryAccessToken}`;
+  }
+  const org = options.organizationId !== undefined ? options.organizationId : getActiveOrganizationId();
+  if (org) {
+    headers['X-Organization-Id'] = org;
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      credentials: 'include',
+    });
+  } catch {
+    throw new ApiClientError('NETWORK_ERROR', 'Unable to connect to the Cloudbase API.', 0);
+  }
+
+  if (res.status === 401 && !options.skipAuthRetry && !path.startsWith('/auth/')) {
+    try {
+      const refreshRes = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'X-Requested-With': 'cloudbase' },
+        credentials: 'include',
+      });
+      if (refreshRes.ok) {
+        const refreshed = await refreshRes.json();
+        if (refreshed?.data?.accessToken) {
+          inMemoryAccessToken = refreshed.data.accessToken;
+          return apiRequest<T>(path, { ...options, skipAuthRetry: true });
+        }
+      }
+    } catch {
+      // Refresh failed; fall through to 401 error
+    }
+  }
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = json?.error ?? {};
+    throw new ApiClientError(
+      err.code || 'REQUEST_FAILED',
+      err.message || `Request failed with status ${res.status}`,
+      res.status,
+      err.details,
+    );
+  }
+  return (json?.data !== undefined ? json.data : json) as T;
+}
