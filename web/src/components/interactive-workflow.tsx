@@ -27,7 +27,7 @@ const WORKFLOW_STEPS = [
     title: 'Queue Idempotent Provisioning',
     summary: 'Validate plan quotas and dispatch a locked, retry-safe BullMQ deployment job.',
     detail:
-      'Every provisioning call validates account status, active Stripe subscription, instance quotas and region availability. Sending the same Idempotency-Key safely deduplicates retries.',
+      'Every provisioning call validates account status, active subscription, instance quotas and region availability. Sending the same Idempotency-Key safely deduplicates retries.',
     artifact: 'POST /v1/databases (Idempotency-Key) -> 202 Accepted { jobId, QUEUED }',
   },
   {
@@ -43,7 +43,7 @@ const WORKFLOW_STEPS = [
     title: 'Monitor, Meter & Reconcile',
     summary: 'Track provider telemetry, hourly idempotent usage metering, USD budgets and backups.',
     detail:
-      'Scheduled workers reconcile Cloudbase state against live provider states, record hourly usage without double-charging and display estimated spend separately from finalized Stripe invoices.',
+      'Scheduled workers reconcile Cloudbase state against live provider states, record hourly usage without double-charging and display estimated spend separately from finalized USD invoices.',
     artifact: 'GET /v1/usage/summary -> Estimated vs Finalized USD Spend',
   },
 ];
@@ -141,9 +141,9 @@ const CONSOLE_VIEWS = [
     id: 'billing',
     label: 'USD Billing Ledger',
     icon: CreditCard,
-    headline: 'Verified Stripe Webhooks & Auditable Ledger',
+    headline: 'Verified Flutterwave Webhooks & Auditable USD Ledger',
     description:
-      'Never trust client redirects. Every subscription transition, invoice, payment retry and refund is driven by signature-verified, idempotent Stripe webhooks and recorded in an internal USD ledger.',
+      'Never trust client redirects. Every subscription transition, invoice, payment retry and refund is confirmed via server-side Flutterwave transaction verification and signed webhooks, then recorded in an internal USD ledger.',
     bullets: ['Retail USD plans decoupled from provider-specific tiers', 'Estimated mid-period usage kept separate from finalized bills', 'Admin margin visibility comparing retail revenue vs. provider costs'],
     rows: [
       ['SUBSCRIPTION_CHARGE', 'Growth Plan (Monthly)', '$99.00', 'Finalized', 'PAID'],

@@ -9,7 +9,7 @@ export default function AdminPaymentsPage() {
   return (
     <AdminTableView
       title="Payments"
-      subtitle="Stripe payment attempts, successes, failures and refunds."
+      subtitle="Flutterwave USD payment attempts, successes, failures and refunds."
       endpoint="/admin/payments"
       columns={[
         { key: 'org', header: 'Organization', render: (r) => r.organization?.name ?? '—' },

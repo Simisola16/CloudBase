@@ -54,9 +54,10 @@ export default function AdminSystemHealthPage() {
         </div>
 
         {health && (
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card><CardContent><div className="text-xs text-slate-500">PostgreSQL Control Plane</div><div className="mt-2"><StatusBadge status={health.database === 'up' ? 'OPERATIONAL' : 'MAJOR_OUTAGE'} /></div></CardContent></Card>
             <Card><CardContent><div className="text-xs text-slate-500">Redis / BullMQ Queue</div><div className="mt-2"><StatusBadge status={health.redis?.status === 'up' ? 'OPERATIONAL' : health.redis?.status === 'unconfigured' ? 'NOT_CONFIGURED' : 'DEGRADED_PERFORMANCE'} /></div></CardContent></Card>
+            <Card><CardContent><div className="text-xs text-slate-500">Flutterwave Billing (USD)</div><div className="mt-2"><StatusBadge status={health.configFlags?.isFlutterwaveConfigured ? 'OPERATIONAL' : 'NOT_CONFIGURED'} /></div></CardContent></Card>
             <Card><CardContent><div className="text-xs text-slate-500">Failed Provisioning Jobs</div><div className="mt-1 text-2xl font-semibold">{health.failedJobs}</div></CardContent></Card>
           </div>
         )}

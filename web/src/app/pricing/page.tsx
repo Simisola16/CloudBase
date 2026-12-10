@@ -138,7 +138,7 @@ export default function PricingPage() {
               Transparent Retail Infrastructure Plans
             </h1>
             <p className="text-sm text-slate-600 dark:text-[#A8B3C5]">
-              All prices are billed in USD through Stripe. Retail subscriptions include platform entitlements with
+              All prices are billed in USD through Flutterwave. Retail subscriptions include platform entitlements with
               provider-specific resource mappings configured per deployment.
             </p>
           </div>

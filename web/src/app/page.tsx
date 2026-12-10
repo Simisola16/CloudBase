@@ -32,7 +32,7 @@ const SECURITY_STRIP = [
   { label: 'AES-256-GCM', detail: 'Encrypted provider secrets' },
   { label: 'TOTP MFA + RBAC', detail: '8 granular platform & org roles' },
   { label: 'Idempotent Queue', detail: 'BullMQ + provider readiness polling' },
-  { label: 'Verified Billing', detail: 'Signed Stripe webhooks & USD ledger' },
+  { label: 'Verified Billing', detail: 'Signed Flutterwave webhooks & USD ledger' },
   { label: 'OpenTelemetry', detail: 'Request IDs & redacted Pino logs' },
 ];
 

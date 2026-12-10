@@ -55,7 +55,7 @@ export default function AdminPricingPage() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Pricing &amp; Plan Management (USD)</h1>
           <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-            Edit retail subscription prices, annual discounts and plan status. Changes propagate live to /pricing and Stripe checkout.
+            Edit retail subscription prices, annual discounts and plan status. Changes propagate live to /pricing and Flutterwave USD checkout.
           </p>
         </div>
 

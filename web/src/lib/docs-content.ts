@@ -114,7 +114,7 @@ export const DOC_PAGES: DocPageData[] = [
       {
         heading: 'Control Plane vs External Data Plane',
         paragraphs: [
-          'Cloudbase separates infrastructure orchestration from database hosting. The Cloudbase control plane manages authentication, organization workspaces, RBAC, Stripe subscriptions, usage metering, idempotent provisioning jobs and audit logs.',
+          'Cloudbase separates infrastructure orchestration from database hosting. The Cloudbase control plane manages authentication, organization workspaces, RBAC, Flutterwave USD subscriptions, usage metering, idempotent provisioning jobs and audit logs.',
           'External infrastructure providers (MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2) run the actual database instances, storage volumes, replication and provider-managed backups.',
         ],
       },
@@ -423,12 +423,12 @@ $url = json_decode(curl_exec($ch), true)["data"]["url"];`,
     slug: 'webhooks',
     section: 'Developer API',
     title: 'Webhooks',
-    summary: 'Verified Stripe webhook signature checking and idempotent event deduplication.',
+    summary: 'Verified Flutterwave webhook signature checking, server-side transaction verification and idempotent deduplication.',
     body: [
       {
         heading: 'Verified Payment State Transitions',
         paragraphs: [
-          'Cloudbase never trusts frontend checkout redirect URLs as proof of payment. POST /v1/billing/webhooks/stripe verifies the Stripe-Signature header over the raw request body, persists a unique WebhookEvent record per Stripe event ID and updates subscriptions, invoices, payments and ledger entries atomically.',
+          'Cloudbase never trusts frontend checkout redirect URLs as proof of payment. POST /v1/billing/webhooks/flutterwave validates the verif-hash header in constant time, verifies successful USD charges via Flutterwave /v3/transactions/:id/verify, persists a unique WebhookEvent record per event and updates subscriptions, invoices, payments and ledger entries atomically.',
         ],
       },
     ],

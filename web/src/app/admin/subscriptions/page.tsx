@@ -9,7 +9,7 @@ export default function AdminSubscriptionsPage() {
   return (
     <AdminTableView
       title="Subscriptions"
-      subtitle="Customer organization subscriptions synced with Stripe."
+      subtitle="Customer organization USD subscriptions synced with Flutterwave."
       endpoint="/admin/subscriptions"
       columns={[
         { key: 'org', header: 'Organization', render: (r) => r.organization?.name ?? '—' },
