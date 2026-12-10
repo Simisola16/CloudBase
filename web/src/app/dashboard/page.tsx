@@ -27,7 +27,7 @@ interface OverviewPayload {
 }
 
 export default function DashboardOverviewPage() {
-  const { activeOrg } = useAuth();
+  const { activeOrg, loading: authLoading } = useAuth();
   const [data, setData] = useState<OverviewPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,8 +46,12 @@ export default function DashboardOverviewPage() {
   };
 
   useEffect(() => {
-    if (activeOrg) load();
-  }, [activeOrg?.id]);
+    if (activeOrg) {
+      load();
+    } else if (!authLoading) {
+      setLoading(false);
+    }
+  }, [activeOrg?.id, authLoading]);
 
   return (
     <DashboardShell>

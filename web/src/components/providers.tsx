@@ -128,7 +128,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   }, [theme, setTheme]);
 
   const loadMe = useCallback(async () => {
-    const me = await apiRequest<{ user: UserSummary; organizations: OrgMembership[] }>('/auth/me');
+    const me = await apiRequest<{ user: UserSummary; organizations: OrgMembership[] }>('/auth/me', {
+      organizationId: null,
+    });
     setUser(me.user);
     setOrganizations(me.organizations);
     const saved = getActiveOrganizationId();
@@ -136,6 +138,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     if (valid) {
       setSelectedOrgId(valid.id);
       setActiveOrganizationId(valid.id);
+    } else {
+      setSelectedOrgId(null);
+      setActiveOrganizationId(null);
     }
   }, []);
 
@@ -164,6 +169,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const setSession = useCallback(
     async (accessToken: string, loggedUser: UserSummary) => {
       setAccessToken(accessToken);
+      setActiveOrganizationId(null);
+      setSelectedOrgId(null);
       setUser(loggedUser);
       try {
         await loadMe();

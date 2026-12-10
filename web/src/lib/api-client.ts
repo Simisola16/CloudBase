@@ -61,7 +61,13 @@ export async function apiRequest<T = any>(path: string, options: RequestOptions 
   if (inMemoryAccessToken) {
     headers.Authorization = `Bearer ${inMemoryAccessToken}`;
   }
-  const org = options.organizationId !== undefined ? options.organizationId : getActiveOrganizationId();
+  const skipDefaultOrg = path.startsWith('/auth/') || path.startsWith('/admin/');
+  const org =
+    options.organizationId !== undefined
+      ? options.organizationId
+      : skipDefaultOrg
+        ? null
+        : getActiveOrganizationId();
   if (org) {
     headers['X-Organization-Id'] = org;
   }
