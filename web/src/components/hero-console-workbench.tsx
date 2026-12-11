@@ -362,9 +362,9 @@ export function HeroConsoleWorkbench() {
 
                       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2 dark:border-[#24344B]/80">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {dep.topology.map((node) => (
+                          {dep.topology.map((node, idx) => (
                             <span
-                              key={node}
+                              key={`${dep.id}-${node}-${idx}`}
                               className="inline-flex items-center gap-1 rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-700 dark:bg-[#16263E] dark:text-[#A8B3C5]"
                             >
                               <span className="h-1 w-1 rounded-full bg-[#3978F6]" />
