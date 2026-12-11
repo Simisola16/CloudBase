@@ -348,13 +348,18 @@ export function DatabasesView({
                         setEngine(p.engines[0] ?? 'POSTGRESQL');
                         setRegion(p.regions[0]?.code ?? 'us-east');
                       }}
-                      className={`rounded-lg border p-3 text-left transition-colors ${
+                      className={`min-w-0 overflow-hidden rounded-lg border p-3 text-left transition-colors ${
                         sel ? 'border-[#3978F6] bg-[#3978F6]/10' : 'border-slate-200 dark:border-[#24344B]'
                       }`}
                     >
-                      <div className="text-xs font-semibold text-slate-900 dark:text-white">{p.name}</div>
-                      <div className="mt-1 font-mono text-[10px] text-slate-500">{p.engines.join(', ')}</div>
-                      <div className="mt-2"><StatusBadge status={p.availability} /></div>
+                      <div className="truncate text-xs font-semibold text-slate-900 dark:text-white">{p.name}</div>
+                      <div className="mt-1 truncate font-mono text-[10px] text-slate-500">{p.engines.join(', ')}</div>
+                      <div className="mt-2 max-w-full overflow-hidden">
+                        <StatusBadge
+                          status={p.availability}
+                          label={p.availability === 'AWAITING_CREDENTIALS' ? 'Awaiting Keys' : undefined}
+                        />
+                      </div>
                     </button>
                   );
                 })}

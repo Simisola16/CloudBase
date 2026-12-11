@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button, DataTable, useToast, type Column } from '@cloudbase/ui';
-import { AdminShell } from './admin-shell';
+import { AdminShell, useAdminAccess } from './admin-shell';
 import { apiRequest } from '../lib/api-client';
 
 export function AdminTableView({
@@ -24,10 +24,12 @@ export function AdminTableView({
   emptyDescription?: string;
 }) {
   const { notify } = useToast();
+  const { isAdmin } = useAdminAccess();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
+    if (!isAdmin) return;
     setLoading(true);
     try {
       const data = await apiRequest<any>(endpoint);
@@ -40,8 +42,9 @@ export function AdminTableView({
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     load();
-  }, [endpoint]);
+  }, [endpoint, isAdmin]);
 
   return (
     <AdminShell>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { Button, Input } from './primitives';
 import { cn } from './cn';
@@ -16,19 +16,48 @@ export interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, description, children, footer, maxWidthClassName = 'max-w-lg' }: ModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+
+    const focusTimer = window.requestAnimationFrame(() => {
+      const container = dialogRef.current;
+      if (!container) return;
+      const firstInput = container.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])',
+      );
+      if (firstInput) firstInput.focus();
+      else container.focus();
+    });
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.cancelAnimationFrame(focusTimer);
+      window.removeEventListener('keydown', onKey);
+      previouslyFocused?.focus?.();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]" role="dialog" aria-modal="true">
-      <div className={cn('w-full rounded-lg border border-slate-200 bg-white shadow-xl dark:border-[#24344B] dark:bg-[#101D30]', maxWidthClassName)}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className={cn('w-full rounded-lg border border-slate-200 bg-white shadow-xl outline-none dark:border-[#24344B] dark:bg-[#101D30]', maxWidthClassName)}
+      >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-[#24344B]">
           <div>
             <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>

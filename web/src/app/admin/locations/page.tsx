@@ -14,7 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input } from '@cloudbase/ui';
-import { AdminShell } from '../../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { API_BASE_URL, apiRequest, getAccessToken } from '../../../lib/api-client';
 
 interface LiveClientLocation {
@@ -89,6 +89,7 @@ function sourceLabel(src: string | null): string {
 }
 
 export default function AdminLiveLocationsPage() {
+  const { isAdmin } = useAdminAccess();
   const [snapshot, setSnapshot] = useState<LiveLocationsSnapshot | null>(null);
   const [streamState, setStreamState] = useState<'connecting' | 'live' | 'polling'>('connecting');
   const [search, setSearch] = useState('');
@@ -114,6 +115,7 @@ export default function AdminLiveLocationsPage() {
 
   // Authenticated SSE stream using fetch() ReadableStream (keeps Bearer token out of URLs)
   useEffect(() => {
+    if (!isAdmin) return;
     let active = true;
     let reconnectTimer: number | null = null;
     let fallbackInterval: number | null = null;
@@ -199,7 +201,7 @@ export default function AdminLiveLocationsPage() {
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
       if (fallbackInterval !== null) window.clearInterval(fallbackInterval);
     };
-  }, [loadOnce]);
+  }, [loadOnce, isAdmin]);
 
   const clients = snapshot?.clients ?? [];
   const filtered = useMemo(() => {

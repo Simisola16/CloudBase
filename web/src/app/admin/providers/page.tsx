@@ -3,15 +3,17 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, PlugZap } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge, useToast } from '@cloudbase/ui';
-import { AdminShell } from '../../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminProvidersPage() {
   const { notify } = useToast();
+  const { isAdmin } = useAdminAccess();
   const [providers, setProviders] = useState<any[]>([]);
   const [testing, setTesting] = useState<string | null>(null);
 
   const load = async () => {
+    if (!isAdmin) return;
     try {
       setProviders(await apiRequest<any[]>('/admin/providers'));
     } catch (err) {
@@ -20,8 +22,9 @@ export default function AdminProvidersPage() {
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     load();
-  }, []);
+  }, [isAdmin]);
 
   const toggleEnabled = async (code: string, isEnabled: boolean) => {
     try {

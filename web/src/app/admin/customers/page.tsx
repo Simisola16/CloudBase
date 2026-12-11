@@ -4,17 +4,19 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MapPin, RefreshCw } from 'lucide-react';
 import { Badge, Button, DataTable, Input, Modal, StatusBadge, useToast, type Column } from '@cloudbase/ui';
-import { AdminShell } from '../../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminCustomersPage() {
   const { notify } = useToast();
+  const { isAdmin } = useAdminAccess();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [suspendTarget, setSuspendTarget] = useState<any>(null);
   const [reason, setReason] = useState('');
 
   const load = async () => {
+    if (!isAdmin) return;
     setLoading(true);
     try {
       setRows(await apiRequest<any[]>('/admin/customers'));
@@ -26,12 +28,13 @@ export default function AdminCustomersPage() {
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     load();
     const timer = window.setInterval(() => {
       apiRequest<any[]>('/admin/customers').then(setRows).catch(() => {});
     }, 10_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isAdmin]);
 
   const suspend = async (e: React.FormEvent) => {
     e.preventDefault();

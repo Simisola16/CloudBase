@@ -3,15 +3,18 @@
 import React, { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, StatusBadge, useToast } from '@cloudbase/ui';
-import { AdminShell } from '../../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminProviderCredentialsPage() {
   const { notify } = useToast();
+  const { isAdmin } = useAdminAccess();
   const [providers, setProviders] = useState<any[]>([]);
   const [forms, setForms] = useState<Record<string, Record<string, string>>>({});
+  const [unlockedFields, setUnlockedFields] = useState<Record<string, boolean>>({});
 
   const load = async () => {
+    if (!isAdmin) return;
     try {
       const list = await apiRequest<any[]>('/admin/providers');
       const withMeta = await Promise.all(
@@ -27,8 +30,9 @@ export default function AdminProviderCredentialsPage() {
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     load();
-  }, []);
+  }, [isAdmin]);
 
   const setField = (code: string, field: string, value: string) => {
     setForms((prev) => ({ ...prev, [code]: { ...(prev[code] ?? {}), [field]: value } }));
@@ -69,20 +73,34 @@ export default function AdminProviderCredentialsPage() {
                   <StatusBadge status={p.credMeta?.configured ? 'ACTIVE' : 'AWAITING_CREDENTIALS'} label={p.credMeta?.configured ? 'Configured' : 'Awaiting Credentials'} />
                 </CardHeader>
                 <CardContent>
-                  <form onSubmit={(e) => save(p.code, e)} className="space-y-3 text-xs">
-                    {fields.map((field: string) => (
-                      <div key={field}>
-                        <label className="mb-1 block font-mono text-[11px] text-slate-600 dark:text-[#A8B3C5]">
-                          {field} {p.requiredCredentialFields?.includes(field) ? '*' : '(optional)'}
-                        </label>
-                        <Input
-                          type={/secret|token|key/i.test(field) ? 'password' : 'text'}
-                          value={forms[p.code]?.[field] ?? ''}
-                          onChange={(e) => setField(p.code, field, e.target.value)}
-                          placeholder="Write-only (never displayed after save)"
-                        />
-                      </div>
-                    ))}
+                  <form onSubmit={(e) => save(p.code, e)} autoComplete="off" className="space-y-3 text-xs">
+                    {fields.map((field: string) => {
+                      const isSecret = /secret|token|key/i.test(field);
+                      const fieldKey = `${p.code}:${field}`;
+                      const inputId = `provider-cred-${p.code}-${field}`;
+                      return (
+                        <div key={field}>
+                          <label htmlFor={inputId} className="mb-1 block font-mono text-[11px] text-slate-600 dark:text-[#A8B3C5]">
+                            {field} {p.requiredCredentialFields?.includes(field) ? '*' : '(optional)'}
+                          </label>
+                          <Input
+                            id={inputId}
+                            name={`cb_provider_cred_${p.code}_${field}`}
+                            type={isSecret ? 'password' : 'text'}
+                            autoComplete={isSecret ? 'new-password' : 'off'}
+                            spellCheck={false}
+                            data-lpignore="true"
+                            data-1p-ignore="true"
+                            data-form-type="other"
+                            readOnly={!unlockedFields[fieldKey]}
+                            onFocus={() => setUnlockedFields((prev) => (prev[fieldKey] ? prev : { ...prev, [fieldKey]: true }))}
+                            value={forms[p.code]?.[field] ?? ''}
+                            onChange={(e) => setField(p.code, field, e.target.value)}
+                            placeholder="Write-only (never displayed after save)"
+                          />
+                        </div>
+                      );
+                    })}
                     <Button type="submit" size="sm">Encrypt &amp; Save Credentials</Button>
                   </form>
                 </CardContent>

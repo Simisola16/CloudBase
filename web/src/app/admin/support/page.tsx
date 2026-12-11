@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState } from 'react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, Select, StatusBadge, Tabs, Textarea, useToast, type Column } from '@cloudbase/ui';
-import { AdminShell } from '../../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminSupportPage() {
   const { notify } = useToast();
+  const { isAdmin } = useAdminAccess();
   const [tab, setTab] = useState('tickets');
   const [tickets, setTickets] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
@@ -15,6 +16,7 @@ export default function AdminSupportPage() {
   const [isInternal, setIsInternal] = useState(false);
 
   const load = async () => {
+    if (!isAdmin) return;
     try {
       const [t, l] = await Promise.all([apiRequest<any[]>('/admin/support/tickets'), apiRequest<any[]>('/admin/leads')]);
       setTickets(t);
@@ -25,8 +27,9 @@ export default function AdminSupportPage() {
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     load();
-  }, []);
+  }, [isAdmin]);
 
   const openTicket = async (id: string) => {
     setSelected(await apiRequest(`/admin/support/tickets/${id}`));

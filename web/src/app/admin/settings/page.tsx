@@ -2,20 +2,25 @@
 
 import React, { useEffect, useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, useToast } from '@cloudbase/ui';
-import { AdminShell } from '../../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminSettingsPage() {
   const { notify } = useToast();
+  const { isAdmin } = useAdminAccess();
   const [settings, setSettings] = useState<any[]>([]);
   const [key, setKey] = useState('');
   const [val, setVal] = useState('');
   const [desc, setDesc] = useState('');
 
   const load = async () => {
+    if (!isAdmin) return;
     setSettings(await apiRequest<any[]>('/admin/settings').catch(() => []));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (!isAdmin) return;
+    load();
+  }, [isAdmin]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();

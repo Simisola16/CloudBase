@@ -3,15 +3,17 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, StatusBadge, useToast } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
-import { AdminShell } from '../../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminPricingPage() {
   const { notify } = useToast();
+  const { isAdmin } = useAdminAccess();
   const [plans, setPlans] = useState<any[]>([]);
   const [edits, setEdits] = useState<Record<string, { monthlyUsd: string; discount: string }>>({});
 
   const load = async () => {
+    if (!isAdmin) return;
     try {
       const data = await apiRequest<any[]>('/admin/plans');
       setPlans(data);
@@ -29,8 +31,9 @@ export default function AdminPricingPage() {
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     load();
-  }, []);
+  }, [isAdmin]);
 
   const savePlan = async (plan: any) => {
     const ed = edits[plan.code];

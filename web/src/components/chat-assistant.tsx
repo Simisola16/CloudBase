@@ -38,7 +38,7 @@ const INITIAL_MESSAGE: ChatMessage = {
   followUps: ASSISTANT_STARTER_PROMPTS.slice(0, 4),
 };
 
-function renderFormattedText(text: string) {
+export function renderFormattedText(text: string) {
   return text.split('\n').map((line, i) => {
     if (line.trim() === '---') {
       return <hr key={i} className="my-2 border-slate-200 dark:border-[#24344B]" />;
@@ -166,7 +166,7 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
           type="button"
           onClick={() => setOpenState(true)}
           aria-label="Open Cloudbase AI Assistant"
-          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2.5 rounded-full border border-[#3978F6]/50 bg-[#08111F] px-4 py-3 text-xs font-semibold text-white shadow-2xl transition-all hover:scale-[1.02] hover:border-[#55A6FF] hover:bg-[#101D30]"
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 rounded-full border border-[#3978F6]/50 bg-[#08111F] px-4 py-3 text-xs font-semibold text-white shadow-2xl transition-all hover:scale-[1.02] hover:border-[#55A6FF] hover:bg-[#101D30]"
         >
           <span className="relative flex h-2.5 w-2.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#55A6FF] opacity-60" />

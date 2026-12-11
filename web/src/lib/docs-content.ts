@@ -241,7 +241,64 @@ $token = json_decode(curl_exec($ch), true)["data"]["accessToken"];`,
         ],
       },
     ],
-    snippets: { title: 'List Deployments', items: multiLangProvision('mongodb-atlas', 'analytics-cluster', 'eu-west', 'professional') },
+    snippets: {
+      title: 'List Deployments',
+      items: [
+        {
+          language: 'javascript',
+          label: 'JavaScript',
+          code: `const res = await fetch("https://api.cloudbase.example/v1/databases?page=1&limit=20", {
+  method: "GET",
+  headers: {
+    "Accept": "application/json",
+    "X-API-Key": process.env.CLOUDBASE_API_KEY
+  }
+});
+const { data, meta } = await res.json();
+console.log(data, meta.pagination);`,
+        },
+        {
+          language: 'typescript',
+          label: 'TypeScript',
+          code: `const res = await fetch("https://api.cloudbase.example/v1/databases?page=1&limit=20", {
+  method: "GET",
+  headers: {
+    Accept: "application/json",
+    "X-API-Key": process.env.CLOUDBASE_API_KEY ?? "",
+  },
+});
+const { data, meta }: { data: Array<{ id: string; name: string; status: string }>; meta: { requestId: string } } = await res.json();`,
+        },
+        {
+          language: 'python',
+          label: 'Python',
+          code: `import os, requests
+
+res = requests.get(
+    "https://api.cloudbase.example/v1/databases",
+    params={"page": 1, "limit": 20},
+    headers={"X-API-Key": os.environ["CLOUDBASE_API_KEY"]},
+)
+payload = res.json()
+print(payload["data"])`,
+        },
+        {
+          language: 'php',
+          label: 'PHP',
+          code: `<?php
+$ch = curl_init("https://api.cloudbase.example/v1/databases?page=1&limit=20");
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        "Accept: application/json",
+        "X-API-Key: " . getenv("CLOUDBASE_API_KEY"),
+    ],
+]);
+$response = json_decode(curl_exec($ch), true);
+print_r($response["data"]);`,
+        },
+      ],
+    },
   },
   {
     slug: 'mongodb-integration',

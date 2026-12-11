@@ -3,20 +3,25 @@
 import React, { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Select, Textarea, useToast } from '@cloudbase/ui';
-import { AdminShell } from '../../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminAnnouncementsPage() {
   const { notify } = useToast();
+  const { isAdmin } = useAdminAccess();
   const [items, setItems] = useState<any[]>([]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [severity, setSeverity] = useState('info');
 
   const load = async () => {
+    if (!isAdmin) return;
     setItems(await apiRequest<any[]>('/admin/announcements').catch(() => []));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (!isAdmin) return;
+    load();
+  }, [isAdmin]);
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();

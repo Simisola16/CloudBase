@@ -57,6 +57,14 @@ const ADMIN_NAV = [
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
+export const STAFF_ROLES = ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'] as const;
+
+export function useAdminAccess() {
+  const { user, loading } = useAuth();
+  const isAdmin = Boolean(user && (STAFF_ROLES as readonly string[]).includes(user.role));
+  return { user, loading, isAdmin };
+}
+
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -64,7 +72,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const authorized = user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role);
+  const authorized = Boolean(user && (STAFF_ROLES as readonly string[]).includes(user.role));
 
   if (loading) {
     return (
@@ -74,7 +82,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!authorized) {
+  if (!authorized || !user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 bg-[#08111F] text-white text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-full border border-red-500/30 bg-red-500/10">
@@ -175,7 +183,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div className="fixed inset-0 z-[60] flex lg:hidden">
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
           <div className="relative flex w-72 max-w-[85vw] flex-col bg-white dark:bg-[#0B1526] border-r border-slate-200 dark:border-[#24344B]">
             <div className="flex h-14 items-center justify-between px-4 border-b border-slate-200 dark:border-[#24344B]">

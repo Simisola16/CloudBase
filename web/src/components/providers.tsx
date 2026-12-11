@@ -6,8 +6,10 @@ import {
   apiRequest,
   getAccessToken,
   getActiveOrganizationId,
+  hasSessionHint,
   setAccessToken,
   setActiveOrganizationId,
+  setHasSessionHint,
 } from '../lib/api-client';
 import { CommandPalette } from './command-palette';
 import { ChatAssistant } from './chat-assistant';
@@ -147,6 +149,14 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshSession = useCallback(async () => {
+    // Avoid firing unauthenticated /auth/refresh (401 console noise) for visitors with no active session hint
+    if (!hasSessionHint() && !getAccessToken()) {
+      setUser(null);
+      setOrganizations([]);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     try {
       const refreshed = await apiRequest<{ accessToken: string; user: UserSummary }>('/auth/refresh', {
@@ -154,17 +164,20 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         skipAuthRetry: true,
       });
       setAccessToken(refreshed.accessToken);
+      setHasSessionHint(true);
       await loadMe();
     } catch {
       // Fallback for browsers blocking cross-site third-party cookies across redirects (e.g. Flutterwave return)
       if (getAccessToken()) {
         try {
           await loadMe();
+          setHasSessionHint(true);
           return;
         } catch {
           // Token expired or revoked — clear below
         }
       }
+      setHasSessionHint(false);
       setAccessToken(null);
       setUser(null);
       setOrganizations([]);
@@ -180,6 +193,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const setSession = useCallback(
     async (accessToken: string, loggedUser: UserSummary) => {
       setAccessToken(accessToken);
+      setHasSessionHint(true);
       setActiveOrganizationId(null);
       setSelectedOrgId(null);
       setUser(loggedUser);
@@ -203,6 +217,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore network errors during logout
     }
+    setHasSessionHint(false);
     setAccessToken(null);
     setActiveOrganizationId(null);
     setUser(null);

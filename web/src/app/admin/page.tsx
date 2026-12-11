@@ -3,15 +3,17 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, ErrorState, Skeleton, StatusBadge } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
-import { AdminShell } from '../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../components/admin-shell';
 import { apiRequest } from '../../lib/api-client';
 
 export default function AdminOverviewPage() {
+  const { isAdmin } = useAdminAccess();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
+    if (!isAdmin) return;
     setLoading(true);
     setError(null);
     try {
@@ -24,8 +26,9 @@ export default function AdminOverviewPage() {
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     load();
-  }, []);
+  }, [isAdmin]);
 
   return (
     <AdminShell>

@@ -14,8 +14,29 @@ export class ApiClientError extends Error {
 }
 
 const SESSION_TOKEN_KEY = 'cb_tab_access_token';
+const SESSION_HINT_KEY = 'cb_has_session';
 let inMemoryAccessToken: string | null = null;
 let activeOrgId: string | null = null;
+
+export function setHasSessionHint(active: boolean) {
+  if (typeof window !== 'undefined') {
+    try {
+      if (active) window.localStorage.setItem(SESSION_HINT_KEY, '1');
+      else window.localStorage.removeItem(SESSION_HINT_KEY);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }
+}
+
+export function hasSessionHint(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function setAccessToken(token: string | null) {
   inMemoryAccessToken = token;

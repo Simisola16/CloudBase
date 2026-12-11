@@ -3,11 +3,13 @@
 import React, { useEffect, useState } from 'react';
 import { Bot, Plus, Send, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Textarea, useToast } from '@cloudbase/ui';
-import { AdminShell } from '../../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
+import { renderFormattedText } from '../../../components/chat-assistant';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminAssistantTrainingPage() {
   const { notify } = useToast();
+  const { isAdmin } = useAdminAccess();
   const [data, setData] = useState<any>(null);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Operations');
@@ -18,6 +20,7 @@ export default function AdminAssistantTrainingPage() {
   const [testResult, setTestResult] = useState<any>(null);
 
   const load = async () => {
+    if (!isAdmin) return;
     try {
       setData(await apiRequest('/admin/assistant/knowledge'));
     } catch (err) {
@@ -26,8 +29,9 @@ export default function AdminAssistantTrainingPage() {
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     load();
-  }, []);
+  }, [isAdmin]);
 
   const train = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,7 +112,14 @@ export default function AdminAssistantTrainingPage() {
                     <Badge tone="blue">Confidence: {Math.round((testResult.confidence ?? 0) * 100)}%</Badge>
                     <span className="font-mono text-[10px] text-slate-400">{testResult.mode}</span>
                   </div>
-                  <p className="whitespace-pre-wrap text-slate-700 dark:text-slate-300">{testResult.reply}</p>
+                  <div className="space-y-1 text-slate-700 dark:text-slate-300">
+                    {renderFormattedText(String(testResult.reply ?? ''))}
+                  </div>
+                  {testResult.codeSnippet?.code && (
+                    <pre className="overflow-x-auto rounded border border-slate-200 bg-slate-900 p-2.5 font-mono text-[11px] text-slate-100 dark:border-[#24344B]">
+                      <code>{testResult.codeSnippet.code}</code>
+                    </pre>
+                  )}
                 </div>
               )}
             </CardContent>

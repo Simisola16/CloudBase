@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState } from 'react';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Select, StatusBadge, Textarea, useToast } from '@cloudbase/ui';
-import { AdminShell } from '../../../components/admin-shell';
+import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminSystemHealthPage() {
   const { notify } = useToast();
+  const { isAdmin } = useAdminAccess();
   const [health, setHealth] = useState<any>(null);
   const [incidents, setIncidents] = useState<any[]>([]);
   const [title, setTitle] = useState('');
@@ -14,6 +15,7 @@ export default function AdminSystemHealthPage() {
   const [impact, setImpact] = useState('DEGRADED_PERFORMANCE');
 
   const load = async () => {
+    if (!isAdmin) return;
     try {
       const [h, inc] = await Promise.all([apiRequest('/admin/system-health'), apiRequest<any[]>('/admin/incidents')]);
       setHealth(h);
@@ -24,8 +26,9 @@ export default function AdminSystemHealthPage() {
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     load();
-  }, []);
+  }, [isAdmin]);
 
   const createIncident = async (e: React.FormEvent) => {
     e.preventDefault();
