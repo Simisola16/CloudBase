@@ -13,14 +13,31 @@ export class ApiClientError extends Error {
   }
 }
 
+const SESSION_TOKEN_KEY = 'cb_tab_access_token';
 let inMemoryAccessToken: string | null = null;
 let activeOrgId: string | null = null;
 
 export function setAccessToken(token: string | null) {
   inMemoryAccessToken = token;
+  if (typeof window !== 'undefined') {
+    try {
+      if (token) window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+      else window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }
 }
 
 export function getAccessToken(): string | null {
+  if (inMemoryAccessToken) return inMemoryAccessToken;
+  if (typeof window !== 'undefined') {
+    try {
+      inMemoryAccessToken = window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }
   return inMemoryAccessToken;
 }
 
@@ -58,8 +75,9 @@ export async function apiRequest<T = any>(path: string, options: RequestOptions 
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
-  if (inMemoryAccessToken) {
-    headers.Authorization = `Bearer ${inMemoryAccessToken}`;
+  const token = getAccessToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
   const skipDefaultOrg = path.startsWith('/auth/') || path.startsWith('/admin/');
   const org =
@@ -94,7 +112,7 @@ export async function apiRequest<T = any>(path: string, options: RequestOptions 
       if (refreshRes.ok) {
         const refreshed = await refreshRes.json();
         if (refreshed?.data?.accessToken) {
-          inMemoryAccessToken = refreshed.data.accessToken;
+          setAccessToken(refreshed.data.accessToken);
           return apiRequest<T>(path, { ...options, skipAuthRetry: true });
         }
       }

@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { ToastProvider } from '@cloudbase/ui';
 import {
   apiRequest,
+  getAccessToken,
   getActiveOrganizationId,
   setAccessToken,
   setActiveOrganizationId,
@@ -155,6 +156,15 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       setAccessToken(refreshed.accessToken);
       await loadMe();
     } catch {
+      // Fallback for browsers blocking cross-site third-party cookies across redirects (e.g. Flutterwave return)
+      if (getAccessToken()) {
+        try {
+          await loadMe();
+          return;
+        } catch {
+          // Token expired or revoked — clear below
+        }
+      }
       setAccessToken(null);
       setUser(null);
       setOrganizations([]);
