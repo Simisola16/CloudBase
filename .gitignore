@@ -6,6 +6,12 @@ coverage/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+.secrets/
 .vercel/
 *.log
 .DS_Store
