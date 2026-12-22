@@ -6,12 +6,15 @@ import { Badge, Button, CloudbaseLogo } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { apiRequest } from '../lib/api-client';
 
+export type PayPalSdkIntent = 'capture' | 'authorize' | 'subscription';
+
 declare global {
   interface Window {
     paypal?: any;
+    __cbPayPalCardFieldsIneligible?: Record<string, boolean>;
     __cbPayPalScriptCache?: {
       clientId: string;
-      intent: 'capture' | 'authorize';
+      intent: PayPalSdkIntent;
       promise: Promise<any>;
       loaded: boolean;
     };
@@ -76,7 +79,7 @@ function addPreconnect(href: string) {
 export function preloadPayPalCheckout(
   clientId: string,
   mode: 'sandbox' | 'live' = 'sandbox',
-  intent: 'capture' | 'authorize' = 'capture',
+  intent: PayPalSdkIntent = 'capture',
 ): Promise<any> {
   if (typeof window === 'undefined') return Promise.reject(new Error('Browser required'));
 
@@ -92,10 +95,15 @@ export function preloadPayPalCheckout(
   if (existingScript) existingScript.remove();
   window.paypal = undefined;
 
+  const isSub = intent === 'subscription';
+  const query = isSub
+    ? `client-id=${encodeURIComponent(clientId)}&components=buttons&currency=USD&intent=subscription&vault=true&enable-funding=card`
+    : `client-id=${encodeURIComponent(clientId)}&components=card-fields,buttons&currency=USD&intent=${intent}&enable-funding=card`;
+
   const promise = new Promise<any>((resolve, reject) => {
     const script = document.createElement('script');
     script.id = 'cloudbase-paypal-sdk';
-    script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&components=card-fields,buttons&currency=USD&intent=${intent}&enable-funding=card`;
+    script.src = `https://www.paypal.com/sdk/js?${query}`;
     script.async = true;
     script.onload = () => {
       if (window.paypal) {
@@ -200,19 +208,26 @@ export function PayPalCardCheckoutModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, submitting]);
 
-  // Effect 1: Ensure preloaded SDK script is ready
+  // Reset modal state on open / plan change
   useEffect(() => {
     if (!open || !plan || !clientId) return;
-    let cancelled = false;
     setError(null);
     setSubmitting(false);
     setSubmitPhase('');
-    setUseFallbackCardBtn(false);
     setFieldsMounted(false);
+    setUseFallbackCardBtn(Boolean(window.__cbPayPalCardFieldsIneligible?.[clientId]));
+  }, [open, plan?.code, plan?.interval, clientId]);
+
+  // Effect 1: Ensure preloaded SDK script is ready for the active intent (capture vs subscription)
+  useEffect(() => {
+    if (!open || !plan || !clientId) return;
+    let cancelled = false;
+    const targetIntent: PayPalSdkIntent =
+      useFallbackCardBtn || window.__cbPayPalCardFieldsIneligible?.[clientId] ? 'subscription' : 'capture';
 
     if (
       window.__cbPayPalScriptCache?.clientId === clientId &&
-      window.__cbPayPalScriptCache?.intent === 'capture' &&
+      window.__cbPayPalScriptCache?.intent === targetIntent &&
       window.__cbPayPalScriptCache.loaded &&
       window.paypal
     ) {
@@ -221,20 +236,23 @@ export function PayPalCardCheckoutModal({
     }
 
     setSdkReady(false);
-    preloadPayPalCheckout(clientId, mode, 'capture')
+    preloadPayPalCheckout(clientId, mode, targetIntent)
       .then(() => {
         if (!cancelled) setSdkReady(true);
       })
       .catch((err) => {
-        if (!cancelled) setError((err as Error).message);
+        if (!cancelled) {
+          setFieldsMounted(true);
+          setError((err as Error).message);
+        }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [open, plan?.code, plan?.interval, clientId, mode]);
+  }, [open, plan?.code, plan?.interval, clientId, mode, useFallbackCardBtn]);
 
-  // Effect 2: Mount ONE single inline-vaulting CardFields instance whenever entering a new card directly on CloudBase
+  // Effect 2: Mount CardFields OR native Recurring Card Subscription button cleanly after container commits
   useEffect(() => {
     if (!open || !plan || !sdkReady || !window.paypal || useSavedCard) return;
     let cancelled = false;
@@ -316,96 +334,156 @@ export function PayPalCardCheckoutModal({
       if (!cancelled) setFieldsMounted(true);
     }, 3000);
 
-    const cardFields =
-      typeof paypal.CardFields === 'function'
-        ? paypal.CardFields({
-            style: fieldStyle,
-            createOrder: createServerOrder,
-            onApprove: async (data: { orderID: string }) => {
-              await captureServerOrder(data.orderID);
-            },
-            onError: (err: any) => {
-              if (!cancelled) {
-                setSubmitting(false);
-                setSubmitPhase('');
-                setError(err?.message || 'Card validation failed. Please check your card details.');
-              }
-            },
+    if (!useFallbackCardBtn) {
+      const cardFields =
+        typeof paypal.CardFields === 'function'
+          ? paypal.CardFields({
+              style: fieldStyle,
+              createOrder: createServerOrder,
+              onApprove: async (data: { orderID: string }) => {
+                await captureServerOrder(data.orderID);
+              },
+              onError: (err: any) => {
+                if (!cancelled) {
+                  setSubmitting(false);
+                  setSubmitPhase('');
+                  setError(err?.message || 'Card validation failed. Please check your card details.');
+                }
+              },
+            })
+          : null;
+
+      const isEligible = Boolean(cardFields && typeof cardFields.isEligible === 'function' && cardFields.isEligible());
+
+      if (isEligible && cardFields) {
+        cardFieldsInstanceRef.current = cardFields;
+
+        const mountField = (container: HTMLDivElement | null, field: any): Promise<void> => {
+          if (!container || !field) return Promise.resolve();
+          container.innerHTML = '';
+          mountedComponents.push(field);
+          return Promise.resolve(field.render(container)).then(() => undefined);
+        };
+
+        Promise.all([
+          mountField(nameRef.current, cardFields.NameField({ placeholder: 'Full name on card' })),
+          mountField(numberRef.current, cardFields.NumberField({ placeholder: '1234 5678 9012 3456' })),
+          mountField(expiryRef.current, cardFields.ExpiryField({ placeholder: 'MM / YY' })),
+          mountField(cvvRef.current, cardFields.CVVField({ placeholder: 'CVV' })),
+        ])
+          .then(() => {
+            window.clearTimeout(revealSafetyTimer);
+            if (!cancelled) setFieldsMounted(true);
           })
-        : null;
+          .catch((err) => {
+            window.clearTimeout(revealSafetyTimer);
+            if (!cancelled) {
+              setFieldsMounted(true);
+              setError(`Could not load card fields: ${(err as Error)?.message || 'Secure field render error'}`);
+            }
+          });
+      } else {
+        // Live account without ACDC (branded: true): flip to useFallbackCardBtn so Effect 1
+        // loads intent=subscription&vault=true and inlineCardFallbackRef commits before mounting Buttons
+        window.__cbPayPalCardFieldsIneligible = { ...(window.__cbPayPalCardFieldsIneligible ?? {}), [clientId]: true };
+        window.clearTimeout(revealSafetyTimer);
+        setSdkReady(false);
+        setUseFallbackCardBtn(true);
+      }
+    } else if (
+      window.__cbPayPalScriptCache?.intent === 'subscription' &&
+      typeof paypal.Buttons === 'function' &&
+      inlineCardFallbackRef.current
+    ) {
+      // Both SDK (intent=subscription&vault=true) AND inlineCardFallbackRef DOM container are guaranteed ready
+      inlineCardFallbackRef.current.innerHTML = '';
 
-    const isEligible = Boolean(cardFields && typeof cardFields.isEligible === 'function' && cardFields.isEligible());
-
-    if (isEligible && cardFields) {
-      setUseFallbackCardBtn(false);
-      cardFieldsInstanceRef.current = cardFields;
-
-      const mountField = (container: HTMLDivElement | null, field: any): Promise<void> => {
-        if (!container || !field) return Promise.resolve();
-        container.innerHTML = '';
-        mountedComponents.push(field);
-        return Promise.resolve(field.render(container)).then(() => undefined);
+      const createRecurringSub = async (_data: unknown, actions: any) => {
+        setError(null);
+        setSubmitPhase('Preparing automatic recurring billing plan…');
+        const session = await apiRequest<{ paypalPlanId: string; customId: string }>('/billing/paypal/subscriptions', {
+          method: 'POST',
+          body: { planCode: plan.code, interval: plan.interval, forEmbeddedButtons: true },
+        });
+        return actions.subscription.create({
+          plan_id: session.paypalPlanId,
+          custom_id: session.customId,
+        });
       };
 
-      Promise.all([
-        mountField(nameRef.current, cardFields.NameField({ placeholder: 'Full name on card' })),
-        mountField(numberRef.current, cardFields.NumberField({ placeholder: '1234 5678 9012 3456' })),
-        mountField(expiryRef.current, cardFields.ExpiryField({ placeholder: 'MM / YY' })),
-        mountField(cvvRef.current, cardFields.CVVField({ placeholder: 'CVV' })),
-      ])
-        .then(() => {
-          window.clearTimeout(revealSafetyTimer);
-          if (!cancelled) setFieldsMounted(true);
-        })
-        .catch((err) => {
-          window.clearTimeout(revealSafetyTimer);
+      const onApproveRecurringSub = async (data: { subscriptionID?: string }) => {
+        if (!data.subscriptionID) return;
+        setSubmitting(true);
+        setSubmitPhase('Activating automatic debit & issuing PDF invoice…');
+        setError(null);
+        try {
+          const verified = await apiRequest<{
+            subscriptionId: string;
+            amountCents: number;
+            autoRenew?: boolean;
+          }>('/billing/paypal/verify', {
+            method: 'POST',
+            body: { subscriptionId: data.subscriptionID },
+          });
           if (!cancelled) {
-            setFieldsMounted(true);
-            setError(`Could not load card fields: ${(err as Error)?.message || 'Secure field render error'}`);
-          }
-        });
-    } else if (typeof paypal.Buttons === 'function') {
-      setUseFallbackCardBtn(true);
-      window.requestAnimationFrame(() => {
-        if (cancelled || !inlineCardFallbackRef.current) return;
-        inlineCardFallbackRef.current.innerHTML = '';
-        const cardBtn = paypal.Buttons({
-          fundingSource: paypal.FUNDING?.CARD,
-          style: { layout: 'vertical', color: 'black', shape: 'rect', height: 44 },
-          createOrder: createServerOrder,
-          onApprove: async (data: { orderID: string }) => {
-            await captureServerOrder(data.orderID);
-          },
-          onCancel: () => {
-            if (!cancelled) {
-              setSubmitting(false);
-              setSubmitPhase('');
-            }
-          },
-          onError: (err: any) => {
-            if (!cancelled) {
-              setSubmitting(false);
-              setSubmitPhase('');
-              setError(err?.message || 'Unable to process card payment.');
-            }
-          },
-        });
-        if (cardBtn.isEligible()) {
-          mountedComponents.push(cardBtn);
-          Promise.resolve(cardBtn.render(inlineCardFallbackRef.current))
-            .then(() => {
-              window.clearTimeout(revealSafetyTimer);
-              if (!cancelled) setFieldsMounted(true);
-            })
-            .catch(() => {
-              window.clearTimeout(revealSafetyTimer);
-              if (!cancelled) setFieldsMounted(true);
+            onSuccessRef.current({
+              orderId: verified.subscriptionId,
+              captureId: verified.subscriptionId,
+              amountCents: verified.amountCents,
+              autoRenew: true,
             });
-        } else {
-          window.clearTimeout(revealSafetyTimer);
-          setFieldsMounted(true);
+          }
+        } catch (err) {
+          if (!cancelled) {
+            setError((err as Error).message || 'Could not confirm automatic subscription.');
+          }
+        } finally {
+          if (!cancelled) {
+            setSubmitting(false);
+            setSubmitPhase('');
+          }
         }
-      });
+      };
+
+      const opts = {
+        style: { layout: 'vertical', color: 'black', shape: 'rect', height: 46, label: 'subscribe' },
+        createSubscription: createRecurringSub,
+        onApprove: onApproveRecurringSub,
+        onCancel: () => {
+          if (!cancelled) {
+            setSubmitting(false);
+            setSubmitPhase('');
+          }
+        },
+        onError: (err: any) => {
+          if (!cancelled) {
+            setSubmitting(false);
+            setSubmitPhase('');
+            setError(err?.message || 'Unable to initialize automatic card billing.');
+          }
+        },
+      };
+
+      const cardSubBtn = paypal.Buttons({ ...opts, fundingSource: paypal.FUNDING?.CARD });
+      const targetBtn = cardSubBtn.isEligible() ? cardSubBtn : paypal.Buttons(opts);
+      if (targetBtn.isEligible()) {
+        mountedComponents.push(targetBtn);
+        Promise.resolve(targetBtn.render(inlineCardFallbackRef.current))
+          .then(() => {
+            window.clearTimeout(revealSafetyTimer);
+            if (!cancelled) setFieldsMounted(true);
+          })
+          .catch(() => {
+            window.clearTimeout(revealSafetyTimer);
+            if (!cancelled) setFieldsMounted(true);
+          });
+      } else {
+        window.clearTimeout(revealSafetyTimer);
+        setFieldsMounted(true);
+      }
+    } else if (useFallbackCardBtn && window.__cbPayPalScriptCache?.intent !== 'subscription') {
+      // Waiting for Effect 1 to finish loading intent=subscription&vault=true
+      window.clearTimeout(revealSafetyTimer);
     } else {
       window.clearTimeout(revealSafetyTimer);
       setFieldsMounted(true);
@@ -430,7 +508,7 @@ export function PayPalCardCheckoutModal({
       if (cvvRef.current) cvvRef.current.innerHTML = '';
       if (inlineCardFallbackRef.current) inlineCardFallbackRef.current.innerHTML = '';
     };
-  }, [open, sdkReady, useSavedCard, plan?.code, plan?.interval]);
+  }, [open, sdkReady, useSavedCard, useFallbackCardBtn, clientId, mode, plan?.code, plan?.interval]);
 
   const handleSavedCardAutoPay = async () => {
     if (!plan || submitting || !defaultPaymentMethod?.autoChargeReady) return;
@@ -789,13 +867,22 @@ export function PayPalCardCheckoutModal({
               </form>
             )}
 
-            {/* Inline Card Drawer fallback when hosted card fields are unavailable */}
-            {!useSavedCard && sdkReady && useFallbackCardBtn && (
-              <div className="space-y-3">
+            {/* Inline Automatic Recurring Card Button (when unbranded CardFields is not active on merchant account) */}
+            {!useSavedCard && useFallbackCardBtn && (
+              <div className="space-y-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-700">Debit or Credit Card</span>
+                  <span className="text-xs font-semibold text-slate-800">Debit or Credit Card · Automatic Debit</span>
                   <CardNetworkBadges />
                 </div>
+                <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
+                  Debits <strong className="text-slate-900">{formattedAmount} USD</strong> today and automatically renews every{' '}
+                  <strong className="text-slate-900">{intervalUnitText}</strong> without needing you to pay manually again. Cancel anytime in Billing.
+                </p>
+                {showFieldShimmer && (
+                  <div className="flex h-12 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-500">
+                    Loading encrypted card form…
+                  </div>
+                )}
                 <div ref={inlineCardFallbackRef} className="min-h-[48px]" />
               </div>
             )}

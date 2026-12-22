@@ -38,6 +38,7 @@ export function AddPaymentMethodModal({
   onSaved,
 }: AddPaymentMethodModalProps) {
   const [sdkReady, setSdkReady] = useState(false);
+  const [useInlineCardDrawer, setUseInlineCardDrawer] = useState(false);
   const [fieldsMounted, setFieldsMounted] = useState(false);
   const [setAsDefault, setSetAsDefault] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -51,6 +52,7 @@ export function AddPaymentMethodModal({
   const numberRef = useRef<HTMLDivElement>(null);
   const expiryRef = useRef<HTMLDivElement>(null);
   const cvvRef = useRef<HTMLDivElement>(null);
+  const inlineCardDrawerRef = useRef<HTMLDivElement>(null);
   const cardFieldsRef = useRef<any>(null);
   const initSessionRef = useRef<{ mode: 'VAULT_V3' | 'AUTH_VOID'; setupTokenId: string | null; orderId: string | null } | null>(null);
   const onCloseRef = useRef(onClose);
@@ -81,6 +83,7 @@ export function AddPaymentMethodModal({
     setError(null);
     setSubmitting(false);
     setPhase('');
+    setUseInlineCardDrawer(Boolean(window.__cbPayPalCardFieldsIneligible?.[clientId]));
     setFieldsMounted(false);
     initSessionRef.current = null;
 
@@ -108,7 +111,7 @@ export function AddPaymentMethodModal({
     };
   }, [open, clientId, mode]);
 
-  // Step 2: Mount single PCI-hosted CardFields instance wired to /payment-methods/init & /confirm
+  // Step 2: Mount PCI-hosted CardFields OR inline Debit/Credit Card verification drawer cleanly after container commits
   useEffect(() => {
     if (!open || !sdkReady || !window.paypal) return;
     let cancelled = false;
@@ -117,7 +120,7 @@ export function AddPaymentMethodModal({
     cardFieldsRef.current = null;
     setFieldsMounted(false);
 
-    const createVerificationSession = async (): Promise<string> => {
+    const createVerificationSession = async (forButtons = false): Promise<string> => {
       setError(null);
       setPhase('Initializing encrypted bank check…');
       const init = await apiRequest<{
@@ -125,7 +128,10 @@ export function AddPaymentMethodModal({
         setupTokenId: string | null;
         orderId: string | null;
         verificationNotice: string;
-      }>('/billing/payment-methods/init', { method: 'POST' });
+      }>('/billing/payment-methods/init', {
+        method: 'POST',
+        body: { forButtons },
+      });
 
       initSessionRef.current = {
         mode: init.mode,
@@ -205,52 +211,101 @@ export function AddPaymentMethodModal({
       if (!cancelled) setFieldsMounted(true);
     }, 3000);
 
-    const cardFields =
-      typeof paypal.CardFields === 'function'
-        ? paypal.CardFields({
-            style: fieldStyle,
-            createOrder: createVerificationSession,
-            onApprove: confirmCard,
-            onError: (err: any) => {
-              if (!cancelled) {
-                setSubmitting(false);
-                setPhase('');
-                setError(err?.message || 'Card verification failed. Please double-check your card details.');
-              }
-            },
+    if (!useInlineCardDrawer) {
+      const cardFields =
+        typeof paypal.CardFields === 'function'
+          ? paypal.CardFields({
+              style: fieldStyle,
+              createOrder: () => createVerificationSession(false),
+              onApprove: confirmCard,
+              onError: (err: any) => {
+                if (!cancelled) {
+                  setSubmitting(false);
+                  setPhase('');
+                  setError(err?.message || 'Card verification failed. Please double-check your card details.');
+                }
+              },
+            })
+          : null;
+
+      if (cardFields && typeof cardFields.isEligible === 'function' && cardFields.isEligible()) {
+        cardFieldsRef.current = cardFields;
+        const mount = (el: HTMLDivElement | null, comp: any) => {
+          if (!el || !comp) return Promise.resolve();
+          el.innerHTML = '';
+          mounted.push(comp);
+          return Promise.resolve(comp.render(el)).then(() => undefined);
+        };
+
+        Promise.all([
+          mount(nameRef.current, cardFields.NameField({ placeholder: 'Full name on card' })),
+          mount(numberRef.current, cardFields.NumberField({ placeholder: '1234 5678 9012 3456' })),
+          mount(expiryRef.current, cardFields.ExpiryField({ placeholder: 'MM / YY' })),
+          mount(cvvRef.current, cardFields.CVVField({ placeholder: 'CVV' })),
+        ])
+          .then(() => {
+            window.clearTimeout(safetyTimer);
+            if (!cancelled) setFieldsMounted(true);
           })
-        : null;
-
-    if (cardFields && typeof cardFields.isEligible === 'function' && cardFields.isEligible()) {
-      cardFieldsRef.current = cardFields;
-      const mount = (el: HTMLDivElement | null, comp: any) => {
-        if (!el || !comp) return Promise.resolve();
-        el.innerHTML = '';
-        mounted.push(comp);
-        return Promise.resolve(comp.render(el)).then(() => undefined);
-      };
-
-      Promise.all([
-        mount(nameRef.current, cardFields.NameField({ placeholder: 'Full name on card' })),
-        mount(numberRef.current, cardFields.NumberField({ placeholder: '1234 5678 9012 3456' })),
-        mount(expiryRef.current, cardFields.ExpiryField({ placeholder: 'MM / YY' })),
-        mount(cvvRef.current, cardFields.CVVField({ placeholder: 'CVV' })),
-      ])
-        .then(() => {
-          window.clearTimeout(safetyTimer);
-          if (!cancelled) setFieldsMounted(true);
-        })
-        .catch((err) => {
-          window.clearTimeout(safetyTimer);
+          .catch((err) => {
+            window.clearTimeout(safetyTimer);
+            if (!cancelled) {
+              setFieldsMounted(true);
+              setError((err as Error)?.message || 'Failed to mount encrypted card inputs.');
+            }
+          });
+      } else if (typeof paypal.Buttons === 'function') {
+        // Flip state so inlineCardDrawerRef commits to DOM before mounting Buttons
+        window.__cbPayPalCardFieldsIneligible = { ...(window.__cbPayPalCardFieldsIneligible ?? {}), [clientId]: true };
+        window.clearTimeout(safetyTimer);
+        setUseInlineCardDrawer(true);
+      } else {
+        window.clearTimeout(safetyTimer);
+        setFieldsMounted(true);
+        setError('Encrypted card verification is currently unavailable in this browser session.');
+      }
+    } else if (typeof paypal.Buttons === 'function' && inlineCardDrawerRef.current) {
+      // Container is guaranteed mounted in the DOM because useInlineCardDrawer === true
+      inlineCardDrawerRef.current.innerHTML = '';
+      const baseOpts = {
+        style: { layout: 'vertical', color: 'black', shape: 'rect', height: 46 },
+        createOrder: () => createVerificationSession(true),
+        onApprove: confirmCard,
+        onCancel: () => {
           if (!cancelled) {
-            setFieldsMounted(true);
-            setError((err as Error)?.message || 'Failed to mount encrypted card inputs.');
+            setSubmitting(false);
+            setPhase('');
           }
-        });
+        },
+        onError: (err: any) => {
+          if (!cancelled) {
+            setSubmitting(false);
+            setPhase('');
+            setError(err?.message || 'Card verification failed. Please try again.');
+          }
+        },
+      };
+      const cardBtn = paypal.Buttons({ ...baseOpts, fundingSource: paypal.FUNDING?.CARD });
+      const targetBtn = cardBtn.isEligible() ? cardBtn : paypal.Buttons(baseOpts);
+      if (targetBtn.isEligible()) {
+        mounted.push(targetBtn);
+        Promise.resolve(targetBtn.render(inlineCardDrawerRef.current))
+          .then(() => {
+            window.clearTimeout(safetyTimer);
+            if (!cancelled) setFieldsMounted(true);
+          })
+          .catch(() => {
+            window.clearTimeout(safetyTimer);
+            if (!cancelled) setFieldsMounted(true);
+          });
+      } else {
+        window.clearTimeout(safetyTimer);
+        setFieldsMounted(true);
+        setError('Card verification is currently unavailable for this browser/region.');
+      }
     } else {
       window.clearTimeout(safetyTimer);
       setFieldsMounted(true);
-      setError('Encrypted card input fields are currently unavailable in this browser session.');
     }
 
     return () => {
@@ -268,8 +323,9 @@ export function AddPaymentMethodModal({
       if (numberRef.current) numberRef.current.innerHTML = '';
       if (expiryRef.current) expiryRef.current.innerHTML = '';
       if (cvvRef.current) cvvRef.current.innerHTML = '';
+      if (inlineCardDrawerRef.current) inlineCardDrawerRef.current.innerHTML = '';
     };
-  }, [open, sdkReady]);
+  }, [open, sdkReady, useInlineCardDrawer, clientId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -329,65 +385,90 @@ export function AddPaymentMethodModal({
             </div>
           )}
 
-          <div>
-            <div className="mb-0.5 text-xs font-medium text-slate-700">Name on card</div>
-            <div className="relative min-h-[54px]">
+          {!useInlineCardDrawer ? (
+            <>
+              <div>
+                <div className="mb-0.5 text-xs font-medium text-slate-700">Name on card</div>
+                <div className="relative min-h-[54px]">
+                  {showShimmer && (
+                    <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
+                      <div className="h-3 w-36 animate-pulse rounded bg-slate-200" />
+                    </div>
+                  )}
+                  <div ref={nameRef} className="cb-card-field w-full" />
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-0.5 flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-700">Card number</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-slate-50 px-1.5 text-[9px] font-extrabold text-[#1A1F71]">VISA</span>
+                    <span className="inline-flex h-5 items-center gap-0.5 rounded border border-slate-200 bg-slate-50 px-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#EB001B]" />
+                      <span className="-ml-1.5 h-2.5 w-2.5 rounded-full bg-[#F79E1B]/90" />
+                    </span>
+                    <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-[#016FD0] px-1.5 text-[8px] font-bold text-white">AMEX</span>
+                    <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-slate-50 px-1.5 text-[8px] font-bold text-slate-700">DISC</span>
+                  </div>
+                </div>
+                <div className="relative min-h-[54px]">
+                  {showShimmer && (
+                    <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
+                      <div className="h-3 w-48 animate-pulse rounded bg-slate-200" />
+                    </div>
+                  )}
+                  <div ref={numberRef} className="cb-card-field w-full" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <div className="mb-0.5 text-xs font-medium text-slate-700">Expiration date</div>
+                  <div className="relative min-h-[54px]">
+                    {showShimmer && (
+                      <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
+                        <div className="h-3 w-16 animate-pulse rounded bg-slate-200" />
+                      </div>
+                    )}
+                    <div ref={expiryRef} className="cb-card-field w-full" />
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-0.5 text-xs font-medium text-slate-700">Security code (CVV)</div>
+                  <div className="relative min-h-[54px]">
+                    {showShimmer && (
+                      <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
+                        <div className="h-3 w-12 animate-pulse rounded bg-slate-200" />
+                      </div>
+                    )}
+                    <div ref={cvvRef} className="cb-card-field w-full" />
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-800">Enter Debit or Credit Card</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-slate-50 px-1.5 text-[9px] font-extrabold text-[#1A1F71]">VISA</span>
+                  <span className="inline-flex h-5 items-center gap-0.5 rounded border border-slate-200 bg-slate-50 px-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#EB001B]" />
+                    <span className="-ml-1.5 h-2.5 w-2.5 rounded-full bg-[#F79E1B]/90" />
+                  </span>
+                  <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-[#016FD0] px-1.5 text-[8px] font-bold text-white">AMEX</span>
+                  <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-slate-50 px-1.5 text-[8px] font-bold text-slate-700">DISC</span>
+                </div>
+              </div>
               {showShimmer && (
-                <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
-                  <div className="h-3 w-36 animate-pulse rounded bg-slate-200" />
+                <div className="flex h-12 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-500">
+                  Loading encrypted card verification…
                 </div>
               )}
-              <div ref={nameRef} className="cb-card-field w-full" />
+              <div ref={inlineCardDrawerRef} className="min-h-[48px]" />
             </div>
-          </div>
-
-          <div>
-            <div className="mb-0.5 flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-700">Card number</span>
-              <div className="flex items-center gap-1.5">
-                <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-slate-50 px-1.5 text-[9px] font-extrabold text-[#1A1F71]">VISA</span>
-                <span className="inline-flex h-5 items-center gap-0.5 rounded border border-slate-200 bg-slate-50 px-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#EB001B]" />
-                  <span className="-ml-1.5 h-2.5 w-2.5 rounded-full bg-[#F79E1B]/90" />
-                </span>
-                <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-[#016FD0] px-1.5 text-[8px] font-bold text-white">AMEX</span>
-                <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-slate-50 px-1.5 text-[8px] font-bold text-slate-700">DISC</span>
-              </div>
-            </div>
-            <div className="relative min-h-[54px]">
-              {showShimmer && (
-                <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
-                  <div className="h-3 w-48 animate-pulse rounded bg-slate-200" />
-                </div>
-              )}
-              <div ref={numberRef} className="cb-card-field w-full" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <div className="mb-0.5 text-xs font-medium text-slate-700">Expiration date</div>
-              <div className="relative min-h-[54px]">
-                {showShimmer && (
-                  <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
-                    <div className="h-3 w-16 animate-pulse rounded bg-slate-200" />
-                  </div>
-                )}
-                <div ref={expiryRef} className="cb-card-field w-full" />
-              </div>
-            </div>
-            <div>
-              <div className="mb-0.5 text-xs font-medium text-slate-700">Security code (CVV)</div>
-              <div className="relative min-h-[54px]">
-                {showShimmer && (
-                  <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
-                    <div className="h-3 w-12 animate-pulse rounded bg-slate-200" />
-                  </div>
-                )}
-                <div ref={cvvRef} className="cb-card-field w-full" />
-              </div>
-            </div>
-          </div>
+          )}
 
           <label className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700 cursor-pointer">
             <input
@@ -403,28 +484,30 @@ export function AddPaymentMethodModal({
             <Button
               type="button"
               variant="outline"
-              className="border-slate-300 text-slate-700 hover:bg-slate-100"
+              className="border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-300 dark:text-slate-700 dark:hover:bg-slate-100"
               disabled={submitting}
               onClick={() => onCloseRef.current()}
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              className="flex-1 h-10 bg-[#3978F6] text-white hover:bg-[#2A66DE]"
-              loading={submitting}
-              disabled={showShimmer}
-            >
-              {submitting ? (
-                <>
-                  <Lock className="h-3.5 w-3.5" /> {phase || 'Verifying card…'}
-                </>
-              ) : (
-                <>
-                  <CreditCard className="h-3.5 w-3.5" /> Verify &amp; Save Card
-                </>
-              )}
-            </Button>
+            {!useInlineCardDrawer && (
+              <Button
+                type="submit"
+                className="flex-1 h-10 bg-[#3978F6] text-white hover:bg-[#2A66DE]"
+                loading={submitting}
+                disabled={showShimmer}
+              >
+                {submitting ? (
+                  <>
+                    <Lock className="h-3.5 w-3.5" /> {phase || 'Verifying card…'}
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="h-3.5 w-3.5" /> Verify &amp; Save Card
+                  </>
+                )}
+              </Button>
+            )}
           </div>
 
           <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500">
