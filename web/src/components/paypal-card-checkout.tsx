@@ -159,7 +159,7 @@ export function PayPalCardCheckoutModal({
         window.paypal,
     ),
   );
-  const [checkoutMode, setCheckoutMode] = useState<'AUTO_RECURRING' | 'DIRECT_CARD'>('AUTO_RECURRING');
+  const [useSavedCard, setUseSavedCard] = useState(Boolean(defaultPaymentMethod?.autoChargeReady));
   const [useFallbackCardBtn, setUseFallbackCardBtn] = useState(false);
   const [fieldsMounted, setFieldsMounted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -179,15 +179,8 @@ export function PayPalCardCheckoutModal({
 
   useEffect(() => {
     if (!open || !plan) return;
-    // Default to Automatic Recurring Billing for Daily ($1/day), Weekly ($2/week), and auto-renew plans
-    const preferAuto = Boolean(
-      plan.autoRenewRecommended ||
-        plan.interval === 'DAILY' ||
-        plan.interval === 'WEEKLY' ||
-        defaultPaymentMethod?.autoChargeReady,
-    );
-    setCheckoutMode(preferAuto ? 'AUTO_RECURRING' : 'DIRECT_CARD');
-  }, [open, plan?.code, plan?.interval, plan?.autoRenewRecommended, defaultPaymentMethod?.autoChargeReady]);
+    setUseSavedCard(Boolean(defaultPaymentMethod?.autoChargeReady));
+  }, [open, plan?.code, plan?.interval, defaultPaymentMethod?.autoChargeReady]);
 
   useEffect(() => {
     if (!open) return;
@@ -241,9 +234,9 @@ export function PayPalCardCheckoutModal({
     };
   }, [open, plan?.code, plan?.interval, clientId, mode]);
 
-  // Effect 2: Create ONE single CardFields instance when DIRECT_CARD tab is active
+  // Effect 2: Mount ONE single inline-vaulting CardFields instance whenever entering a new card directly on CloudBase
   useEffect(() => {
-    if (!open || !plan || !sdkReady || !window.paypal || checkoutMode !== 'DIRECT_CARD') return;
+    if (!open || !plan || !sdkReady || !window.paypal || useSavedCard) return;
     let cancelled = false;
     const paypal = window.paypal;
     const mountedComponents: Array<{ close?: () => Promise<void> | void }> = [];
@@ -437,12 +430,12 @@ export function PayPalCardCheckoutModal({
       if (cvvRef.current) cvvRef.current.innerHTML = '';
       if (inlineCardFallbackRef.current) inlineCardFallbackRef.current.innerHTML = '';
     };
-  }, [open, sdkReady, checkoutMode, plan?.code, plan?.interval]);
+  }, [open, sdkReady, useSavedCard, plan?.code, plan?.interval]);
 
   const handleSavedCardAutoPay = async () => {
     if (!plan || submitting || !defaultPaymentMethod?.autoChargeReady) return;
     setSubmitting(true);
-    setSubmitPhase('Charging saved card & enabling auto-renew…');
+    setSubmitPhase('Charging saved card & starting automatic billing…');
     setError(null);
     try {
       const res = await apiRequest<{
@@ -462,28 +455,6 @@ export function PayPalCardCheckoutModal({
     } finally {
       setSubmitting(false);
       setSubmitPhase('');
-    }
-  };
-
-  const handleRecurringMandateCheckout = async () => {
-    if (!plan || submitting) return;
-    setSubmitting(true);
-    setSubmitPhase('Creating automatic recurring billing plan…');
-    setError(null);
-    try {
-      const res = await apiRequest<{ approvalUrl: string; subscriptionId: string }>('/billing/paypal/subscriptions', {
-        method: 'POST',
-        body: { planCode: plan.code, interval: plan.interval },
-      });
-      if (!res.approvalUrl) {
-        throw new Error('Could not initialize automatic recurring billing session.');
-      }
-      setSubmitPhase('Redirecting to secure card mandate authorization…');
-      window.location.href = res.approvalUrl;
-    } catch (err) {
-      setSubmitting(false);
-      setSubmitPhase('');
-      setError((err as Error).message || 'Could not start automatic recurring billing.');
     }
   };
 
@@ -529,7 +500,7 @@ export function PayPalCardCheckoutModal({
         : plan.interval === 'ANNUAL'
           ? `Automatically charges ${formattedAmount} USD annually`
           : `Automatically charges ${formattedAmount} USD monthly`;
-  const showFieldShimmer = checkoutMode === 'DIRECT_CARD' && (!sdkReady || !fieldsMounted);
+  const showFieldShimmer = !useSavedCard && (!sdkReady || !fieldsMounted);
   const displayFeatures =
     plan.features && plan.features.length > 0
       ? plan.features.slice(0, 5)
@@ -651,45 +622,9 @@ export function PayPalCardCheckoutModal({
               </div>
             )}
 
-            {/* Billing Mode Switcher: Automatic Recurring vs Direct One-Time Card Entry */}
-            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-1 text-xs">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => {
-                  setError(null);
-                  setCheckoutMode('AUTO_RECURRING');
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-md px-3 py-2 font-semibold transition-colors ${
-                  checkoutMode === 'AUTO_RECURRING'
-                    ? 'bg-white text-[#08111F] shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <RefreshCw className="h-3.5 w-3.5 text-[#3978F6]" />
-                <span>Auto-Renew (Recommended)</span>
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => {
-                  setError(null);
-                  setCheckoutMode('DIRECT_CARD');
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-md px-3 py-2 font-semibold transition-colors ${
-                  checkoutMode === 'DIRECT_CARD'
-                    ? 'bg-white text-[#08111F] shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <CreditCard className="h-3.5 w-3.5 text-[#3978F6]" />
-                <span>Direct Card Form</span>
-              </button>
-            </div>
-
             {/* Email receipt preview */}
             {customerEmail && (
-              <div className="mb-4 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
+              <div className="mb-3 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
                 <span className="flex items-center gap-1.5 text-slate-500">
                   <Mail className="h-3.5 w-3.5 text-[#3978F6]" />
                   Invoice &amp; PDF receipt
@@ -698,80 +633,81 @@ export function PayPalCardCheckoutModal({
               </div>
             )}
 
-            {/* MODE 1: Automatic Recurring Billing (Vaulted Saved Card OR Live Recurring Card Mandate) */}
-            {checkoutMode === 'AUTO_RECURRING' && (
-              <div className="space-y-4">
-                {defaultPaymentMethod?.autoChargeReady ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between rounded-xl border-2 border-[#3978F6] bg-blue-50/50 p-3.5 text-xs">
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex h-7 items-center rounded border border-slate-200 bg-white px-2 font-bold text-[#1A1F71]">
-                          {defaultPaymentMethod.brand}
-                        </span>
-                        <div>
-                          <div className="font-mono font-semibold text-slate-900">
-                            •••• •••• •••• {defaultPaymentMethod.last4}
-                          </div>
-                          <div className="text-[11px] text-slate-500">
-                            Default saved card · Auto-charge authorized
-                          </div>
-                        </div>
-                      </div>
-                      <Badge tone="green">Ready</Badge>
-                    </div>
-                    <Button
-                      type="button"
-                      className="h-11 w-full rounded-lg bg-[#3978F6] text-sm font-semibold text-white shadow-sm hover:bg-[#2A66DE]"
-                      loading={submitting}
-                      onClick={handleSavedCardAutoPay}
-                    >
-                      <Lock className="h-3.5 w-3.5" />
-                      {submitting
-                        ? submitPhase || 'Processing automatic charge…'
-                        : `Pay ${formattedAmount} USD & Enable Auto-Renew`}
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="space-y-3.5">
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-900">Automatic Recurring Card Billing</span>
-                        <CardNetworkBadges />
-                      </div>
-                      <ul className="space-y-1.5 text-slate-600">
-                        <li className="flex items-start gap-2">
-                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                          <span>Charges <strong>{formattedAmount} USD</strong> today and renews automatically every <strong>{intervalUnitText}</strong>.</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                          <span>Every automatic renewal issues a verified PDF invoice and emails your receipt automatically.</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                          <span>Pause or cancel auto-renew anytime in one click from <strong>Payment Settings</strong>.</span>
-                        </li>
-                      </ul>
-                    </div>
-
-                    <Button
-                      type="button"
-                      className="h-11 w-full rounded-lg bg-[#3978F6] text-sm font-semibold text-white shadow-sm hover:bg-[#2A66DE]"
-                      loading={submitting}
-                      onClick={handleRecurringMandateCheckout}
-                    >
-                      <Lock className="h-3.5 w-3.5" />
-                      {submitting
-                        ? submitPhase || 'Preparing recurring checkout…'
-                        : `Authorize Auto-Pay (${formattedAmount} / ${intervalUnitText})`}
-                    </Button>
-                  </div>
-                )}
+            {/* Saved Card 1-Click Auto-Debit Switcher (only shown if org already has a vaulted card) */}
+            {defaultPaymentMethod?.autoChargeReady && (
+              <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-1 text-xs">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    setError(null);
+                    setUseSavedCard(true);
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-semibold transition-colors ${
+                    useSavedCard ? 'bg-white text-[#08111F] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <RefreshCw className="h-3.5 w-3.5 text-[#3978F6]" />
+                  <span>Saved Card (•••• {defaultPaymentMethod.last4})</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    setError(null);
+                    setUseSavedCard(false);
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-semibold transition-colors ${
+                    !useSavedCard ? 'bg-white text-[#08111F] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <CreditCard className="h-3.5 w-3.5 text-[#3978F6]" />
+                  <span>Use New Card</span>
+                </button>
               </div>
             )}
 
-            {/* MODE 2: Direct Embedded Card Fields (4 native inputs directly inside the sheet) */}
-            {checkoutMode === 'DIRECT_CARD' && !useFallbackCardBtn && (
+            {/* OPTION A: Instant 1-Click Charge with Saved Auto-Debit Card */}
+            {useSavedCard && defaultPaymentMethod?.autoChargeReady && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between rounded-xl border-2 border-[#3978F6] bg-blue-50/50 p-3.5 text-xs">
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex h-7 items-center rounded border border-slate-200 bg-white px-2 font-bold text-[#1A1F71]">
+                      {defaultPaymentMethod.brand}
+                    </span>
+                    <div>
+                      <div className="font-mono font-semibold text-slate-900">
+                        •••• •••• •••• {defaultPaymentMethod.last4}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        Default card · Automatic recurring debit enabled
+                      </div>
+                    </div>
+                  </div>
+                  <Badge tone="green">Auto-Debit Ready</Badge>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600">
+                  Debits <strong>{formattedAmount} USD</strong> now and automatically renews every{' '}
+                  <strong>{intervalUnitText}</strong> with zero action required. Pause or cancel anytime in Payment Settings.
+                </div>
+
+                <Button
+                  type="button"
+                  className="h-11 w-full rounded-lg bg-[#3978F6] text-sm font-semibold text-white shadow-sm hover:bg-[#2A66DE]"
+                  loading={submitting}
+                  onClick={handleSavedCardAutoPay}
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  {submitting
+                    ? submitPhase || 'Processing automatic debit…'
+                    : `Pay ${formattedAmount} USD & Start Auto-Debit`}
+                </Button>
+              </div>
+            )}
+
+            {/* OPTION B: Pure On-Page 4-Field Card Form (charges today + vaults card for automatic recurring debit) */}
+            {!useSavedCard && !useFallbackCardBtn && (
               <form onSubmit={handleCardSubmit} className="space-y-3">
 
                 {/* Cardholder Name */}
@@ -829,8 +765,13 @@ export function PayPalCardCheckoutModal({
                   </div>
                 </div>
 
-                {/* Primary Pay Button */}
-                <div className="pt-2">
+                {/* Recurring Auto-Debit Consent Disclosure + Primary Pay Button */}
+                <div className="pt-1 space-y-2.5">
+                  <p className="text-[11px] leading-relaxed text-slate-500">
+                    By subscribing, your card is securely saved and automatically debited{' '}
+                    <strong className="text-slate-700">{formattedAmount} USD</strong> every{' '}
+                    <strong className="text-slate-700">{intervalUnitText}</strong> without needing you to re-enter payment details. Pause or cancel anytime in Payment Settings.
+                  </p>
                   <Button
                     type="submit"
                     className="h-11 w-full rounded-lg bg-[#3978F6] text-sm font-semibold text-white shadow-sm hover:bg-[#2A66DE]"
@@ -839,17 +780,17 @@ export function PayPalCardCheckoutModal({
                   >
                     <Lock className="h-3.5 w-3.5" />
                     {submitting
-                      ? submitPhase || 'Processing payment…'
+                      ? submitPhase || 'Processing automatic debit…'
                       : showFieldShimmer
                         ? 'Preparing secure card form…'
-                        : `Pay ${formattedAmount} USD`}
+                        : `Pay ${formattedAmount} USD & Start Auto-Debit`}
                   </Button>
                 </div>
               </form>
             )}
 
             {/* Inline Card Drawer fallback when hosted card fields are unavailable */}
-            {checkoutMode === 'DIRECT_CARD' && sdkReady && useFallbackCardBtn && (
+            {!useSavedCard && sdkReady && useFallbackCardBtn && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-slate-700">Debit or Credit Card</span>
