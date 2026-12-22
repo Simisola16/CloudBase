@@ -46,7 +46,6 @@ function loadPayPalSdk(clientId: string): Promise<any> {
     return window.__cbPayPalSdkPromise.promise;
   }
 
-  // Remove stale SDK script if client ID changed
   const existingScript = document.getElementById('cloudbase-paypal-sdk');
   if (existingScript) existingScript.remove();
 
@@ -91,7 +90,10 @@ export function PayPalCardCheckoutModal({
   const inlineCardFallbackRef = useRef<HTMLDivElement>(null);
   const paypalButtonRef = useRef<HTMLDivElement>(null);
   const cardFieldsInstanceRef = useRef<any>(null);
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
 
+  // Effect 1: Load PayPal JS SDK & detect CardFields eligibility
   useEffect(() => {
     if (!open || !plan || !clientId) return;
     let cancelled = false;
@@ -99,6 +101,42 @@ export function PayPalCardCheckoutModal({
     setSdkReady(false);
     setCardFieldsEligible(null);
     setSubmitting(false);
+
+    loadPayPalSdk(clientId)
+      .then((paypal) => {
+        if (cancelled) return;
+        let eligible = false;
+        try {
+          if (typeof paypal.CardFields === 'function') {
+            const probe = paypal.CardFields({
+              createOrder: async () => '',
+              onApprove: async () => {},
+            });
+            eligible = Boolean(probe && typeof probe.isEligible === 'function' && probe.isEligible());
+          }
+        } catch {
+          eligible = false;
+        }
+        setCardFieldsEligible(eligible);
+        setSdkReady(true);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError((err as Error).message);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, plan?.code, plan?.interval, clientId]);
+
+  // Effect 2: Mount PayPal Card Fields & Smart Buttons AFTER React commits container DOM nodes
+  useEffect(() => {
+    if (!open || !plan || !sdkReady || cardFieldsEligible === null || !window.paypal) return;
+    let cancelled = false;
+    const paypal = window.paypal;
+    const mountedComponents: Array<{ close?: () => Promise<void> | void }> = [];
     cardFieldsInstanceRef.current = null;
 
     const createServerOrder = async (): Promise<string> => {
@@ -125,7 +163,7 @@ export function PayPalCardCheckoutModal({
           method: 'POST',
         });
         if (!cancelled) {
-          onSuccess(result);
+          onSuccessRef.current(result);
         }
       } catch (err) {
         if (!cancelled) {
@@ -136,136 +174,132 @@ export function PayPalCardCheckoutModal({
       }
     };
 
-    loadPayPalSdk(clientId)
-      .then((paypal) => {
-        if (cancelled) return;
-        setSdkReady(true);
+    const isDark = theme === 'dark';
+    const fieldStyle = {
+      input: {
+        'font-size': '14px',
+        'font-family': 'Inter, system-ui, sans-serif',
+        color: isDark ? '#F8FAFC' : '#0F172A',
+        background: isDark ? '#08111F' : '#FFFFFF',
+        border: 'none',
+        'box-shadow': 'none',
+        padding: '0 8px',
+      },
+      '::placeholder': {
+        color: isDark ? '#64748B' : '#94A3B8',
+      },
+      '.invalid': {
+        color: '#EF4444',
+      },
+    };
 
-        const isDark = theme === 'dark';
-        const fieldStyle = {
-          input: {
-            'font-size': '13px',
-            'font-family': 'Inter, system-ui, sans-serif',
-            color: isDark ? '#F8FAFC' : '#0F172A',
-            padding: '10px 12px',
-          },
-          '::placeholder': {
-            color: isDark ? '#64748B' : '#94A3B8',
-          },
-          '.invalid': {
-            color: '#EF4444',
-          },
-        };
+    const handleRenderError = (label: string) => (err: unknown) => {
+      if (!cancelled) {
+        setError(`Could not load ${label}: ${(err as Error)?.message || 'PayPal render error'}`);
+      }
+    };
 
-        // 1. Mount PayPal PCI-Compliant Advanced Card Fields directly on our website
-        const cardFields =
-          typeof paypal.CardFields === 'function'
-            ? paypal.CardFields({
-                style: fieldStyle,
-                createOrder: createServerOrder,
-                onApprove: async (data: { orderID: string }) => {
-                  await captureServerOrder(data.orderID);
-                },
-                onError: (err: any) => {
-                  if (!cancelled) {
-                    setSubmitting(false);
-                    setError(err?.message || 'Card validation failed. Please verify your card details.');
-                  }
-                },
-              })
-            : null;
-
-        const eligible = Boolean(cardFields && typeof cardFields.isEligible === 'function' && cardFields.isEligible());
-        setCardFieldsEligible(eligible);
-
-        if (eligible && cardFields) {
-          cardFieldsInstanceRef.current = cardFields;
-          // Wait one animation frame so container refs are visible in DOM
-          window.requestAnimationFrame(() => {
-            if (cancelled) return;
-            if (nameRef.current) {
-              nameRef.current.innerHTML = '';
-              cardFields.NameField({ placeholder: 'Full name on card' }).render(nameRef.current);
-            }
-            if (numberRef.current) {
-              numberRef.current.innerHTML = '';
-              cardFields.NumberField({ placeholder: '1234 5678 9012 3456' }).render(numberRef.current);
-            }
-            if (expiryRef.current) {
-              expiryRef.current.innerHTML = '';
-              cardFields.ExpiryField({ placeholder: 'MM / YY' }).render(expiryRef.current);
-            }
-            if (cvvRef.current) {
-              cvvRef.current.innerHTML = '';
-              cardFields.CVVField({ placeholder: 'CVV' }).render(cvvRef.current);
-            }
-          });
-        } else if (typeof paypal.Buttons === 'function') {
-          // Graceful inline Debit/Credit Card drawer fallback via PayPal Buttons when ACDC is not enabled on account
-          window.requestAnimationFrame(() => {
-            if (cancelled || !inlineCardFallbackRef.current) return;
-            inlineCardFallbackRef.current.innerHTML = '';
-            const cardBtn = paypal.Buttons({
-              fundingSource: paypal.FUNDING?.CARD,
-              style: { layout: 'vertical', color: 'black', shape: 'rect', height: 42 },
-              createOrder: createServerOrder,
-              onApprove: async (data: { orderID: string }) => {
-                await captureServerOrder(data.orderID);
-              },
-              onCancel: () => {
-                if (!cancelled) setSubmitting(false);
-              },
-              onError: (err: any) => {
-                if (!cancelled) {
-                  setSubmitting(false);
-                  setError(err?.message || 'Unable to process card payment.');
-                }
-              },
-            });
-            if (cardBtn.isEligible()) {
-              cardBtn.render(inlineCardFallbackRef.current);
-            }
-          });
-        }
-
-        // 2. Mount Express PayPal Smart Button directly below the embedded card form
-        if (typeof paypal.Buttons === 'function') {
-          window.requestAnimationFrame(() => {
-            if (cancelled || !paypalButtonRef.current) return;
-            paypalButtonRef.current.innerHTML = '';
-            const ppBtn = paypal.Buttons({
-              fundingSource: paypal.FUNDING?.PAYPAL,
-              style: { layout: 'vertical', color: 'blue', shape: 'rect', height: 40, label: 'pay' },
-              createOrder: createServerOrder,
-              onApprove: async (data: { orderID: string }) => {
-                await captureServerOrder(data.orderID);
-              },
-              onCancel: () => {
-                if (!cancelled) setSubmitting(false);
-              },
-              onError: (err: any) => {
-                if (!cancelled) {
-                  setSubmitting(false);
-                  setError(err?.message || 'PayPal checkout encountered an error.');
-                }
-              },
-            });
-            if (ppBtn.isEligible()) {
-              ppBtn.render(paypalButtonRef.current);
-            }
-          });
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError((err as Error).message);
-        }
+    if (cardFieldsEligible && typeof paypal.CardFields === 'function') {
+      const cardFields = paypal.CardFields({
+        style: fieldStyle,
+        createOrder: createServerOrder,
+        onApprove: async (data: { orderID: string }) => {
+          await captureServerOrder(data.orderID);
+        },
+        onError: (err: any) => {
+          if (!cancelled) {
+            setSubmitting(false);
+            setError(err?.message || 'Card validation failed. Please verify your card details.');
+          }
+        },
       });
+      cardFieldsInstanceRef.current = cardFields;
+
+      const mountField = (
+        container: HTMLDivElement | null,
+        field: any,
+        label: string,
+      ) => {
+        if (!container || !field) return;
+        container.innerHTML = '';
+        mountedComponents.push(field);
+        Promise.resolve(field.render(container)).catch(handleRenderError(label));
+      };
+
+      mountField(nameRef.current, cardFields.NameField({ placeholder: 'Full name on card' }), 'name field');
+      mountField(numberRef.current, cardFields.NumberField({ placeholder: '1234 5678 9012 3456' }), 'card number field');
+      mountField(expiryRef.current, cardFields.ExpiryField({ placeholder: 'MM / YY' }), 'expiry field');
+      mountField(cvvRef.current, cardFields.CVVField({ placeholder: 'CVV' }), 'CVV field');
+    } else if (typeof paypal.Buttons === 'function' && inlineCardFallbackRef.current) {
+      inlineCardFallbackRef.current.innerHTML = '';
+      const cardBtn = paypal.Buttons({
+        fundingSource: paypal.FUNDING?.CARD,
+        style: { layout: 'vertical', color: 'black', shape: 'rect', height: 42 },
+        createOrder: createServerOrder,
+        onApprove: async (data: { orderID: string }) => {
+          await captureServerOrder(data.orderID);
+        },
+        onCancel: () => {
+          if (!cancelled) setSubmitting(false);
+        },
+        onError: (err: any) => {
+          if (!cancelled) {
+            setSubmitting(false);
+            setError(err?.message || 'Unable to process card payment.');
+          }
+        },
+      });
+      if (cardBtn.isEligible()) {
+        mountedComponents.push(cardBtn);
+        Promise.resolve(cardBtn.render(inlineCardFallbackRef.current)).catch(handleRenderError('card checkout'));
+      }
+    }
+
+    if (typeof paypal.Buttons === 'function' && paypalButtonRef.current) {
+      paypalButtonRef.current.innerHTML = '';
+      const ppBtn = paypal.Buttons({
+        fundingSource: paypal.FUNDING?.PAYPAL,
+        style: { layout: 'vertical', color: 'blue', shape: 'rect', height: 42, label: 'pay' },
+        createOrder: createServerOrder,
+        onApprove: async (data: { orderID: string }) => {
+          await captureServerOrder(data.orderID);
+        },
+        onCancel: () => {
+          if (!cancelled) setSubmitting(false);
+        },
+        onError: (err: any) => {
+          if (!cancelled) {
+            setSubmitting(false);
+            setError(err?.message || 'PayPal checkout encountered an error.');
+          }
+        },
+      });
+      if (ppBtn.isEligible()) {
+        mountedComponents.push(ppBtn);
+        Promise.resolve(ppBtn.render(paypalButtonRef.current)).catch(handleRenderError('PayPal button'));
+      }
+    }
 
     return () => {
       cancelled = true;
+      cardFieldsInstanceRef.current = null;
+      for (const comp of mountedComponents) {
+        try {
+          if (typeof comp?.close === 'function') {
+            Promise.resolve(comp.close()).catch(() => {});
+          }
+        } catch {
+          // Ignore teardown errors on closed iframes
+        }
+      }
+      if (nameRef.current) nameRef.current.innerHTML = '';
+      if (numberRef.current) numberRef.current.innerHTML = '';
+      if (expiryRef.current) expiryRef.current.innerHTML = '';
+      if (cvvRef.current) cvvRef.current.innerHTML = '';
+      if (inlineCardFallbackRef.current) inlineCardFallbackRef.current.innerHTML = '';
+      if (paypalButtonRef.current) paypalButtonRef.current.innerHTML = '';
     };
-  }, [open, plan?.code, plan?.interval, clientId, theme]);
+  }, [open, sdkReady, cardFieldsEligible, plan?.code, plan?.interval, theme]);
 
   const handleCardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -342,42 +376,42 @@ export function PayPalCardCheckoutModal({
 
             <div className="space-y-3">
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                <div className="mb-1 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
                   Name on Card
-                </label>
+                </div>
                 <div
                   ref={nameRef}
-                  className="h-10 overflow-hidden rounded-md border border-slate-300 bg-white dark:border-[#24344B] dark:bg-[#08111F]"
+                  className="min-h-[46px] rounded-md border border-slate-300 bg-white px-1 py-0.5 dark:border-[#24344B] dark:bg-[#08111F]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                <div className="mb-1 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
                   Card Number
-                </label>
+                </div>
                 <div
                   ref={numberRef}
-                  className="h-10 overflow-hidden rounded-md border border-slate-300 bg-white dark:border-[#24344B] dark:bg-[#08111F]"
+                  className="min-h-[46px] rounded-md border border-slate-300 bg-white px-1 py-0.5 dark:border-[#24344B] dark:bg-[#08111F]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                  <div className="mb-1 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
                     Expiration Date
-                  </label>
+                  </div>
                   <div
                     ref={expiryRef}
-                    className="h-10 overflow-hidden rounded-md border border-slate-300 bg-white dark:border-[#24344B] dark:bg-[#08111F]"
+                    className="min-h-[46px] rounded-md border border-slate-300 bg-white px-1 py-0.5 dark:border-[#24344B] dark:bg-[#08111F]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                  <div className="mb-1 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
                     Security Code (CVV)
-                  </label>
+                  </div>
                   <div
                     ref={cvvRef}
-                    className="h-10 overflow-hidden rounded-md border border-slate-300 bg-white dark:border-[#24344B] dark:bg-[#08111F]"
+                    className="min-h-[46px] rounded-md border border-slate-300 bg-white px-1 py-0.5 dark:border-[#24344B] dark:bg-[#08111F]"
                   />
                 </div>
               </div>
@@ -397,7 +431,7 @@ export function PayPalCardCheckoutModal({
               <CreditCard className="h-3.5 w-3.5 text-[#3978F6]" />
               Debit or Credit Card
             </div>
-            <div ref={inlineCardFallbackRef} className="min-h-[44px]" />
+            <div ref={inlineCardFallbackRef} className="min-h-[46px]" />
           </div>
         )}
 
@@ -411,7 +445,7 @@ export function PayPalCardCheckoutModal({
               </span>
               <div className="flex-grow border-t border-slate-200 dark:border-[#24344B]" />
             </div>
-            <div ref={paypalButtonRef} className="min-h-[42px]" />
+            <div ref={paypalButtonRef} className="min-h-[44px]" />
           </div>
         )}
 
