@@ -46,7 +46,7 @@ export function Modal({ open, onClose, title, description, children, footer, max
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       onMouseDown={(e) => {
@@ -56,7 +56,7 @@ export function Modal({ open, onClose, title, description, children, footer, max
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={cn('w-full rounded-lg border border-slate-200 bg-white shadow-xl outline-none dark:border-[#24344B] dark:bg-[#101D30]', maxWidthClassName)}
+        className={cn('w-full rounded-xl border border-slate-200 bg-white shadow-2xl outline-none dark:border-[#24344B] dark:bg-[#0D182A]', maxWidthClassName)}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-[#24344B]">
           <div>

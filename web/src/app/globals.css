@@ -36,3 +36,14 @@ html:not(.dark) .cb-grid-pattern {
     linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
   background-size: 40px 40px;
 }
+
+/* Keep cross-origin hosted card iframes transparent in dark mode (prevents Chromium's white canvas fallback) */
+.cb-card-field {
+  color-scheme: light;
+}
+.cb-card-field iframe {
+  background: transparent !important;
+  color-scheme: light;
+  display: block !important;
+  width: 100% !important;
+}

@@ -178,12 +178,21 @@ export function PayPalCardCheckoutModal({
     const fieldStyle = {
       input: {
         'font-size': '14px',
-        'font-family': 'Inter, system-ui, sans-serif',
+        'font-family': 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
+        'font-weight': '400',
         color: isDark ? '#F8FAFC' : '#0F172A',
         background: isDark ? '#08111F' : '#FFFFFF',
         border: 'none',
+        'border-radius': '0px',
         'box-shadow': 'none',
-        padding: '0 8px',
+        padding: '0px 12px',
+        margin: '0px',
+        height: '42px',
+      },
+      'input:focus': {
+        border: 'none',
+        'box-shadow': 'none',
+        outline: 'none',
       },
       '::placeholder': {
         color: isDark ? '#64748B' : '#94A3B8',
@@ -371,47 +380,56 @@ export function PayPalCardCheckoutModal({
                 <CreditCard className="h-3.5 w-3.5 text-[#3978F6]" />
                 Debit or Credit Card
               </span>
-              <span className="font-mono text-[10px] text-slate-400">VISA · MASTERCARD · AMEX · DISCOVER</span>
+              <div className="flex items-center gap-1">
+                {['VISA', 'MC', 'AMEX', 'DISCOVER'].map((brand) => (
+                  <span
+                    key={brand}
+                    className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wide text-slate-500 dark:border-[#24344B] dark:bg-[#08111F] dark:text-[#A8B3C5]"
+                  >
+                    {brand}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <div>
-                <div className="mb-1 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                <div className="mb-1.5 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
                   Name on Card
                 </div>
                 <div
                   ref={nameRef}
-                  className="min-h-[46px] rounded-md border border-slate-300 bg-white px-1 py-0.5 dark:border-[#24344B] dark:bg-[#08111F]"
+                  className="cb-card-field h-[44px] overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20 dark:border-[#24344B] dark:bg-[#08111F]"
                 />
               </div>
 
               <div>
-                <div className="mb-1 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                <div className="mb-1.5 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
                   Card Number
                 </div>
                 <div
                   ref={numberRef}
-                  className="min-h-[46px] rounded-md border border-slate-300 bg-white px-1 py-0.5 dark:border-[#24344B] dark:bg-[#08111F]"
+                  className="cb-card-field h-[44px] overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20 dark:border-[#24344B] dark:bg-[#08111F]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <div className="mb-1 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                  <div className="mb-1.5 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
                     Expiration Date
                   </div>
                   <div
                     ref={expiryRef}
-                    className="min-h-[46px] rounded-md border border-slate-300 bg-white px-1 py-0.5 dark:border-[#24344B] dark:bg-[#08111F]"
+                    className="cb-card-field h-[44px] overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20 dark:border-[#24344B] dark:bg-[#08111F]"
                   />
                 </div>
                 <div>
-                  <div className="mb-1 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                  <div className="mb-1.5 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
                     Security Code (CVV)
                   </div>
                   <div
                     ref={cvvRef}
-                    className="min-h-[46px] rounded-md border border-slate-300 bg-white px-1 py-0.5 dark:border-[#24344B] dark:bg-[#08111F]"
+                    className="cb-card-field h-[44px] overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20 dark:border-[#24344B] dark:bg-[#08111F]"
                   />
                 </div>
               </div>
