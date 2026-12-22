@@ -9,10 +9,10 @@ import { apiRequest } from '../lib/api-client';
 declare global {
   interface Window {
     paypal?: any;
-    __cbPayPalSdkCache?: {
+    __cbPayPalScriptCache?: {
       clientId: string;
-      promise: Promise<{ paypal: any; cardFieldsEligible: boolean }>;
-      resolved?: { paypal: any; cardFieldsEligible: boolean };
+      promise: Promise<any>;
+      loaded: boolean;
     };
   }
 }
@@ -56,19 +56,19 @@ function addPreconnect(href: string) {
 }
 
 /**
- * Preloads the encrypted card SDK in the background on /dashboard/billing mount
- * so opening the checkout sheet feels instant.
+ * Preloads ONLY the encrypted payment SDK script in the background on /dashboard/billing mount.
+ * Does NOT instantiate CardFields until the checkout modal opens (prevents duplicate bridge instances).
  */
 export function preloadPayPalCheckout(
   clientId: string,
   mode: 'sandbox' | 'live' = 'sandbox',
-): Promise<{ paypal: any; cardFieldsEligible: boolean }> {
+): Promise<any> {
   if (typeof window === 'undefined') return Promise.reject(new Error('Browser required'));
 
   addPreconnect('https://www.paypal.com');
   addPreconnect(mode === 'live' ? 'https://api-m.paypal.com' : 'https://www.sandbox.paypal.com');
 
-  const cached = window.__cbPayPalSdkCache;
+  const cached = window.__cbPayPalScriptCache;
   if (cached && cached.clientId === clientId) {
     return cached.promise;
   }
@@ -76,46 +76,30 @@ export function preloadPayPalCheckout(
   const existingScript = document.getElementById('cloudbase-paypal-sdk');
   if (existingScript) existingScript.remove();
 
-  const promise = new Promise<{ paypal: any; cardFieldsEligible: boolean }>((resolve, reject) => {
-    const finish = () => {
-      const pp = window.paypal;
-      if (!pp) {
-        window.__cbPayPalSdkCache = undefined;
-        reject(new Error('Secure payment fields failed to initialize.'));
-        return;
-      }
-      let eligible = false;
-      try {
-        if (typeof pp.CardFields === 'function') {
-          const probe = pp.CardFields({
-            createOrder: async () => '',
-            onApprove: async () => {},
-          });
-          eligible = Boolean(probe && typeof probe.isEligible === 'function' && probe.isEligible());
-        }
-      } catch {
-        eligible = false;
-      }
-      const result = { paypal: pp, cardFieldsEligible: eligible };
-      if (window.__cbPayPalSdkCache && window.__cbPayPalSdkCache.clientId === clientId) {
-        window.__cbPayPalSdkCache.resolved = result;
-      }
-      resolve(result);
-    };
-
+  const promise = new Promise<any>((resolve, reject) => {
     const script = document.createElement('script');
     script.id = 'cloudbase-paypal-sdk';
     script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&components=card-fields,buttons&currency=USD&intent=capture&enable-funding=card`;
     script.async = true;
-    script.onload = finish;
+    script.onload = () => {
+      if (window.paypal) {
+        if (window.__cbPayPalScriptCache?.clientId === clientId) {
+          window.__cbPayPalScriptCache.loaded = true;
+        }
+        resolve(window.paypal);
+      } else {
+        window.__cbPayPalScriptCache = undefined;
+        reject(new Error('Secure payment fields failed to initialize.'));
+      }
+    };
     script.onerror = () => {
-      window.__cbPayPalSdkCache = undefined;
+      window.__cbPayPalScriptCache = undefined;
       reject(new Error('Unable to load encrypted payment fields. Check your connection or ad-blocker.'));
     };
     document.head.appendChild(script);
   });
 
-  window.__cbPayPalSdkCache = { clientId, promise };
+  window.__cbPayPalScriptCache = { clientId, promise, loaded: false };
   return promise;
 }
 
@@ -149,15 +133,10 @@ export function PayPalCardCheckoutModal({
   organizationName,
   onSuccess,
 }: PayPalCardCheckoutModalProps) {
-  const initialResolved =
-    typeof window !== 'undefined' && window.__cbPayPalSdkCache?.clientId === clientId
-      ? window.__cbPayPalSdkCache.resolved
-      : undefined;
-
-  const [sdkReady, setSdkReady] = useState(Boolean(initialResolved));
-  const [cardFieldsEligible, setCardFieldsEligible] = useState<boolean | null>(
-    initialResolved ? initialResolved.cardFieldsEligible : null,
+  const [sdkReady, setSdkReady] = useState(
+    Boolean(typeof window !== 'undefined' && window.__cbPayPalScriptCache?.clientId === clientId && window.__cbPayPalScriptCache.loaded && window.paypal),
   );
+  const [useFallbackCardBtn, setUseFallbackCardBtn] = useState(false);
   const [fieldsMounted, setFieldsMounted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitPhase, setSubmitPhase] = useState<string>('');
@@ -172,7 +151,6 @@ export function PayPalCardCheckoutModal({
   const onSuccessRef = useRef(onSuccess);
   onSuccessRef.current = onSuccess;
 
-  // Escape key closes modal when not submitting
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -182,35 +160,28 @@ export function PayPalCardCheckoutModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, submitting, onClose]);
 
-  // Effect 1: Resolve already-preloaded SDK immediately (or load if not yet cached)
+  // Effect 1: Ensure preloaded SDK script is ready
   useEffect(() => {
     if (!open || !plan || !clientId) return;
     let cancelled = false;
     setError(null);
     setSubmitting(false);
     setSubmitPhase('');
+    setUseFallbackCardBtn(false);
     setFieldsMounted(false);
 
-    const cached = window.__cbPayPalSdkCache;
-    if (cached?.clientId === clientId && cached.resolved) {
-      setCardFieldsEligible(cached.resolved.cardFieldsEligible);
+    if (window.__cbPayPalScriptCache?.clientId === clientId && window.__cbPayPalScriptCache.loaded && window.paypal) {
       setSdkReady(true);
       return;
     }
 
     setSdkReady(false);
-    setCardFieldsEligible(null);
-
     preloadPayPalCheckout(clientId, mode)
-      .then((res) => {
-        if (cancelled) return;
-        setCardFieldsEligible(res.cardFieldsEligible);
-        setSdkReady(true);
+      .then(() => {
+        if (!cancelled) setSdkReady(true);
       })
       .catch((err) => {
-        if (!cancelled) {
-          setError((err as Error).message);
-        }
+        if (!cancelled) setError((err as Error).message);
       });
 
     return () => {
@@ -218,9 +189,9 @@ export function PayPalCardCheckoutModal({
     };
   }, [open, plan?.code, plan?.interval, clientId, mode]);
 
-  // Effect 2: Mount all 4 Card Fields in parallel onto the crisp white payment sheet
+  // Effect 2: Create ONE single CardFields instance and mount into unclipped containers
   useEffect(() => {
-    if (!open || !plan || !sdkReady || cardFieldsEligible === null || !window.paypal) return;
+    if (!open || !plan || !sdkReady || !window.paypal) return;
     let cancelled = false;
     const paypal = window.paypal;
     const mountedComponents: Array<{ close?: () => Promise<void> | void }> = [];
@@ -268,7 +239,7 @@ export function PayPalCardCheckoutModal({
       }
     };
 
-    // Pure white crisp bank-grade input styling — 100% seamless with hosted iframes across all browsers
+    // Style PayPal's own native inputs directly — zero outer clipping, 100% full-box clickability
     const fieldStyle = {
       input: {
         'font-size': '14px',
@@ -276,46 +247,52 @@ export function PayPalCardCheckoutModal({
         'font-weight': '500',
         color: '#0F172A',
         background: '#FFFFFF',
-        border: 'none',
-        'border-radius': '0px',
-        'box-shadow': 'none',
-        padding: '0px 12px',
-        margin: '0px',
-        height: '44px',
+        border: '1px solid #CBD5E1',
+        'border-radius': '8px',
+        padding: '12px 14px',
+        'box-shadow': '0 1px 2px rgba(15, 23, 42, 0.04)',
       },
       'input:focus': {
-        border: 'none',
-        'box-shadow': 'none',
+        border: '1px solid #3978F6',
+        'box-shadow': '0 0 0 3px rgba(57, 120, 246, 0.16)',
         outline: 'none',
+      },
+      '.invalid': {
+        border: '1px solid #DC2626',
+        color: '#DC2626',
       },
       '::placeholder': {
         color: '#94A3B8',
         'font-weight': '400',
       },
-      '.invalid': {
-        color: '#DC2626',
-      },
     };
 
     const revealSafetyTimer = window.setTimeout(() => {
       if (!cancelled) setFieldsMounted(true);
-    }, 3500);
+    }, 3000);
 
-    if (cardFieldsEligible && typeof paypal.CardFields === 'function') {
-      const cardFields = paypal.CardFields({
-        style: fieldStyle,
-        createOrder: createServerOrder,
-        onApprove: async (data: { orderID: string }) => {
-          await captureServerOrder(data.orderID);
-        },
-        onError: (err: any) => {
-          if (!cancelled) {
-            setSubmitting(false);
-            setSubmitPhase('');
-            setError(err?.message || 'Card validation failed. Please check your card details.');
-          }
-        },
-      });
+    const cardFields =
+      typeof paypal.CardFields === 'function'
+        ? paypal.CardFields({
+            style: fieldStyle,
+            createOrder: createServerOrder,
+            onApprove: async (data: { orderID: string }) => {
+              await captureServerOrder(data.orderID);
+            },
+            onError: (err: any) => {
+              if (!cancelled) {
+                setSubmitting(false);
+                setSubmitPhase('');
+                setError(err?.message || 'Card validation failed. Please check your card details.');
+              }
+            },
+          })
+        : null;
+
+    const isEligible = Boolean(cardFields && typeof cardFields.isEligible === 'function' && cardFields.isEligible());
+
+    if (isEligible && cardFields) {
+      setUseFallbackCardBtn(false);
       cardFieldsInstanceRef.current = cardFields;
 
       const mountField = (container: HTMLDivElement | null, field: any): Promise<void> => {
@@ -342,47 +319,48 @@ export function PayPalCardCheckoutModal({
             setError(`Could not load card fields: ${(err as Error)?.message || 'Secure field render error'}`);
           }
         });
-    } else if (typeof paypal.Buttons === 'function' && inlineCardFallbackRef.current) {
-      inlineCardFallbackRef.current.innerHTML = '';
-      const cardBtn = paypal.Buttons({
-        fundingSource: paypal.FUNDING?.CARD,
-        style: { layout: 'vertical', color: 'black', shape: 'rect', height: 44 },
-        createOrder: createServerOrder,
-        onApprove: async (data: { orderID: string }) => {
-          await captureServerOrder(data.orderID);
-        },
-        onCancel: () => {
-          if (!cancelled) {
-            setSubmitting(false);
-            setSubmitPhase('');
-          }
-        },
-        onError: (err: any) => {
-          if (!cancelled) {
-            setSubmitting(false);
-            setSubmitPhase('');
-            setError(err?.message || 'Unable to process card payment.');
-          }
-        },
-      });
-      if (cardBtn.isEligible()) {
-        mountedComponents.push(cardBtn);
-        Promise.resolve(cardBtn.render(inlineCardFallbackRef.current))
-          .then(() => {
-            window.clearTimeout(revealSafetyTimer);
-            if (!cancelled) setFieldsMounted(true);
-          })
-          .catch((err) => {
-            window.clearTimeout(revealSafetyTimer);
+    } else if (typeof paypal.Buttons === 'function') {
+      setUseFallbackCardBtn(true);
+      window.requestAnimationFrame(() => {
+        if (cancelled || !inlineCardFallbackRef.current) return;
+        inlineCardFallbackRef.current.innerHTML = '';
+        const cardBtn = paypal.Buttons({
+          fundingSource: paypal.FUNDING?.CARD,
+          style: { layout: 'vertical', color: 'black', shape: 'rect', height: 44 },
+          createOrder: createServerOrder,
+          onApprove: async (data: { orderID: string }) => {
+            await captureServerOrder(data.orderID);
+          },
+          onCancel: () => {
             if (!cancelled) {
-              setFieldsMounted(true);
-              setError(`Could not load card checkout: ${(err as Error)?.message || 'Render error'}`);
+              setSubmitting(false);
+              setSubmitPhase('');
             }
-          });
-      } else {
-        window.clearTimeout(revealSafetyTimer);
-        setFieldsMounted(true);
-      }
+          },
+          onError: (err: any) => {
+            if (!cancelled) {
+              setSubmitting(false);
+              setSubmitPhase('');
+              setError(err?.message || 'Unable to process card payment.');
+            }
+          },
+        });
+        if (cardBtn.isEligible()) {
+          mountedComponents.push(cardBtn);
+          Promise.resolve(cardBtn.render(inlineCardFallbackRef.current))
+            .then(() => {
+              window.clearTimeout(revealSafetyTimer);
+              if (!cancelled) setFieldsMounted(true);
+            })
+            .catch(() => {
+              window.clearTimeout(revealSafetyTimer);
+              if (!cancelled) setFieldsMounted(true);
+            });
+        } else {
+          window.clearTimeout(revealSafetyTimer);
+          setFieldsMounted(true);
+        }
+      });
     } else {
       window.clearTimeout(revealSafetyTimer);
       setFieldsMounted(true);
@@ -398,7 +376,7 @@ export function PayPalCardCheckoutModal({
             Promise.resolve(comp.close()).catch(() => {});
           }
         } catch {
-          // Ignore teardown errors on closed iframes
+          // Ignore teardown errors
         }
       }
       if (nameRef.current) nameRef.current.innerHTML = '';
@@ -407,7 +385,7 @@ export function PayPalCardCheckoutModal({
       if (cvvRef.current) cvvRef.current.innerHTML = '';
       if (inlineCardFallbackRef.current) inlineCardFallbackRef.current.innerHTML = '';
     };
-  }, [open, sdkReady, cardFieldsEligible, plan?.code, plan?.interval]);
+  }, [open, sdkReady, plan?.code, plan?.interval]);
 
   const handleCardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -550,85 +528,77 @@ export function PayPalCardCheckoutModal({
               </div>
             )}
 
-            {/* Embedded Stripe-Style Grouped Card Form */}
-            {cardFieldsEligible !== false && (
-              <form onSubmit={handleCardSubmit} className="space-y-4">
+            {/* Embedded Native-Sized Card Fields (zero overflow-hidden clipping, 100% clickable) */}
+            {!useFallbackCardBtn && (
+              <form onSubmit={handleCardSubmit} className="space-y-3">
                 {/* Email receipt preview */}
                 {customerEmail && (
-                  <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
+                  <div className="mb-1 flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
                     <span className="flex items-center gap-1.5 text-slate-500">
                       <Mail className="h-3.5 w-3.5 text-[#3978F6]" />
                       Invoice &amp; PDF receipt
                     </span>
-                    <span className="truncate font-medium text-slate-800 max-w-[200px]">{customerEmail}</span>
+                    <span className="max-w-[200px] truncate font-medium text-slate-800">{customerEmail}</span>
                   </div>
                 )}
 
                 {/* Cardholder Name */}
                 <div>
-                  <div className="mb-1.5 text-xs font-medium text-slate-700">Name on card</div>
-                  <div className="relative h-[46px] overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20">
+                  <div className="mb-0.5 text-xs font-medium text-slate-700">Name on card</div>
+                  <div className="relative min-h-[54px]">
                     {showFieldShimmer && (
-                      <div className="pointer-events-none absolute inset-0 z-10 flex items-center bg-white px-3">
+                      <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
                         <div className="h-3 w-36 animate-pulse rounded bg-slate-200" />
                       </div>
                     )}
-                    <div
-                      ref={nameRef}
-                      className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
-                    />
+                    <div ref={nameRef} className="cb-card-field w-full" />
                   </div>
                 </div>
 
-                {/* Grouped Card Number + Expiry + CVV Block (Stripe signature layout) */}
+                {/* Card Number */}
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-700">Card information</span>
+                  <div className="mb-0.5 flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-700">Card number</span>
                     <CardNetworkBadges />
                   </div>
-                  <div className="overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20">
-                    {/* Row 1: Card Number */}
-                    <div className="relative h-[46px] border-b border-slate-200">
+                  <div className="relative min-h-[54px]">
+                    {showFieldShimmer && (
+                      <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
+                        <div className="h-3 w-48 animate-pulse rounded bg-slate-200" />
+                      </div>
+                    )}
+                    <div ref={numberRef} className="cb-card-field w-full" />
+                  </div>
+                </div>
+
+                {/* Expiry & CVV side-by-side */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="mb-0.5 text-xs font-medium text-slate-700">Expiration date</div>
+                    <div className="relative min-h-[54px]">
                       {showFieldShimmer && (
-                        <div className="pointer-events-none absolute inset-0 z-10 flex items-center bg-white px-3">
-                          <div className="h-3 w-48 animate-pulse rounded bg-slate-200" />
+                        <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
+                          <div className="h-3 w-16 animate-pulse rounded bg-slate-200" />
                         </div>
                       )}
-                      <div
-                        ref={numberRef}
-                        className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
-                      />
+                      <div ref={expiryRef} className="cb-card-field w-full" />
                     </div>
-                    {/* Row 2: Expiry | CVV */}
-                    <div className="grid grid-cols-2 divide-x divide-slate-200">
-                      <div className="relative h-[46px]">
-                        {showFieldShimmer && (
-                          <div className="pointer-events-none absolute inset-0 z-10 flex items-center bg-white px-3">
-                            <div className="h-3 w-16 animate-pulse rounded bg-slate-200" />
-                          </div>
-                        )}
-                        <div
-                          ref={expiryRef}
-                          className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
-                        />
-                      </div>
-                      <div className="relative h-[46px]">
-                        {showFieldShimmer && (
-                          <div className="pointer-events-none absolute inset-0 z-10 flex items-center bg-white px-3">
-                            <div className="h-3 w-12 animate-pulse rounded bg-slate-200" />
-                          </div>
-                        )}
-                        <div
-                          ref={cvvRef}
-                          className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
-                        />
-                      </div>
+                  </div>
+                  <div>
+                    <div className="mb-0.5 text-xs font-medium text-slate-700">Security code (CVV)</div>
+                    <div className="relative min-h-[54px]">
+                      {showFieldShimmer && (
+                        <div className="pointer-events-none absolute inset-x-0 top-1.5 z-10 flex h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3">
+                          <div className="h-3 w-12 animate-pulse rounded bg-slate-200" />
+                        </div>
+                      )}
+                      <div ref={cvvRef} className="cb-card-field w-full" />
                     </div>
                   </div>
                 </div>
 
                 {/* Primary Pay Button */}
-                <div className="pt-1">
+                <div className="pt-2">
                   <Button
                     type="submit"
                     className="h-11 w-full rounded-lg bg-[#3978F6] text-sm font-semibold text-white shadow-sm hover:bg-[#2A66DE]"
@@ -647,7 +617,7 @@ export function PayPalCardCheckoutModal({
             )}
 
             {/* Inline Card Drawer fallback when hosted card fields are unavailable */}
-            {sdkReady && cardFieldsEligible === false && (
+            {sdkReady && useFallbackCardBtn && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-slate-700">Debit or Credit Card</span>
