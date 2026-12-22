@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, CreditCard, Download, FileText, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, CreditCard, Download, FileText, RefreshCw, ShieldCheck, Wallet, Zap } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, StatusBadge, useToast, type Column } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { DashboardShell } from '../../../components/dashboard-shell';
@@ -128,22 +128,28 @@ export default function BillingPage() {
     }
   }, [activeOrg?.id, load, notify]);
 
-  const startCheckout = async (plan: any) => {
-    // Open embedded PCI-compliant PayPal Card Form directly on our website when PayPal is active
+  const startCheckout = async (plan: any, overrideInterval?: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'ANNUAL') => {
+    const activeInterval = overrideInterval ?? interval;
+    // Open embedded PCI-compliant Checkout Sheet directly on our website when PayPal is active
     if ((subData?.paymentProvider ?? 'paypal') === 'paypal' && subData?.paypalClientId) {
       const amountCents =
-        interval === 'ANNUAL' && plan.annualPriceCents != null
-          ? plan.annualPriceCents
-          : plan.monthlyPriceCents;
+        activeInterval === 'DAILY' && plan.dailyPriceCents != null
+          ? plan.dailyPriceCents
+          : activeInterval === 'WEEKLY' && plan.weeklyPriceCents != null
+            ? plan.weeklyPriceCents
+            : activeInterval === 'ANNUAL' && plan.annualPriceCents != null
+              ? plan.annualPriceCents
+              : plan.monthlyPriceCents;
       setCheckoutPlan({
         code: plan.code,
         name: plan.name,
-        interval,
+        interval: activeInterval,
         amountCents,
         monthlyPriceCents: plan.monthlyPriceCents,
         annualDiscountPercent: plan.annualDiscountPercent,
         description: plan.description,
         features: Array.isArray(plan.entitlements?.features) ? plan.entitlements.features : [],
+        autoRenewRecommended: activeInterval === 'DAILY' || activeInterval === 'WEEKLY' || Boolean(subData?.autoPayEnabled),
       });
       return;
     }
@@ -153,7 +159,7 @@ export default function BillingPage() {
       const endpoint = subData?.subscription?.status === 'ACTIVE' ? '/billing/change-plan' : '/billing/checkout';
       const res = await apiRequest<{ url?: string }>(endpoint, {
         method: 'POST',
-        body: { planCode: plan.code, interval },
+        body: { planCode: plan.code, interval: activeInterval },
       });
       if (res.url) {
         window.location.href = res.url;
@@ -242,7 +248,12 @@ export default function BillingPage() {
               server-side verification, signed webhooks, and PDF invoices emailed to your inbox.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/dashboard/payment-settings">
+              <Button variant="outline" size="sm">
+                <Wallet className="h-3.5 w-3.5" /> Payment Settings
+              </Button>
+            </Link>
             <Link href="/dashboard/invoices">
               <Button variant="outline" size="sm">
                 <FileText className="h-3.5 w-3.5" /> Invoices
@@ -289,21 +300,28 @@ export default function BillingPage() {
             {subData?.subscription ? (
               <>
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-lg font-semibold text-slate-900 dark:text-white">
                       {subData.subscription.plan.name}
                     </span>
+                    <Badge tone={subData.subscription.autoRenew ? 'green' : 'amber'}>
+                      {subData.subscription.autoRenew ? 'Auto-Pay ON' : 'Auto-Pay Paused'}
+                    </Badge>
                     {subData.subscription.cancelAtPeriodEnd && (
                       <Badge tone="amber">Cancels at period end</Badge>
                     )}
                   </div>
                   <div className="text-slate-500 dark:text-[#A8B3C5]">
-                    Interval: {subData.subscription.interval} · Currency: USD · Estimated overage:{' '}
-                    {formatUsd(subData.overage?.estimatedCents ?? 0, { showCents: true })}
+                    Interval: {subData.subscription.interval} · Currency: USD · Default card:{' '}
+                    {subData.defaultPaymentMethod
+                      ? `${subData.defaultPaymentMethod.brand} •••• ${subData.defaultPaymentMethod.last4}`
+                      : 'Managed in Payment Settings'}{' '}
+                    · Estimated overage: {formatUsd(subData.overage?.estimatedCents ?? 0, { showCents: true })}
                   </div>
                   {subData.subscription.currentPeriodEnd && (
                     <div className="text-[11px] text-slate-400">
-                      Current period ends {new Date(subData.subscription.currentPeriodEnd).toLocaleDateString()}
+                      {subData.subscription.autoRenew ? 'Next automatic renewal charge: ' : 'Current period ends '}
+                      {new Date(subData.subscription.currentPeriodEnd).toLocaleString()}
                     </div>
                   )}
                 </div>
@@ -317,9 +335,74 @@ export default function BillingPage() {
           </CardContent>
         </Card>
 
+        {/* Short-Cycle Automated Testing Plans ($1/day & $2/week Auto-Pay) */}
+        {(subData?.testingPlans ?? []).length > 0 && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Zap className="h-4 w-4 text-[#3978F6]" />
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Automated Recurring Testing Plans (USD)
+                </h2>
+                <Badge tone="green">Auto-Charge Enabled</Badge>
+              </div>
+              <Link href="/dashboard/payment-settings" className="text-xs font-medium text-[#3978F6] hover:underline">
+                Manage Saved Cards &amp; Auto-Pay →
+              </Link>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              {(subData.testingPlans as any[]).map((tp) => {
+                const isDaily = tp.dailyPriceCents != null;
+                const planInterval: 'DAILY' | 'WEEKLY' = isDaily ? 'DAILY' : 'WEEKLY';
+                const priceCents = isDaily ? tp.dailyPriceCents : tp.weeklyPriceCents;
+                const isCurrent =
+                  subData?.subscription?.status === 'ACTIVE' &&
+                  subData?.subscription?.plan?.code === tp.code &&
+                  subData?.subscription?.interval === planInterval;
+                return (
+                  <Card key={tp.code} className={isCurrent ? 'border-[#3978F6]' : 'border-slate-200 dark:border-[#24344B]'}>
+                    <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-slate-900 dark:text-white">{tp.name}</span>
+                          <Badge tone="blue">{isDaily ? 'Every 24 Hours' : 'Every 7 Days'}</Badge>
+                          {isCurrent && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-500">
+                              <CheckCircle2 className="h-3 w-3" /> Active Auto-Pay
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-2xl font-bold text-slate-900 dark:text-white">
+                            {formatUsd(priceCents, { showCents: true })}
+                          </span>
+                          <span className="text-xs text-slate-500">/ {isDaily ? 'day' : 'week'} USD</span>
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-[#A8B3C5]">
+                          {tp.description || `Automatically charges ${formatUsd(priceCents, { showCents: true })} USD every ${isDaily ? 'day' : 'week'} with automatic PDF invoices.`}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        className="shrink-0"
+                        loading={submittingPlan === tp.code}
+                        disabled={!subData?.billingConfigured || isCurrent}
+                        onClick={() => startCheckout(tp, planInterval)}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        {isCurrent ? 'Auto-Pay Active' : isDaily ? 'Start Daily ($1/day)' : 'Start Weekly ($2/week)'}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Available Plans (USD)</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Standard Infrastructure Plans (USD)</h2>
             <div className="flex gap-1">
               <Button
                 variant={interval === 'MONTHLY' ? 'primary' : 'outline'}
@@ -416,8 +499,9 @@ export default function BillingPage() {
             clientId={subData.paypalClientId}
             mode={subData.paypalMode === 'live' ? 'live' : 'sandbox'}
             plan={checkoutPlan}
-            customerEmail={user?.email}
+            customerEmail={subData.billingEmail ?? user?.email}
             organizationName={activeOrg?.name}
+            defaultPaymentMethod={subData.defaultPaymentMethod}
             onSuccess={(res) => {
               const cardNote =
                 res.cardBrand && res.cardLastDigits ? ` (${res.cardBrand} •••• ${res.cardLastDigits})` : '';

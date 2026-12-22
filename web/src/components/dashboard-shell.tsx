@@ -26,6 +26,7 @@ import {
   Shield,
   Sun,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { Button, CloudbaseLogo, Select } from '@cloudbase/ui';
@@ -43,6 +44,7 @@ const NAV_ITEMS = [
   { href: '/dashboard/monitoring', label: 'Monitoring', icon: Activity },
   { href: '/dashboard/usage', label: 'Usage', icon: BarChart3 },
   { href: '/dashboard/billing', label: 'Billing', icon: CreditCard },
+  { href: '/dashboard/payment-settings', label: 'Payment Settings', icon: Wallet },
   { href: '/dashboard/invoices', label: 'Invoices', icon: FileText },
   { href: '/dashboard/team', label: 'Team', icon: Users },
   { href: '/dashboard/support', label: 'Support', icon: LifeBuoy },
