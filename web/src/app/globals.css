@@ -37,13 +37,11 @@ html:not(.dark) .cb-grid-pattern {
   background-size: 40px 40px;
 }
 
-/* Keep cross-origin hosted card iframes transparent in dark mode (prevents Chromium's white canvas fallback) */
+/* Keep cross-origin hosted card iframes transparent in dark mode without overriding Zoid's inline display:none prerender iframes */
 .cb-card-field {
   color-scheme: light;
 }
-.cb-card-field iframe {
+.cb-card-field iframe.zoid-visible {
   background: transparent !important;
   color-scheme: light;
-  display: block !important;
-  width: 100% !important;
 }
