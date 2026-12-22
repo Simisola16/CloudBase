@@ -477,7 +477,7 @@ export function AddPaymentMethodModal({
               onChange={(e) => setSetAsDefault(e.target.checked)}
               className="h-4 w-4 accent-[#3978F6]"
             />
-            <span>Set as default payment method for automatic subscription renewals</span>
+            <span>Set as default payment method</span>
           </label>
 
           <div className="flex items-center gap-2 pt-1">

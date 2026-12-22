@@ -400,7 +400,7 @@ export function PayPalCardCheckoutModal({
 
       const createRecurringSub = async (_data: unknown, actions: any) => {
         setError(null);
-        setSubmitPhase('Preparing automatic recurring billing plan…');
+        setSubmitPhase('Securing payment session…');
         const session = await apiRequest<{ paypalPlanId: string; customId: string }>('/billing/paypal/subscriptions', {
           method: 'POST',
           body: { planCode: plan.code, interval: plan.interval, forEmbeddedButtons: true },
@@ -414,7 +414,7 @@ export function PayPalCardCheckoutModal({
       const onApproveRecurringSub = async (data: { subscriptionID?: string }) => {
         if (!data.subscriptionID) return;
         setSubmitting(true);
-        setSubmitPhase('Activating automatic debit & issuing PDF invoice…');
+        setSubmitPhase('Confirming & issuing PDF invoice…');
         setError(null);
         try {
           const verified = await apiRequest<{
@@ -435,7 +435,7 @@ export function PayPalCardCheckoutModal({
           }
         } catch (err) {
           if (!cancelled) {
-            setError((err as Error).message || 'Could not confirm automatic subscription.');
+            setError((err as Error).message || 'Could not confirm card payment.');
           }
         } finally {
           if (!cancelled) {
@@ -446,7 +446,7 @@ export function PayPalCardCheckoutModal({
       };
 
       const opts = {
-        style: { layout: 'vertical', color: 'black', shape: 'rect', height: 46, label: 'subscribe' },
+        style: { layout: 'vertical', color: 'black', shape: 'rect', height: 48 },
         createSubscription: createRecurringSub,
         onApprove: onApproveRecurringSub,
         onCancel: () => {
@@ -459,7 +459,7 @@ export function PayPalCardCheckoutModal({
           if (!cancelled) {
             setSubmitting(false);
             setSubmitPhase('');
-            setError(err?.message || 'Unable to initialize automatic card billing.');
+            setError(err?.message || 'Unable to initialize card checkout.');
           }
         },
       };
@@ -513,7 +513,7 @@ export function PayPalCardCheckoutModal({
   const handleSavedCardAutoPay = async () => {
     if (!plan || submitting || !defaultPaymentMethod?.autoChargeReady) return;
     setSubmitting(true);
-    setSubmitPhase('Charging saved card & starting automatic billing…');
+    setSubmitPhase('Processing card payment…');
     setError(null);
     try {
       const res = await apiRequest<{
@@ -554,11 +554,12 @@ export function PayPalCardCheckoutModal({
   if (!open || !plan) return null;
 
   const formattedAmount = formatUsd(plan.amountCents, { showCents: true });
+  const cleanPlanName = plan.name.replace(/\s*Auto-Pay\b/gi, '').trim() || plan.name;
   const intervalBadge =
     plan.interval === 'DAILY'
-      ? 'Daily Auto-Pay'
+      ? 'Daily'
       : plan.interval === 'WEEKLY'
-        ? 'Weekly Auto-Pay'
+        ? 'Weekly'
         : plan.interval === 'ANNUAL'
           ? 'Annual'
           : 'Monthly';
@@ -570,18 +571,17 @@ export function PayPalCardCheckoutModal({
         : plan.interval === 'ANNUAL'
           ? 'year'
           : 'month';
-  const cycleDescription =
-    plan.interval === 'DAILY'
-      ? `Automatically charges ${formattedAmount} USD every 24 hours`
-      : plan.interval === 'WEEKLY'
-        ? `Automatically charges ${formattedAmount} USD every 7 days`
-        : plan.interval === 'ANNUAL'
-          ? `Automatically charges ${formattedAmount} USD annually`
-          : `Automatically charges ${formattedAmount} USD monthly`;
   const showFieldShimmer = !useSavedCard && (!sdkReady || !fieldsMounted);
-  const displayFeatures =
+  const rawFeatures =
     plan.features && plan.features.length > 0
-      ? plan.features.slice(0, 5)
+      ? plan.features
+          .filter((f) => !/auto-?pay|auto-?renew|billed automatically/i.test(f))
+          .map((f) => f.replace(/^Automatic\s+(daily|weekly)\s+/i, 'Instant '))
+          .slice(0, 5)
+      : [];
+  const displayFeatures =
+    rawFeatures.length > 0
+      ? rawFeatures
       : [
           'Managed cloud database provisioning',
           'Automated backups & monitoring',
@@ -616,13 +616,12 @@ export function PayPalCardCheckoutModal({
                 <Badge tone="blue">{intervalBadge}</Badge>
               </div>
               <h2 className="text-xl font-semibold tracking-tight text-white">
-                CloudBase {plan.name}
+                CloudBase {cleanPlanName}
               </h2>
               <div className="flex items-baseline gap-1.5 pt-1">
                 <span className="text-3xl font-bold tracking-tight text-white">{formattedAmount}</span>
                 <span className="text-xs text-[#A8B3C5]">/ {intervalUnitText}</span>
               </div>
-              <p className="text-[11px] text-[#55A6FF]">{cycleDescription}</p>
               {plan.interval === 'ANNUAL' && plan.annualDiscountPercent ? (
                 <p className="text-[11px] font-medium text-emerald-400">
                   Includes {plan.annualDiscountPercent}% annual savings
@@ -633,7 +632,7 @@ export function PayPalCardCheckoutModal({
             {/* Included Plan Highlights */}
             <div className="space-y-2.5 border-t border-[#1D2D44] pt-5">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6E819C]">
-                Included in {plan.name}
+                Included in {cleanPlanName}
               </div>
               <ul className="space-y-2 text-xs text-slate-200">
                 {displayFeatures.map((feat) => (
@@ -745,7 +744,7 @@ export function PayPalCardCheckoutModal({
               </div>
             )}
 
-            {/* OPTION A: Instant 1-Click Charge with Saved Auto-Debit Card */}
+            {/* OPTION A: Saved Card Payment */}
             {useSavedCard && defaultPaymentMethod?.autoChargeReady && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between rounded-xl border-2 border-[#3978F6] bg-blue-50/50 p-3.5 text-xs">
@@ -757,17 +756,10 @@ export function PayPalCardCheckoutModal({
                       <div className="font-mono font-semibold text-slate-900">
                         •••• •••• •••• {defaultPaymentMethod.last4}
                       </div>
-                      <div className="text-[11px] text-slate-500">
-                        Default card · Automatic recurring debit enabled
-                      </div>
+                      <div className="text-[11px] text-slate-500">Default payment card</div>
                     </div>
                   </div>
-                  <Badge tone="green">Auto-Debit Ready</Badge>
-                </div>
-
-                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600">
-                  Debits <strong>{formattedAmount} USD</strong> now and automatically renews every{' '}
-                  <strong>{intervalUnitText}</strong> with zero action required. Pause or cancel anytime in Payment Settings.
+                  <Badge tone="green">Saved Card</Badge>
                 </div>
 
                 <Button
@@ -777,9 +769,7 @@ export function PayPalCardCheckoutModal({
                   onClick={handleSavedCardAutoPay}
                 >
                   <Lock className="h-3.5 w-3.5" />
-                  {submitting
-                    ? submitPhase || 'Processing automatic debit…'
-                    : `Pay ${formattedAmount} USD & Start Auto-Debit`}
+                  {submitting ? submitPhase || 'Processing payment…' : `Pay ${formattedAmount} USD`}
                 </Button>
               </div>
             )}
@@ -843,13 +833,8 @@ export function PayPalCardCheckoutModal({
                   </div>
                 </div>
 
-                {/* Recurring Auto-Debit Consent Disclosure + Primary Pay Button */}
-                <div className="pt-1 space-y-2.5">
-                  <p className="text-[11px] leading-relaxed text-slate-500">
-                    By subscribing, your card is securely saved and automatically debited{' '}
-                    <strong className="text-slate-700">{formattedAmount} USD</strong> every{' '}
-                    <strong className="text-slate-700">{intervalUnitText}</strong> without needing you to re-enter payment details. Pause or cancel anytime in Payment Settings.
-                  </p>
+                {/* Primary Pay Button */}
+                <div className="pt-1.5">
                   <Button
                     type="submit"
                     className="h-11 w-full rounded-lg bg-[#3978F6] text-sm font-semibold text-white shadow-sm hover:bg-[#2A66DE]"
@@ -858,26 +843,22 @@ export function PayPalCardCheckoutModal({
                   >
                     <Lock className="h-3.5 w-3.5" />
                     {submitting
-                      ? submitPhase || 'Processing automatic debit…'
+                      ? submitPhase || 'Processing payment…'
                       : showFieldShimmer
                         ? 'Preparing secure card form…'
-                        : `Pay ${formattedAmount} USD & Start Auto-Debit`}
+                        : `Pay ${formattedAmount} USD`}
                   </Button>
                 </div>
               </form>
             )}
 
-            {/* Inline Automatic Recurring Card Button (when unbranded CardFields is not active on merchant account) */}
+            {/* Inline Debit / Credit Card Checkout Button (used when merchant account has branded card checkout) */}
             {!useSavedCard && useFallbackCardBtn && (
-              <div className="space-y-3.5">
+              <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-800">Debit or Credit Card · Automatic Debit</span>
+                  <span className="text-xs font-medium text-slate-700">Card information</span>
                   <CardNetworkBadges />
                 </div>
-                <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600">
-                  Debits <strong className="text-slate-900">{formattedAmount} USD</strong> today and automatically renews every{' '}
-                  <strong className="text-slate-900">{intervalUnitText}</strong> without needing you to pay manually again. Cancel anytime in Billing.
-                </p>
                 {showFieldShimmer && (
                   <div className="flex h-12 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-500">
                     Loading encrypted card form…

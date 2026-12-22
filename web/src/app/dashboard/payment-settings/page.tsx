@@ -149,7 +149,7 @@ export default function PaymentSettingsPage() {
       notify({
         tone: 'success',
         title: 'Billing receipt email saved',
-        description: `All automatic PDF invoices will be sent to ${updated.billingEmail}.`,
+        description: `PDF invoices will be sent to ${updated.billingEmail}.`,
       });
     } catch (err) {
       notify({ tone: 'error', title: 'Could not save email', description: (err as Error).message });
@@ -216,10 +216,10 @@ export default function PaymentSettingsPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Payment Settings</h1>
-              <Badge tone="blue">PCI-DSS · Auto-Pay</Badge>
+              <Badge tone="blue">PCI-DSS Encrypted</Badge>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-[#A8B3C5]">
-              Manage saved debit &amp; credit cards, automatic recurring billing preferences, and PDF invoice delivery for{' '}
+              Manage saved debit &amp; credit cards, active subscription details, and PDF invoice delivery for{' '}
               <strong className="text-slate-900 dark:text-white">{activeOrg?.name}</strong>.
             </p>
           </div>
@@ -276,17 +276,17 @@ export default function PaymentSettingsPage() {
             <Card>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
-                  <span>Automatic Billing</span>
-                  <RefreshCw className="h-4 w-4 text-emerald-500" />
+                  <span>Subscription Status</span>
+                  <ShieldCheck className="h-4 w-4 text-emerald-500" />
                 </div>
                 <div className="mt-1.5 flex items-center gap-2">
                   <StatusBadge
-                    status={data?.autoPayEnabled ? 'ACTIVE' : 'SUSPENDED'}
-                    label={data?.autoPayEnabled ? 'Auto-Pay ON' : 'Auto-Pay Paused'}
+                    status={sub?.status ?? 'INACTIVE'}
+                    label={sub ? sub.status : 'No Active Plan'}
                   />
                 </div>
                 <div className="mt-1 text-[11px] text-slate-500">
-                  {data?.autoPayEnabled ? 'Charges automatically on renewal' : 'Manual renewal required'}
+                  {sub ? `CloudBase ${sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim()}` : 'Select a plan in Billing'}
                 </div>
               </CardContent>
             </Card>
@@ -294,7 +294,7 @@ export default function PaymentSettingsPage() {
             <Card>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
-                  <span>Next Automatic Charge</span>
+                  <span>Next Billing Date</span>
                   <CalendarClock className="h-4 w-4 text-[#55A6FF]" />
                 </div>
                 <div className="mt-1.5 text-base font-semibold text-slate-900 dark:text-white">
@@ -319,7 +319,7 @@ export default function PaymentSettingsPage() {
                 <div className="mt-1.5 truncate text-sm font-semibold text-slate-900 dark:text-white">
                   {data?.billingEmail || 'Not configured'}
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-500">Sent automatically on every charge</div>
+                <div className="mt-0.5 text-[11px] text-slate-500">Sent after every payment</div>
               </CardContent>
             </Card>
           </div>
@@ -352,7 +352,7 @@ export default function PaymentSettingsPage() {
                 </div>
                 <h4 className="text-sm font-semibold text-slate-900 dark:text-white">No payment cards saved yet</h4>
                 <p className="mt-1 max-w-md text-xs text-slate-600 dark:text-[#A8B3C5]">
-                  Add a Visa, Mastercard, American Express, or Discover card to verify it for your workspace and streamline automatic recurring billing.
+                  Add a Visa, Mastercard, American Express, or Discover card to keep on file for your workspace.
                 </p>
                 <Button
                   className="mt-4"
@@ -378,9 +378,7 @@ export default function PaymentSettingsPage() {
                             •••• •••• •••• {pm.last4}
                           </span>
                           {pm.isDefault && <Badge tone="blue">Default</Badge>}
-                          <Badge tone={pm.autoChargeReady ? 'green' : 'neutral'}>
-                            {pm.autoChargeReady ? 'Vault Auto-Charge Ready' : 'Bank Verified'}
-                          </Badge>
+                          <Badge tone="green">Verified</Badge>
                         </div>
                         <div className="mt-0.5 text-xs text-slate-500 dark:text-[#A8B3C5]">
                           {pm.cardholderName ? `${pm.cardholderName} · ` : ''}
@@ -414,13 +412,13 @@ export default function PaymentSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* Receipt Preferences + Active Automatic Renewal Schedule */}
+        {/* Receipt Preferences + Active Billing Schedule */}
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Billing &amp; Receipt Preferences</CardTitle>
               <CardDescription>
-                Choose where official CloudBase USD PDF invoices are emailed after every automatic renewal.
+                Choose where official CloudBase USD PDF invoices are emailed after every payment.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5 text-xs">
@@ -444,7 +442,7 @@ export default function PaymentSettingsPage() {
                     </Button>
                   </div>
                   <p className="mt-1 text-[11px] text-slate-500">
-                    Every automatic daily, weekly, monthly, or annual charge emails a branded PDF receipt to this address.
+                    Official branded PDF receipts are emailed to this address for every paid invoice.
                   </p>
                 </div>
               </form>
@@ -452,7 +450,7 @@ export default function PaymentSettingsPage() {
               <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600 dark:border-[#24344B] dark:bg-[#08111F] dark:text-[#A8B3C5]">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                 <span>
-                  Automatic retry policy: up to 4 dunning retries with instant email notifications before any account suspension. All charges are billed strictly in USD.
+                  All billing is processed in USD over 256-bit TLS encrypted connections with server-side verification and full invoice history.
                 </span>
               </div>
             </CardContent>
@@ -461,8 +459,8 @@ export default function PaymentSettingsPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-2">
               <div>
-                <CardTitle>Active Auto-Renewal Schedule</CardTitle>
-                <CardDescription>Live server-verified recurring billing status for this organization.</CardDescription>
+                <CardTitle>Active Billing Schedule</CardTitle>
+                <CardDescription>Live server-verified subscription status for this organization.</CardDescription>
               </div>
               <Button variant="outline" size="sm" loading={syncing} onClick={handleSyncRenewals}>
                 <RefreshCw className="h-3.5 w-3.5" /> Sync Now
@@ -474,7 +472,7 @@ export default function PaymentSettingsPage() {
                   <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2.5 dark:border-[#24344B] dark:bg-[#08111F]">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                        CloudBase {sub.planName}
+                        CloudBase {sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim() || sub.planName}
                       </span>
                       <StatusBadge status={sub.status} />
                     </div>
@@ -483,32 +481,22 @@ export default function PaymentSettingsPage() {
                       <span className="font-medium text-slate-900 dark:text-white">{formatIntervalLabel(sub.interval)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Recurring Amount</span>
+                      <span className="text-slate-500">Plan Amount</span>
                       <span className="font-mono font-semibold text-slate-900 dark:text-white">
                         {sub.nextChargeAmountCents !== null ? `${formatUsd(sub.nextChargeAmountCents, { showCents: true })} USD` : 'Custom'}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Next Automatic Charge</span>
+                      <span className="text-slate-500">Next Billing Date</span>
                       <span className="font-mono text-slate-900 dark:text-white">
-                        {sub.autoRenew && sub.currentPeriodEnd
+                        {sub.currentPeriodEnd
                           ? new Date(sub.currentPeriodEnd).toLocaleString()
-                          : 'Paused / Canceled at period end'}
+                          : 'N/A'}
                       </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Renewal Engine</span>
-                      <Badge tone={sub.billingEngine === 'CARD_ON_FILE' ? 'neutral' : 'green'}>
-                        {sub.billingEngine === 'RECURRING_MANDATE'
-                          ? 'Automatic Recurring Mandate'
-                          : sub.billingEngine === 'VAULT_AUTO_CHARGE'
-                            ? 'Vault Auto-Charge Active'
-                            : 'Direct Card Checkout'}
-                      </Badge>
                     </div>
                     {sub.lastAutoChargeAt && (
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Last Charge Verified</span>
+                        <span className="text-slate-500">Last Payment Verified</span>
                         <span className="text-slate-900 dark:text-white">{new Date(sub.lastAutoChargeAt).toLocaleString()}</span>
                       </div>
                     )}
@@ -517,13 +505,13 @@ export default function PaymentSettingsPage() {
                   {sub.lastAutoChargeError && (
                     <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                      <span>Last renewal warning: {sub.lastAutoChargeError}</span>
+                      <span>Payment notice: {sub.lastAutoChargeError}</span>
                     </div>
                   )}
 
                   <div className="flex flex-wrap gap-2">
                     <Link href="/dashboard/billing">
-                      <Button size="sm">Switch Plan / Test Daily ($1) or Weekly ($2)</Button>
+                      <Button size="sm">Manage Plans</Button>
                     </Link>
                     <Link href="/dashboard/invoices">
                       <Button variant="outline" size="sm">View Paid Receipts</Button>
@@ -534,13 +522,13 @@ export default function PaymentSettingsPage() {
                 <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center space-y-3 dark:border-[#24344B]">
                   <CheckCircle2 className="mx-auto h-7 w-7 text-[#3978F6]" />
                   <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-white">Ready for Automatic Billing</div>
+                    <div className="text-sm font-semibold text-slate-900 dark:text-white">No Active Subscription</div>
                     <p className="mt-1 text-xs text-slate-500 dark:text-[#A8B3C5]">
-                      Start with the $1/day Daily Auto-Pay or $2/week Weekly Auto-Pay testing plan in Billing to watch automatic recurring charges &amp; PDF receipts run end-to-end.
+                      Choose a Daily ($1/day), Weekly ($2/week), Monthly, or Annual plan in Billing to get started.
                     </p>
                   </div>
                   <Link href="/dashboard/billing" className="inline-block">
-                    <Button size="sm">Go to Billing &amp; Auto-Pay Plans</Button>
+                    <Button size="sm">Go to Billing Plans</Button>
                   </Link>
                 </div>
               )}

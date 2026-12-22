@@ -302,17 +302,14 @@ export default function BillingPage() {
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-lg font-semibold text-slate-900 dark:text-white">
-                      {subData.subscription.plan.name}
+                      {String(subData.subscription.plan.name ?? '').replace(/\s*Auto-Pay\b/gi, '').trim() || subData.subscription.plan.name}
                     </span>
-                    <Badge tone={subData.subscription.autoRenew ? 'green' : 'amber'}>
-                      {subData.subscription.autoRenew ? 'Auto-Pay ON' : 'Auto-Pay Paused'}
-                    </Badge>
                     {subData.subscription.cancelAtPeriodEnd && (
                       <Badge tone="amber">Cancels at period end</Badge>
                     )}
                   </div>
                   <div className="text-slate-500 dark:text-[#A8B3C5]">
-                    Interval: {subData.subscription.interval} · Currency: USD · Default card:{' '}
+                    Interval: {subData.subscription.interval} · Currency: USD · Card:{' '}
                     {subData.defaultPaymentMethod
                       ? `${subData.defaultPaymentMethod.brand} •••• ${subData.defaultPaymentMethod.last4}`
                       : 'Managed in Payment Settings'}{' '}
@@ -320,7 +317,7 @@ export default function BillingPage() {
                   </div>
                   {subData.subscription.currentPeriodEnd && (
                     <div className="text-[11px] text-slate-400">
-                      {subData.subscription.autoRenew ? 'Next automatic renewal charge: ' : 'Current period ends '}
+                      {subData.subscription.cancelAtPeriodEnd ? 'Current period ends ' : 'Next billing date: '}
                       {new Date(subData.subscription.currentPeriodEnd).toLocaleString()}
                     </div>
                   )}
@@ -335,19 +332,18 @@ export default function BillingPage() {
           </CardContent>
         </Card>
 
-        {/* Short-Cycle Automated Testing Plans ($1/day & $2/week Auto-Pay) */}
+        {/* Flexible Short-Term Plans ($1/day & $2/week) */}
         {(subData?.testingPlans ?? []).length > 0 && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Zap className="h-4 w-4 text-[#3978F6]" />
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Automated Recurring Testing Plans (USD)
+                  Flexible Short-Term Plans (USD)
                 </h2>
-                <Badge tone="green">Auto-Charge Enabled</Badge>
               </div>
               <Link href="/dashboard/payment-settings" className="text-xs font-medium text-[#3978F6] hover:underline">
-                Manage Saved Cards &amp; Auto-Pay →
+                Payment Settings →
               </Link>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
@@ -355,6 +351,7 @@ export default function BillingPage() {
                 const isDaily = tp.dailyPriceCents != null;
                 const planInterval: 'DAILY' | 'WEEKLY' = isDaily ? 'DAILY' : 'WEEKLY';
                 const priceCents = isDaily ? tp.dailyPriceCents : tp.weeklyPriceCents;
+                const displayName = String(tp.name ?? '').replace(/\s*Auto-Pay\b/gi, '').trim() || (isDaily ? 'Daily' : 'Weekly');
                 const isCurrent =
                   subData?.subscription?.status === 'ACTIVE' &&
                   subData?.subscription?.plan?.code === tp.code &&
@@ -364,11 +361,11 @@ export default function BillingPage() {
                     <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-slate-900 dark:text-white">{tp.name}</span>
-                          <Badge tone="blue">{isDaily ? 'Every 24 Hours' : 'Every 7 Days'}</Badge>
+                          <span className="font-semibold text-slate-900 dark:text-white">{displayName} Plan</span>
+                          <Badge tone="blue">{isDaily ? 'Daily' : 'Weekly'}</Badge>
                           {isCurrent && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-500">
-                              <CheckCircle2 className="h-3 w-3" /> Active Auto-Pay
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#3978F6]">
+                              <CheckCircle2 className="h-3 w-3" /> Current
                             </span>
                           )}
                         </div>
@@ -379,7 +376,9 @@ export default function BillingPage() {
                           <span className="text-xs text-slate-500">/ {isDaily ? 'day' : 'week'} USD</span>
                         </div>
                         <p className="text-xs text-slate-500 dark:text-[#A8B3C5]">
-                          {tp.description || `Automatically charges ${formatUsd(priceCents, { showCents: true })} USD every ${isDaily ? 'day' : 'week'} with automatic PDF invoices.`}
+                          {isDaily
+                            ? 'Billed daily in USD with instant PDF invoice delivery.'
+                            : 'Billed weekly in USD with instant PDF invoice delivery.'}
                         </p>
                       </div>
                       <Button
@@ -389,8 +388,8 @@ export default function BillingPage() {
                         disabled={!subData?.billingConfigured || isCurrent}
                         onClick={() => startCheckout(tp, planInterval)}
                       >
-                        <RefreshCw className="h-3.5 w-3.5" />
-                        {isCurrent ? 'Auto-Pay Active' : isDaily ? 'Start Daily ($1/day)' : 'Start Weekly ($2/week)'}
+                        <CreditCard className="h-3.5 w-3.5" />
+                        {isCurrent ? 'Active Plan' : isDaily ? 'Subscribe ($1/day)' : 'Subscribe ($2/week)'}
                       </Button>
                     </CardContent>
                   </Card>
