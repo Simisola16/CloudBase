@@ -349,7 +349,7 @@ export default function DatabaseDetailPage() {
         open={Boolean(revealedSecret)}
         onClose={() => setRevealedSecret(null)}
         title={revealedSecret?.label ?? 'Credential'}
-        description="Copy this password now. Cloudbase will not display it again."
+        description="Copy this password now. Database Orbit will not display it again."
       >
         <div className="space-y-3">
           <div className="flex items-center gap-2 rounded border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">

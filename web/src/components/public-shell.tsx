@@ -23,11 +23,11 @@ import { Button, CloudbaseLogo } from '@cloudbase/ui';
 import { useAuth, useCommandPalette, useTheme } from './providers';
 
 const PRODUCT_LINKS = [
-  { href: '/products/database', label: 'Cloudbase Database', desc: 'Unified managed database orchestration', icon: Database },
-  { href: '/products/mongodb', label: 'Cloudbase MongoDB', desc: 'Managed clusters via MongoDB Atlas', icon: Server },
-  { href: '/products/postgresql', label: 'Cloudbase PostgreSQL', desc: 'Managed PostgreSQL via Supabase & RDS', icon: Cpu },
-  { href: '/products/backend', label: 'Cloudbase Backend', desc: 'Database, auth, realtime & API stack', icon: Workflow },
-  { href: '/products/storage', label: 'Cloudbase Storage', desc: 'S3-compatible object storage on Cloudflare R2', icon: HardDrive },
+  { href: '/products/database', label: 'Database Orbit Managed Databases', desc: 'Unified managed database orchestration', icon: Database },
+  { href: '/products/mongodb', label: 'Database Orbit MongoDB', desc: 'Managed clusters via MongoDB Atlas', icon: Server },
+  { href: '/products/postgresql', label: 'Database Orbit PostgreSQL', desc: 'Managed PostgreSQL via Supabase & RDS', icon: Cpu },
+  { href: '/products/backend', label: 'Database Orbit Backend', desc: 'Database, auth, realtime & API stack', icon: Workflow },
+  { href: '/products/storage', label: 'Database Orbit Storage', desc: 'S3-compatible object storage on Cloudflare R2', icon: HardDrive },
 ];
 
 const DEV_LINKS = [
@@ -352,7 +352,7 @@ export function PublicFooter() {
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">Company</h4>
             <ul className="mt-3 space-y-2 text-xs text-slate-600 dark:text-[#A8B3C5]">
-              <li><Link href="/about" className="hover:text-[#3978F6]">About Cloudbase</Link></li>
+              <li><Link href="/about" className="hover:text-[#3978F6]">About Database Orbit</Link></li>
               <li><Link href="/contact-sales" className="hover:text-[#3978F6]">Contact Sales</Link></li>
               <li><Link href="/legal/privacy" className="hover:text-[#3978F6]">Privacy Policy</Link></li>
               <li><Link href="/legal/terms" className="hover:text-[#3978F6]">Terms of Service</Link></li>
@@ -361,7 +361,7 @@ export function PublicFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center dark:border-[#24344B] dark:text-[#A8B3C5]">
-          <p>&copy; {new Date().getFullYear()} Cloudbase.</p>
+          <p>&copy; {new Date().getFullYear()} Database Orbit.</p>
           <p>Control plane separation: external database &amp; storage data planes run on configured providers.</p>
         </div>
       </div>

@@ -11,8 +11,8 @@ export default function TermsOfServicePage() {
         <section className="space-y-2">
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">1. Scope of Platform Services</h2>
           <p>
-            Cloudbase provides a multi-provider control plane for provisioning, monitoring and managing database and
-            object storage resources hosted on third-party infrastructure providers. Cloudbase does not claim ownership
+            Database Orbit provides a multi-provider control plane for provisioning, monitoring and managing database and
+            object storage resources hosted on third-party infrastructure providers. Database Orbit does not claim ownership
             of underlying third-party cloud facilities.
           </p>
         </section>
@@ -20,7 +20,7 @@ export default function TermsOfServicePage() {
         <section className="space-y-2">
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">2. Billing, Subscriptions &amp; USD Pricing</h2>
           <p>
-            All Cloudbase plans and overage rates are priced and billed in United States Dollars (USD). Subscriptions
+            All Database Orbit plans and overage rates are priced and billed in United States Dollars (USD). Subscriptions
             renew automatically according to the selected monthly or annual billing interval unless canceled prior to
             renewal. Estimated usage charges are displayed separately from finalized invoice charges.
           </p>
@@ -29,7 +29,7 @@ export default function TermsOfServicePage() {
         <section className="space-y-2">
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">3. Backups &amp; Disaster Recovery</h2>
           <p>
-            Backup capabilities depend on the selected provider and infrastructure tier. Cloudbase records backup
+            Backup capabilities depend on the selected provider and infrastructure tier. Database Orbit records backup
             requests and restoration events only after provider confirmation. Customers remain responsible for verifying
             backup policies and testing disaster recovery procedures for their workloads.
           </p>

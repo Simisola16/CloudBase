@@ -34,7 +34,7 @@ interface ChatMessage {
 const INITIAL_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
-  text: 'Welcome to **Cloudbase AI Assistant**. I am trained on Cloudbase’s MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2 integrations, USD pricing plans, REST API endpoints, RBAC security and deployment workflows.\n\nWhat can I help you build or configure?',
+  text: 'Welcome to **Database Orbit AI Assistant**. I am trained on Database Orbit’s MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2 integrations, USD pricing plans, REST API endpoints, RBAC security and deployment workflows.\n\nWhat can I help you build or configure?',
   followUps: ASSISTANT_STARTER_PROMPTS.slice(0, 4),
 };
 
@@ -187,7 +187,7 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
         <button
           type="button"
           onClick={() => setOpenState(true)}
-          aria-label="Open Cloudbase AI Assistant"
+          aria-label="Open Database Orbit AI Assistant"
           className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 rounded-full border border-[#3978F6]/50 bg-[#08111F] px-4 py-3 text-xs font-semibold text-white shadow-2xl transition-all hover:scale-[1.02] hover:border-[#55A6FF] hover:bg-[#101D30]"
         >
           <span className="relative flex h-2.5 w-2.5">
@@ -195,7 +195,7 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#3978F6]" />
           </span>
           <Bot className="h-4 w-4 text-[#55A6FF]" />
-          <span>Ask Cloudbase AI</span>
+          <span>Ask Database Orbit AI</span>
         </button>
       )}
 
@@ -204,7 +204,7 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
         <div
           ref={panelRef}
           role="dialog"
-          aria-label="Cloudbase AI Assistant"
+          aria-label="Database Orbit AI Assistant"
           className={`fixed bottom-4 right-4 z-50 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl transition-all dark:border-[#24344B] dark:bg-[#0D182A] ${
             expanded
               ? 'h-[82vh] w-[min(94vw,620px)]'
@@ -218,10 +218,10 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
                 <Sparkles className="h-4 w-4" />
               </div>
               <div>
-                <div className="text-xs font-semibold">Cloudbase AI Assistant</div>
+                <div className="text-xs font-semibold">Database Orbit AI Assistant</div>
                 <div className="flex items-center gap-1.5 text-[10px] text-[#A8B3C5]">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  Trained on Cloudbase Docs, API &amp; Providers
+                  Trained on Database Orbit Docs, API &amp; Providers
                 </div>
               </div>
             </div>
@@ -326,7 +326,7 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
             {thinking && (
               <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 dark:border-[#24344B] dark:bg-[#101D30] dark:text-[#A8B3C5]">
                 <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#3978F6]" />
-                Searching trained Cloudbase knowledge…
+                Searching trained Database Orbit knowledge…
               </div>
             )}
           </div>

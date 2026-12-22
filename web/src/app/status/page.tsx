@@ -63,7 +63,7 @@ export default function StatusPage() {
             <Badge tone="blue">Live Telemetry</Badge>
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">System Status</h1>
             <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-              Real-time status reported by the Cloudbase control plane and configured provider integrations. No uptime
+              Real-time status reported by the Database Orbit control plane and configured provider integrations. No uptime
               percentages are fabricated.
             </p>
           </div>

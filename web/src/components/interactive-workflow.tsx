@@ -19,7 +19,7 @@ const WORKFLOW_STEPS = [
     title: 'Select Provider & Engine',
     summary: 'Pick from enabled external providers — MongoDB Atlas, Supabase, Amazon RDS or Cloudflare R2.',
     detail:
-      'Cloudbase reads live provider availability and declared capabilities from the Provider Registry. Unconfigured providers are transparently marked Awaiting Credentials rather than failing silently.',
+      'Database Orbit reads live provider availability and declared capabilities from the Provider Registry. Unconfigured providers are transparently marked Awaiting Credentials rather than failing silently.',
     artifact: 'GET /v1/providers -> Capabilities + Enabled Regions + Tier Mappings',
   },
   {
@@ -35,7 +35,7 @@ const WORKFLOW_STEPS = [
     title: 'Confirm Readiness & Connect',
     summary: 'Workers poll the provider until ACTIVE, store metadata and expose secure connection info.',
     detail:
-      'Cloudbase never treats an accepted API call as proof of readiness. Once confirmed by the provider, create scoped database users, configure CIDR lists, rotate credentials or generate R2 presigned URLs.',
+      'Database Orbit never treats an accepted API call as proof of readiness. Once confirmed by the provider, create scoped database users, configure CIDR lists, rotate credentials or generate R2 presigned URLs.',
     artifact: 'GET /v1/databases/:id/connection -> Host, Pooler, Scoped Users',
   },
   {
@@ -43,7 +43,7 @@ const WORKFLOW_STEPS = [
     title: 'Monitor, Meter & Reconcile',
     summary: 'Track provider telemetry, hourly idempotent usage metering, USD budgets and backups.',
     detail:
-      'Scheduled workers reconcile Cloudbase state against live provider states, record hourly usage without double-charging and display estimated spend separately from finalized USD invoices.',
+      'Scheduled workers reconcile Database Orbit state against live provider states, record hourly usage without double-charging and display estimated spend separately from finalized USD invoices.',
     artifact: 'GET /v1/usage/summary -> Estimated vs Finalized USD Spend',
   },
 ];
@@ -158,7 +158,7 @@ const CONSOLE_VIEWS = [
     headline: 'Provider-Confirmed Snapshots & Honest PITR',
     description:
       'Track manual and scheduled snapshots alongside full restoration history. Point-in-time recovery is surfaced exclusively on providers and tiers that genuinely support it.',
-    bullets: ['Backups never marked COMPLETED prior to provider confirmation', 'Automatic final snapshot protection on RDS deletion', 'Documented shared responsibility between Cloudbase & providers'],
+    bullets: ['Backups never marked COMPLETED prior to provider confirmation', 'Automatic final snapshot protection on RDS deletion', 'Documented shared responsibility between Database Orbit & providers'],
     rows: [
       ['snap-atlas-01', 'MongoDB Atlas (M20)', 'Manual Snapshot', '7d retention', 'COMPLETED'],
       ['snap-rds-daily', 'Amazon RDS (PG)', 'Automated + PITR', '14d retention', 'COMPLETED'],
@@ -212,7 +212,7 @@ export function ConsolePreviewTabs() {
 
           <div className="p-6 lg:col-span-7 bg-slate-50/70 dark:bg-[#08111F]">
             <div className="mb-3 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-[#A8B3C5]">
-              <span>console.cloudbase / {view.id} (illustrative schema view)</span>
+              <span>console.databaseorbit / {view.id} (illustrative schema view)</span>
               <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3 text-[#3978F6]" /> Tenant-Scoped</span>
             </div>
             <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-[#24344B] dark:bg-[#101D30]">
@@ -243,24 +243,24 @@ export function ConsolePreviewTabs() {
 
 const FAQS = [
   {
-    q: 'Does Cloudbase own the underlying database servers?',
-    a: 'No. Cloudbase strictly separates its control plane (identity, workspaces, billing, provisioning, metering and auditing) from external data planes. Your databases and object storage run directly on configured infrastructure providers such as MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2.',
+    q: 'Does Database Orbit own the underlying database servers?',
+    a: 'No. Database Orbit strictly separates its control plane (identity, workspaces, billing, provisioning, metering and auditing) from external data planes. Your databases and object storage run directly on configured infrastructure providers such as MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2.',
   },
   {
     q: 'What happens if a provider integration does not have credentials configured yet?',
-    a: 'Cloudbase marks the provider as Awaiting Credentials in the console, public status page and API responses. Provisioning requests return a clear 409 PROVIDER_UNCONFIGURED error rather than faking success.',
+    a: 'Database Orbit marks the provider as Awaiting Credentials in the console, public status page and API responses. Provisioning requests return a clear 409 PROVIDER_UNCONFIGURED error rather than faking success.',
   },
   {
     q: 'How are provider API credentials and database secrets protected?',
     a: 'All provider credentials, MFA secrets and initial database passwords are encrypted at rest with AES-256-GCM (unique 12-byte IV per payload). Only Super Administrators can write provider credentials, raw secrets are never returned to browsers, and structured logs redact sensitive fields automatically.',
   },
   {
-    q: 'Why do Cloudbase retail plans map differently per provider?',
-    a: 'Every cloud vendor packages compute and storage differently. Administrators configure per-provider tier mappings and cost estimates on each USD retail plan so Cloudbase can enforce transparent quotas and reconcile margins accurately.',
+    q: 'Why do Database Orbit retail plans map differently per provider?',
+    a: 'Every cloud vendor packages compute and storage differently. Administrators configure per-provider tier mappings and cost estimates on each USD retail plan so Database Orbit can enforce transparent quotas and reconcile margins accurately.',
   },
   {
     q: 'How are backups and point-in-time recovery handled?',
-    a: 'Backup features are enabled strictly where the selected provider and tier support them (for example, dedicated M10+ Atlas tiers or Amazon RDS snapshots). Cloudbase never reports a backup as COMPLETED until confirmed by the external provider.',
+    a: 'Backup features are enabled strictly where the selected provider and tier support them (for example, dedicated M10+ Atlas tiers or Amazon RDS snapshots). Database Orbit never reports a backup as COMPLETED until confirmed by the external provider.',
   },
 ];
 

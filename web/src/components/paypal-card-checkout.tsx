@@ -594,13 +594,13 @@ export function PayPalCardCheckoutModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label={`Subscribe to CloudBase ${plan.name}`}
+      aria-label={`Subscribe to Database Orbit ${plan.name}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
     >
       <div className="my-auto grid w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl md:grid-cols-12 dark:border-[#24344B]">
-        {/* ───────── LEFT PANEL: Executive CloudBase Order Summary ───────── */}
+        {/* ───────── LEFT PANEL: Executive Database Orbit Order Summary ───────── */}
         <div className="relative flex flex-col justify-between bg-[#08111F] p-6 text-white md:col-span-5 sm:p-7">
           <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -616,7 +616,7 @@ export function PayPalCardCheckoutModal({
                 <Badge tone="blue">{intervalBadge}</Badge>
               </div>
               <h2 className="text-xl font-semibold tracking-tight text-white">
-                CloudBase {cleanPlanName}
+                Database Orbit {cleanPlanName}
               </h2>
               <div className="flex items-baseline gap-1.5 pt-1">
                 <span className="text-3xl font-bold tracking-tight text-white">{formattedAmount}</span>
@@ -873,7 +873,7 @@ export function PayPalCardCheckoutModal({
           <div className="mt-5 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500">
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
             <span>
-              256-bit TLS encrypted &amp; PCI-DSS compliant. CloudBase never stores raw card numbers.
+              256-bit TLS encrypted &amp; PCI-DSS compliant. Database Orbit never stores raw card numbers.
             </span>
           </div>
         </div>

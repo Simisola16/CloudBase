@@ -4,8 +4,8 @@ import { AppProviders } from '../components/providers';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Cloudbase — Unified Multi-Provider Cloud Database Infrastructure',
-    template: '%s | Cloudbase',
+    default: 'Database Orbit — Unified Multi-Provider Cloud Database Infrastructure',
+    template: '%s | Database Orbit',
   },
   description:
     'Power your applications with secure, scalable and fully managed database infrastructure across MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2.',

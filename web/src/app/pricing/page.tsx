@@ -173,7 +173,7 @@ export default function PricingPage() {
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Live API server unreachable — displaying baseline catalogue definitions. When the Cloudbase API is online,
+              Live API server unreachable — displaying baseline catalogue definitions. When the Database Orbit API is online,
               prices reflect live values managed from the Administrator Pricing dashboard.
             </span>
           </div>

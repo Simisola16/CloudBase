@@ -8,7 +8,7 @@ export default function AdminProductsPage() {
   return (
     <AdminTableView
       title="Products Catalogue"
-      subtitle="Manage Cloudbase products and backing provider links."
+      subtitle="Manage Database Orbit products and backing provider links."
       endpoint="/admin/products"
       columns={[
         { key: 'name', header: 'Product', render: (r) => <div><div className="font-medium">{r.name}</div><div className="text-xs text-slate-500">{r.tagline}</div></div> },

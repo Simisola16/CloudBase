@@ -120,7 +120,7 @@ export async function apiRequest<T = any>(path: string, options: RequestOptions 
       credentials: 'include',
     });
   } catch {
-    throw new ApiClientError('NETWORK_ERROR', 'Unable to connect to the Cloudbase API.', 0);
+    throw new ApiClientError('NETWORK_ERROR', 'Unable to connect to the Database Orbit API.', 0);
   }
 
   if (res.status === 401 && !options.skipAuthRetry && !path.startsWith('/auth/')) {

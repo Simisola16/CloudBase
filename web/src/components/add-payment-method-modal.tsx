@@ -44,7 +44,7 @@ export function AddPaymentMethodModal({
   const [submitting, setSubmitting] = useState(false);
   const [phase, setPhase] = useState('');
   const [verificationNotice, setVerificationNotice] = useState(
-    'Your card is bank-verified with $0.00 settled. CloudBase never stores raw card numbers or CVV.',
+    'Your card is bank-verified with $0.00 settled. Database Orbit never stores raw card numbers or CVV.',
   );
   const [error, setError] = useState<string | null>(null);
 

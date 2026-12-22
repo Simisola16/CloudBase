@@ -153,7 +153,7 @@ function buildConnectionSnippet(dep: PreviewDeployment, mode: SnippetMode): stri
       return `# Upload directly using time-limited presigned PUT URL (max 1h)\ncurl -X PUT "<presigned_r2_url>" \\\n  -H "Content-Type: application/pdf" --data-binary @report.pdf`;
     }
     if (mode === 'python') {
-      return `import requests\n# Cloudbase issues presigned URLs — R2 secrets stay on backend\nr = requests.post(f"{API}/storage/buckets/${dep.name}/download-url",\n  headers={"X-API-Key": API_KEY}, json={"key": "assets/logo.svg"})`;
+      return `import requests\n# Database Orbit issues presigned URLs — R2 secrets stay on backend\nr = requests.post(f"{API}/storage/buckets/${dep.name}/download-url",\n  headers={"X-API-Key": API_KEY}, json={"key": "assets/logo.svg"})`;
     }
     return `const { data } = await fetch(\`\${API}/storage/buckets/${dep.name}/upload-url\`, {\n  method: "POST",\n  headers: { "X-API-Key": process.env.CLOUDBASE_API_KEY! },\n  body: JSON.stringify({ key: "uploads/avatar.png" }),\n}).then(r => r.json());`;
   }
@@ -231,7 +231,7 @@ export function HeroConsoleWorkbench() {
           </div>
           <div className="h-3.5 w-px bg-slate-200 dark:bg-[#24344B]" />
           <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-            <span className="text-slate-900 font-semibold dark:text-white">cloudbase</span>
+            <span className="text-slate-900 font-semibold dark:text-white">database-orbit</span>
             <span>/</span>
             <span>console</span>
             <span>/</span>

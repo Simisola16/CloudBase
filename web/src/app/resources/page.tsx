@@ -23,7 +23,7 @@ export default function ResourcesPage() {
             Architecture Guides, API Specs &amp; Provider Matrices
           </h1>
           <p className="text-sm text-slate-600 dark:text-[#A8B3C5]">
-            Everything engineers need to integrate Cloudbase into CI/CD pipelines, backend services and multi-tenant
+            Everything engineers need to integrate Database Orbit into CI/CD pipelines, backend services and multi-tenant
             environments.
           </p>
         </div>
@@ -50,7 +50,7 @@ export default function ResourcesPage() {
         <div className="space-y-4">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Honest Provider Capability Matrix</h2>
           <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-            Cloudbase never claims universal feature parity where underlying providers differ. Each adapter declares its
+            Database Orbit never claims universal feature parity where underlying providers differ. Each adapter declares its
             true capabilities to the API and console.
           </p>
           <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-[#24344B] dark:bg-[#101D30]">
@@ -86,7 +86,7 @@ export default function ResourcesPage() {
             <div className="space-y-1">
               <div className="font-semibold text-slate-900 dark:text-white">Shared Backup &amp; Operational Responsibility</div>
               <p>
-                Cloudbase coordinates provisioning requests, backup schedules, retention metadata and restoration audit
+                Database Orbit coordinates provisioning requests, backup schedules, retention metadata and restoration audit
                 records in its control plane. Underlying physical storage durability, snapshot creation, replication and
                 restore execution are performed by the external provider selected for each deployment.
               </p>

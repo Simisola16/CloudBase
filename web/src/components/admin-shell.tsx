@@ -131,8 +131,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <h1 className="text-lg font-semibold text-white">Administrator Access Required</h1>
         <p className="max-w-md text-xs text-[#A8B3C5]">
           {user
-            ? 'Your signed-in account does not hold platform administrator privileges. This private portal is restricted to authorized Cloudbase staff.'
-            : 'This private operations portal requires authorized Cloudbase staff authentication. All access attempts are logged.'}
+            ? 'Your signed-in account does not hold platform administrator privileges. This private portal is restricted to authorized Database Orbit staff.'
+            : 'This private operations portal requires authorized Database Orbit staff authentication. All access attempts are logged.'}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           <Link href="/admin/login">

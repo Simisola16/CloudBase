@@ -32,7 +32,7 @@ export default function AdminInfrastructureCostsPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Infrastructure Costs &amp; Margin</h1>
-          <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">Compare underlying provider costs against Cloudbase retail subscription revenue.</p>
+          <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">Compare underlying provider costs against Database Orbit retail subscription revenue.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <Card><CardContent><div className="text-xs text-slate-500">Retail Revenue</div><div className="mt-1 text-2xl font-semibold">{formatUsd(data?.summary?.retailMonthlyCents ?? 0, { showCents: true })}</div></CardContent></Card>

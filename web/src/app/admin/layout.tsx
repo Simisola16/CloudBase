@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import React from 'react';
 
 export const metadata: Metadata = {
-  title: 'Private Operations Console — Cloudbase',
+  title: 'Private Operations Console — Database Orbit',
   robots: {
     index: false,
     follow: false,

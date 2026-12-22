@@ -58,7 +58,7 @@ export default function SignInPage() {
           <Link href="/">
             <CloudbaseLogo size="lg" />
           </Link>
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Sign in to Cloudbase</h1>
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Sign in to Database Orbit</h1>
           <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">Access your databases, workspaces and billing console.</p>
         </div>
 
@@ -104,7 +104,7 @@ export default function SignInPage() {
         </Card>
 
         <p className="text-center text-xs text-slate-600 dark:text-[#A8B3C5]">
-          New to Cloudbase?{' '}
+          New to Database Orbit?{' '}
           <Link href="/auth/sign-up" className="font-medium text-[#3978F6] hover:underline">
             Create an account
           </Link>

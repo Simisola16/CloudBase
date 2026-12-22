@@ -61,7 +61,7 @@ export default function PrivateAdminLoginPage() {
           // Strictly refuse non-staff accounts on the private admin portal
           await logout();
           setDeniedError(
-            'Access denied. This private portal is restricted to authorized Cloudbase platform administrators.',
+            'Access denied. This private portal is restricted to authorized Database Orbit platform administrators.',
           );
           notify({
             tone: 'error',
@@ -96,7 +96,7 @@ export default function PrivateAdminLoginPage() {
           <div className="space-y-1">
             <h1 className="text-xl font-semibold text-white">Administrator Authentication</h1>
             <p className="text-xs text-[#A8B3C5]">
-              Restricted control-plane portal. Authorized Cloudbase staff only.
+              Restricted control-plane portal. Authorized Database Orbit staff only.
             </p>
           </div>
         </div>

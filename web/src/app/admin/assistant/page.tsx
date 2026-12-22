@@ -72,7 +72,7 @@ export default function AdminAssistantTrainingPage() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">AI Assistant Training Console</h1>
           <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-            Inspect the built-in Cloudbase knowledge corpus, train custom runbooks/FAQs persisted in PostgreSQL, and test live retrieval.
+            Inspect the built-in Database Orbit knowledge corpus, train custom runbooks/FAQs persisted in PostgreSQL, and test live retrieval.
           </p>
         </div>
 

@@ -286,7 +286,7 @@ export default function PaymentSettingsPage() {
                   />
                 </div>
                 <div className="mt-1 text-[11px] text-slate-500">
-                  {sub ? `CloudBase ${sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim()}` : 'Select a plan in Billing'}
+                  {sub ? `Database Orbit ${sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim()}` : 'Select a plan in Billing'}
                 </div>
               </CardContent>
             </Card>
@@ -331,7 +331,7 @@ export default function PaymentSettingsPage() {
             <div>
               <CardTitle>Saved Payment Methods</CardTitle>
               <CardDescription>
-                Cards are bank-verified through encrypted hosted fields. CloudBase only retains tokenized identifiers and masked last-4 digits.
+                Cards are bank-verified through encrypted hosted fields. Database Orbit only retains tokenized identifiers and masked last-4 digits.
               </CardDescription>
             </div>
             <Button
@@ -418,7 +418,7 @@ export default function PaymentSettingsPage() {
             <CardHeader>
               <CardTitle>Billing &amp; Receipt Preferences</CardTitle>
               <CardDescription>
-                Choose where official CloudBase USD PDF invoices are emailed after every payment.
+                Choose where official Database Orbit USD PDF invoices are emailed after every payment.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5 text-xs">
@@ -472,7 +472,7 @@ export default function PaymentSettingsPage() {
                   <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2.5 dark:border-[#24344B] dark:bg-[#08111F]">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                        CloudBase {sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim() || sub.planName}
+                        Database Orbit {sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim() || sub.planName}
                       </span>
                       <StatusBadge status={sub.status} />
                     </div>

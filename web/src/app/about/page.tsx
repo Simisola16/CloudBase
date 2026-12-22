@@ -9,12 +9,12 @@ export default function AboutPage() {
     <PublicShell>
       <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 space-y-12">
         <div className="space-y-4">
-          <Badge tone="blue">About Cloudbase</Badge>
+          <Badge tone="blue">About Database Orbit</Badge>
           <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
             A Unified Control Plane for Multi-Provider Cloud Infrastructure
           </h1>
           <p className="max-w-3xl text-base leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-            Cloudbase is engineered for developers, agencies, startups and enterprises that need to provision, operate
+            Database Orbit is engineered for developers, agencies, startups and enterprises that need to provision, operate
             and govern managed database and backend services across multiple established cloud providers without
             fragmented tooling.
           </p>
@@ -25,12 +25,12 @@ export default function AboutPage() {
             {
               icon: Layers,
               title: 'Clear Architectural Boundaries',
-              desc: 'We strictly separate Cloudbase’s control plane (identity, workspaces, billing, provisioning, metering and auditing) from external provider data planes where customer databases run.',
+              desc: 'We strictly separate Database Orbit’s control plane (identity, workspaces, billing, provisioning, metering and auditing) from external provider data planes where customer databases run.',
             },
             {
               icon: Server,
               title: 'Honest Provider Capabilities',
-              desc: 'Every provider adapter exposes explicit capabilities. Cloudbase never pretends to own external infrastructure or fakes readiness before a provider confirms state.',
+              desc: 'Every provider adapter exposes explicit capabilities. Database Orbit never pretends to own external infrastructure or fakes readiness before a provider confirms state.',
             },
             {
               icon: Lock,

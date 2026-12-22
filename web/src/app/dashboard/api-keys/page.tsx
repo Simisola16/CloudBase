@@ -97,7 +97,7 @@ export default function ApiKeysPage() {
           rowKey={(r) => r.id}
           loading={loading}
           emptyTitle="No API keys generated"
-          emptyDescription="Generate a scoped API key to authenticate against the Cloudbase Developer REST API."
+          emptyDescription="Generate a scoped API key to authenticate against the Database Orbit Developer REST API."
           emptyAction={<Button onClick={() => setOpen(true)}><KeyRound className="h-4 w-4" /> Generate API Key</Button>}
         />
       </div>
@@ -130,7 +130,7 @@ export default function ApiKeysPage() {
         open={Boolean(createdSecret)}
         onClose={() => setCreatedSecret(null)}
         title="Copy Your API Key Now"
-        description="Cloudbase only stores a SHA-256 hash. This secret will never be displayed again."
+        description="Database Orbit only stores a SHA-256 hash. This secret will never be displayed again."
       >
         <div className="space-y-3">
           <div className="flex items-center gap-2 rounded border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">

@@ -8,7 +8,7 @@ export default function AdminOrganizationsPage() {
   return (
     <AdminTableView
       title="Organizations"
-      subtitle="All tenant workspaces across the Cloudbase control plane."
+      subtitle="All tenant workspaces across the Database Orbit control plane."
       endpoint="/admin/organizations"
       columns={[
         { key: 'name', header: 'Organization', render: (r) => <div><div className="font-medium">{r.name}</div><div className="font-mono text-xs text-slate-500">{r.slug}</div></div> },

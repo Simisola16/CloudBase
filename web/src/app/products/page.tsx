@@ -7,35 +7,35 @@ import { PublicShell } from '../../components/public-shell';
 const CATALOGUE = [
   {
     slug: 'database',
-    name: 'Cloudbase Database',
+    name: 'Database Orbit Managed Databases',
     tagline: 'Managed database infrastructure across supported cloud providers.',
     providers: ['MongoDB Atlas', 'Supabase', 'Amazon RDS'],
     features: ['Database provisioning', 'Database instance management', 'Database monitoring', 'Connection management', 'Database user management (where supported)', 'Backups & storage monitoring'],
   },
   {
     slug: 'mongodb',
-    name: 'Cloudbase MongoDB',
+    name: 'Database Orbit MongoDB',
     tagline: 'Managed MongoDB clusters orchestrated via the official MongoDB Atlas Administration API v2.',
     providers: ['MongoDB Atlas'],
     features: ['Cluster provisioning & configuration', 'Database user management & rotation', 'Network access list management', 'SRV connection string retrieval', 'Cluster process monitoring', 'Cloud backup snapshots on dedicated tiers (M10+)'],
   },
   {
     slug: 'postgresql',
-    name: 'Cloudbase PostgreSQL',
+    name: 'Database Orbit PostgreSQL',
     tagline: 'Managed PostgreSQL through Supabase projects and Amazon RDS.',
     providers: ['Supabase', 'Amazon RDS'],
     features: ['PostgreSQL project & instance provisioning', 'Connection & pooler details', 'Database health monitoring', 'Provider-managed & snapshot backups where supported', 'Encrypted storage & credential management'],
   },
   {
     slug: 'backend',
-    name: 'Cloudbase Backend',
+    name: 'Database Orbit Backend',
     tagline: 'Full backend project infrastructure powered by supported platform integrations.',
     providers: ['Supabase'],
     features: ['PostgreSQL database services', 'Authentication integration', 'Auto-generated API infrastructure', 'Realtime services where supported', 'File storage integration & project management'],
   },
   {
     slug: 'storage',
-    name: 'Cloudbase Storage',
+    name: 'Database Orbit Storage',
     tagline: 'S3-compatible object storage backed by Cloudflare R2.',
     providers: ['Cloudflare R2'],
     features: ['Bucket creation & deletion', 'Presigned file upload & download URLs', 'Object listing & management', 'Storage usage metering', 'Access permission controls & S3-compatible API'],
@@ -43,7 +43,7 @@ const CATALOGUE = [
   {
     slug: 'enterprise',
     href: '/solutions/enterprise',
-    name: 'Cloudbase Enterprise',
+    name: 'Database Orbit Enterprise',
     tagline: 'Dedicated multi-organization infrastructure governance and custom agreements.',
     providers: ['All Configured Providers'],
     features: ['Multiple isolated infrastructure deployments', 'Organization & role-based access control', 'Dedicated infrastructure options', 'Custom deployment architecture', 'Enterprise support & custom service agreements'],
@@ -60,7 +60,7 @@ export default function ProductsPage() {
             Unified Cloud Infrastructure Products
           </h1>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-            Cloudbase integrates established infrastructure providers behind one standardized control plane. Capabilities
+            Database Orbit integrates established infrastructure providers behind one standardized control plane. Capabilities
             reflect what each underlying provider actually supports.
           </p>
         </div>

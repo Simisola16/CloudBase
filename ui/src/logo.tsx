@@ -16,13 +16,13 @@ const SIZES = {
 };
 
 /**
- * Custom geometric Cloudbase mark combining a faceted cloud enclosure with
- * layered database storage planes and a control-plane node nexus.
+ * Custom geometric Database Orbit mark combining a layered database cylinder
+ * encircled by an orbital control-plane ring and satellite node.
  */
 export function CloudbaseLogo({ variant = 'full', size = 'md', className }: CloudbaseLogoProps) {
   const dim = SIZES[size];
   return (
-    <span className={cn('inline-flex items-center gap-2.5 select-none', className)}>
+    <span className={cn('inline-flex items-center gap-2.5 select-none', className)} aria-label="Database Orbit">
       <svg
         width={dim.icon}
         height={dim.icon}
@@ -41,36 +41,41 @@ export function CloudbaseLogo({ variant = 'full', size = 'md', className }: Clou
           className="fill-[#08111F] dark:fill-[#101D30] stroke-[#24344B]"
           strokeWidth="1.5"
         />
-        {/* Upper geometric cloud frame */}
-        <path
-          d="M11 16.5C11 12.91 13.91 10 17.5 10C20.51 10 23.04 12.05 23.78 14.84C25.63 15.17 27 16.78 27 18.7C27 20.86 25.25 22.6 23.1 22.6H12.4C10.52 22.6 9 21.08 9 19.2C9 17.64 10.05 16.32 11.48 15.92"
+        {/* Tilted orbital ring around the database core */}
+        <ellipse
+          cx="18"
+          cy="18.5"
+          rx="12.5"
+          ry="5.2"
+          transform="rotate(-22 18 18.5)"
           stroke="#55A6FF"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          strokeWidth="1.5"
+          strokeOpacity="0.9"
         />
-        {/* Layered database storage planes */}
-        <ellipse cx="18" cy="18.2" rx="5.5" ry="1.8" fill="#3978F6" fillOpacity="0.28" stroke="#3978F6" strokeWidth="1.4" />
+        {/* Layered database core */}
+        <ellipse cx="18" cy="13.5" rx="5.2" ry="2" fill="#3978F6" fillOpacity="0.32" stroke="#3978F6" strokeWidth="1.45" />
         <path
-          d="M12.5 18.2V22.2C12.5 23.19 14.96 24 18 24C21.04 24 23.5 23.19 23.5 22.2V18.2"
+          d="M12.8 13.5V18.2C12.8 19.3 15.13 20.2 18 20.2C20.87 20.2 23.2 19.3 23.2 18.2V13.5"
           stroke="#3978F6"
-          strokeWidth="1.4"
+          strokeWidth="1.45"
           strokeLinecap="round"
         />
         <path
-          d="M12.5 22.2V25.7C12.5 26.69 14.96 27.5 18 27.5C21.04 27.5 23.5 26.69 23.5 25.7V22.2"
+          d="M12.8 18.2V22.8C12.8 23.9 15.13 24.8 18 24.8C20.87 24.8 23.2 23.9 23.2 22.8V18.2"
           stroke="#55A6FF"
-          strokeWidth="1.4"
+          strokeWidth="1.45"
           strokeLinecap="round"
         />
-        {/* Control plane node indicator */}
-        <circle cx="18" cy="13.2" r="1.4" fill="#FFFFFF" />
+        {/* Orbiting node */}
+        <circle cx="28.6" cy="13.4" r="1.8" fill="#FFFFFF" />
       </svg>
       {variant === 'full' && (
         <span className={cn('font-semibold tracking-tight text-slate-900 dark:text-white', dim.text)}>
-          Cloud<span className="text-[#3978F6]">base</span>
+          Database <span className="text-[#3978F6]">Orbit</span>
         </span>
       )}
     </span>
   );
 }
+
+export const DatabaseOrbitLogo = CloudbaseLogo;

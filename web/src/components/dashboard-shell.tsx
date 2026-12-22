@@ -168,7 +168,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 bg-[#F7F9FC] dark:bg-[#08111F]">
         <CloudbaseLogo size="lg" />
-        <p className="text-sm text-slate-600 dark:text-[#A8B3C5]">Sign in to access your Cloudbase console.</p>
+        <p className="text-sm text-slate-600 dark:text-[#A8B3C5]">Sign in to access your Database Orbit console.</p>
         <div className="flex gap-2">
           <Link href="/auth/sign-in"><Button>Sign In</Button></Link>
           <Link href="/auth/sign-up"><Button variant="outline">Create Account</Button></Link>

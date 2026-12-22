@@ -8,7 +8,7 @@ import { useCommandPalette } from './providers';
 export function OpenAssistantButton({
   variant = 'outline',
   size = 'lg',
-  label = 'Ask Cloudbase AI',
+  label = 'Ask Database Orbit AI',
 }: {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
   size?: 'sm' | 'md' | 'lg';

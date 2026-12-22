@@ -14,7 +14,7 @@ function multiLangProvision(provider: string, name: string, region: string, plan
     {
       language: 'javascript',
       label: 'JavaScript',
-      code: `const res = await fetch("https://api.cloudbase.example/v1/databases", {
+      code: `const res = await fetch("https://api.databaseorbit.example/v1/databases", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
@@ -38,7 +38,7 @@ console.log("Job:", data.job.id, "Status:", data.instance.status);`,
   data: { instance: { id: string; status: string }; job: { id: string } };
 }
 
-const res = await fetch("https://api.cloudbase.example/v1/databases", {
+const res = await fetch("https://api.databaseorbit.example/v1/databases", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
@@ -61,7 +61,7 @@ console.log(payload.data.job.id);`,
       code: `import os, requests
 
 response = requests.post(
-    "https://api.cloudbase.example/v1/databases",
+    "https://api.databaseorbit.example/v1/databases",
     headers={
         "X-API-Key": os.environ["CLOUDBASE_API_KEY"],
         "Idempotency-Key": "deploy-${name}-01",
@@ -82,7 +82,7 @@ print(data["job"]["id"], data["instance"]["status"])`,
       language: 'php',
       label: 'PHP',
       code: `<?php
-$ch = curl_init("https://api.cloudbase.example/v1/databases");
+$ch = curl_init("https://api.databaseorbit.example/v1/databases");
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
@@ -109,19 +109,19 @@ export const DOC_PAGES: DocPageData[] = [
     slug: 'introduction',
     section: 'Fundamentals',
     title: 'Introduction',
-    summary: 'Architectural overview of Cloudbase’s multi-provider control plane and isolated external data planes.',
+    summary: 'Architectural overview of Database Orbit’s multi-provider control plane and isolated external data planes.',
     body: [
       {
         heading: 'Control Plane vs External Data Plane',
         paragraphs: [
-          'Cloudbase separates infrastructure orchestration from database hosting. The Cloudbase control plane manages authentication, organization workspaces, RBAC, USD subscriptions and PDF invoicing, usage metering, idempotent provisioning jobs and audit logs.',
+          'Database Orbit separates infrastructure orchestration from database hosting. The Database Orbit control plane manages authentication, organization workspaces, RBAC, USD subscriptions and PDF invoicing, usage metering, idempotent provisioning jobs and audit logs.',
           'External infrastructure providers (MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2) run the actual database instances, storage volumes, replication and provider-managed backups.',
         ],
       },
       {
         heading: 'Honest Capability Enforcement',
         paragraphs: [
-          'Every provider adapter registers an explicit capability manifest. Cloudbase validates every API request against the selected provider’s actual capabilities and never claims a deployment or backup succeeded before the provider confirms completion.',
+          'Every provider adapter registers an explicit capability manifest. Database Orbit validates every API request against the selected provider’s actual capabilities and never claims a deployment or backup succeeded before the provider confirms completion.',
         ],
       },
     ],
@@ -172,7 +172,7 @@ export const DOC_PAGES: DocPageData[] = [
         {
           language: 'javascript',
           label: 'JavaScript',
-          code: `const res = await fetch("https://api.cloudbase.example/v1/auth/login", {
+          code: `const res = await fetch("https://api.databaseorbit.example/v1/auth/login", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ email: "dev@company.com", password: process.env.CB_PASSWORD })
@@ -182,7 +182,7 @@ const { data } = await res.json();`,
         {
           language: 'typescript',
           label: 'TypeScript',
-          code: `const res = await fetch("https://api.cloudbase.example/v1/auth/login", {
+          code: `const res = await fetch("https://api.databaseorbit.example/v1/auth/login", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ email: "dev@company.com", password: process.env.CB_PASSWORD }),
@@ -194,7 +194,7 @@ const { data }: { data: { accessToken: string } } = await res.json();`,
           label: 'Python',
           code: `import os, requests
 res = requests.post(
-    "https://api.cloudbase.example/v1/auth/login",
+    "https://api.databaseorbit.example/v1/auth/login",
     json={"email": "dev@company.com", "password": os.environ["CB_PASSWORD"]},
 )
 token = res.json()["data"]["accessToken"]`,
@@ -203,7 +203,7 @@ token = res.json()["data"]["accessToken"]`,
           language: 'php',
           label: 'PHP',
           code: `<?php
-$ch = curl_init("https://api.cloudbase.example/v1/auth/login");
+$ch = curl_init("https://api.databaseorbit.example/v1/auth/login");
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
@@ -247,7 +247,7 @@ $token = json_decode(curl_exec($ch), true)["data"]["accessToken"];`,
         {
           language: 'javascript',
           label: 'JavaScript',
-          code: `const res = await fetch("https://api.cloudbase.example/v1/databases?page=1&limit=20", {
+          code: `const res = await fetch("https://api.databaseorbit.example/v1/databases?page=1&limit=20", {
   method: "GET",
   headers: {
     "Accept": "application/json",
@@ -260,7 +260,7 @@ console.log(data, meta.pagination);`,
         {
           language: 'typescript',
           label: 'TypeScript',
-          code: `const res = await fetch("https://api.cloudbase.example/v1/databases?page=1&limit=20", {
+          code: `const res = await fetch("https://api.databaseorbit.example/v1/databases?page=1&limit=20", {
   method: "GET",
   headers: {
     Accept: "application/json",
@@ -275,7 +275,7 @@ const { data, meta }: { data: Array<{ id: string; name: string; status: string }
           code: `import os, requests
 
 res = requests.get(
-    "https://api.cloudbase.example/v1/databases",
+    "https://api.databaseorbit.example/v1/databases",
     params={"page": 1, "limit": 20},
     headers={"X-API-Key": os.environ["CLOUDBASE_API_KEY"]},
 )
@@ -286,7 +286,7 @@ print(payload["data"])`,
           language: 'php',
           label: 'PHP',
           code: `<?php
-$ch = curl_init("https://api.cloudbase.example/v1/databases?page=1&limit=20");
+$ch = curl_init("https://api.databaseorbit.example/v1/databases?page=1&limit=20");
 curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
@@ -309,7 +309,7 @@ print_r($response["data"]);`,
       {
         heading: 'Service Account Architecture',
         paragraphs: [
-          'Cloudbase authenticates to MongoDB Atlas using OAuth 2.0 Service Account credentials stored encrypted via AES-256-GCM. Each Cloudbase organization maps to an isolated Atlas Project (group).',
+          'Database Orbit authenticates to MongoDB Atlas using OAuth 2.0 Service Account credentials stored encrypted via AES-256-GCM. Each Database Orbit organization maps to an isolated Atlas Project (group).',
           'Dedicated tiers (M10 and above) support cloud backup snapshots and automated restores. Database users and CIDR network access lists are managed directly via /v1/databases/:id/users and /v1/databases/:id/network-access.',
         ],
       },
@@ -340,7 +340,7 @@ print_r($response["data"]);`,
       {
         heading: 'Bucket Isolation & Presigned URLs',
         paragraphs: [
-          'Cloudbase prefixes every bucket at the provider with an organization identifier to guarantee namespace isolation. Clients request short-lived presigned PUT/GET URLs (capped at 1 hour) without ever receiving R2 account credentials.',
+          'Database Orbit prefixes every bucket at the provider with an organization identifier to guarantee namespace isolation. Clients request short-lived presigned PUT/GET URLs (capped at 1 hour) without ever receiving R2 account credentials.',
         ],
       },
     ],
@@ -350,7 +350,7 @@ print_r($response["data"]);`,
         {
           language: 'javascript',
           label: 'JavaScript',
-          code: `const res = await fetch("https://api.cloudbase.example/v1/storage/buckets/BUCKET_ID/upload-url", {
+          code: `const res = await fetch("https://api.databaseorbit.example/v1/storage/buckets/BUCKET_ID/upload-url", {
   method: "POST",
   headers: { "Content-Type": "application/json", "X-API-Key": process.env.CLOUDBASE_API_KEY },
   body: JSON.stringify({ key: "exports/report.csv", contentType: "text/csv" })
@@ -361,7 +361,7 @@ const { data } = await res.json();
         {
           language: 'typescript',
           label: 'TypeScript',
-          code: `const res = await fetch("https://api.cloudbase.example/v1/storage/buckets/BUCKET_ID/upload-url", {
+          code: `const res = await fetch("https://api.databaseorbit.example/v1/storage/buckets/BUCKET_ID/upload-url", {
   method: "POST",
   headers: { "Content-Type": "application/json", "X-API-Key": process.env.CLOUDBASE_API_KEY ?? "" },
   body: JSON.stringify({ key: "exports/report.csv", contentType: "text/csv" }),
@@ -373,7 +373,7 @@ const { data }: { data: { url: string; expiresIn: number } } = await res.json();
           label: 'Python',
           code: `import os, requests
 res = requests.post(
-    "https://api.cloudbase.example/v1/storage/buckets/BUCKET_ID/upload-url",
+    "https://api.databaseorbit.example/v1/storage/buckets/BUCKET_ID/upload-url",
     headers={"X-API-Key": os.environ["CLOUDBASE_API_KEY"]},
     json={"key": "exports/report.csv", "contentType": "text/csv"},
 )
@@ -383,7 +383,7 @@ upload_url = res.json()["data"]["url"]`,
           language: 'php',
           label: 'PHP',
           code: `<?php
-$ch = curl_init("https://api.cloudbase.example/v1/storage/buckets/BUCKET_ID/upload-url");
+$ch = curl_init("https://api.databaseorbit.example/v1/storage/buckets/BUCKET_ID/upload-url");
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
@@ -405,7 +405,7 @@ $url = json_decode(curl_exec($ch), true)["data"]["url"];`,
         heading: 'Job States & Idempotency',
         paragraphs: [
           'Provisioning jobs move through PENDING, QUEUED, PROVISIONING, ACTIVE, UPDATING, DELETING, FAILED and SUSPENDED. Supply an Idempotency-Key header so retried API calls collapse safely into the original job.',
-          'Cloudbase polls the external provider until it confirms readiness and periodically reconciles records against provider state.',
+          'Database Orbit polls the external provider until it confirms readiness and periodically reconciles records against provider state.',
         ],
       },
     ],
@@ -485,7 +485,7 @@ $url = json_decode(curl_exec($ch), true)["data"]["url"];`,
       {
         heading: 'Verified Payment State Transitions',
         paragraphs: [
-          'Cloudbase never trusts frontend checkout state as proof of payment. Every card capture and webhook event is verified cryptographically server-side, deduplicated via a unique WebhookEvent record, posted to an immutable USD billing ledger, and accompanied by a downloadable PDF invoice delivered automatically to your billing email.',
+          'Database Orbit never trusts frontend checkout state as proof of payment. Every card capture and webhook event is verified cryptographically server-side, deduplicated via a unique WebhookEvent record, posted to an immutable USD billing ledger, and accompanied by a downloadable PDF invoice delivered automatically to your billing email.',
         ],
       },
     ],

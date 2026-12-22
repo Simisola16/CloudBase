@@ -40,7 +40,7 @@ export default function ContactSalesPage() {
           <div className="md:col-span-5 space-y-4">
             <Badge tone="blue">Contact Sales</Badge>
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Plan Your Cloudbase Deployment
+              Plan Your Database Orbit Deployment
             </h1>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
               Discuss custom resource allocations, dedicated provider configurations, multi-organization governance and
@@ -64,7 +64,7 @@ export default function ContactSalesPage() {
                     <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
                     <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Inquiry Received</h2>
                     <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-                      Your message has been logged in Cloudbase’s sales queue. Our team will respond via email.
+                      Your message has been logged in Database Orbit’s sales queue. Our team will respond via email.
                     </p>
                   </div>
                 ) : (

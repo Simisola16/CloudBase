@@ -132,7 +132,7 @@ export default function HomePage() {
                     Explore Platform
                   </Button>
                 </Link>
-                <OpenAssistantButton variant="ghost" size="lg" label="Ask Cloudbase AI" />
+                <OpenAssistantButton variant="ghost" size="lg" label="Ask Database Orbit AI" />
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-slate-500 dark:text-[#A8B3C5]">
                 <span className="inline-flex items-center gap-1.5">
@@ -269,7 +269,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 space-y-8">
         <div className="max-w-2xl space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-[#3978F6] dark:text-[#55A6FF]">
-            How Cloudbase Works
+            How Database Orbit Works
           </h2>
           <p className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             Deterministic lifecycle from registration to reconciled production.
@@ -374,7 +374,7 @@ export default function HomePage() {
             <Link href="/auth/sign-up">
               <Button size="lg">Create Account</Button>
             </Link>
-            <OpenAssistantButton variant="secondary" size="lg" label="Ask Cloudbase AI" />
+            <OpenAssistantButton variant="secondary" size="lg" label="Ask Database Orbit AI" />
             <Link href="/pricing">
               <Button variant="outline" size="lg">Open USD Estimator</Button>
             </Link>

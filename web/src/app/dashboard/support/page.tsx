@@ -99,7 +99,7 @@ export default function SupportPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Support</h1>
-            <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">Open technical or billing tickets and collaborate with Cloudbase support engineers.</p>
+            <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">Open technical or billing tickets and collaborate with Database Orbit support engineers.</p>
           </div>
           <Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> New Ticket</Button>
         </div>
@@ -133,7 +133,7 @@ export default function SupportPage() {
                   <div key={m.id} className="rounded-lg border border-slate-200 p-3 text-xs dark:border-[#24344B]">
                     <div className="flex justify-between text-slate-500">
                       <strong className="text-slate-900 dark:text-white">
-                        {m.author?.name} {m.author?.isStaff ? '(Cloudbase Support)' : ''}
+                        {m.author?.name} {m.author?.isStaff ? '(Database Orbit Support)' : ''}
                       </strong>
                       <span>{new Date(m.createdAt).toLocaleString()}</span>
                     </div>

@@ -16,7 +16,7 @@ interface ProductSpec {
 
 const SPECS: Record<string, ProductSpec> = {
   database: {
-    name: 'Cloudbase Database',
+    name: 'Database Orbit Managed Databases',
     subtitle: 'Unified database hosting and lifecycle management across MongoDB Atlas, Supabase and Amazon RDS.',
     providers: ['MongoDB Atlas', 'Supabase', 'Amazon RDS'],
     features: [
@@ -28,7 +28,7 @@ const SPECS: Record<string, ProductSpec> = {
       'Usage metering and budget threshold alerts',
     ],
     caveats: [
-      'Cloudbase operates the control plane; actual database storage, replication and runtime availability reside on the selected external provider.',
+      'Database Orbit operates the control plane; actual database storage, replication and runtime availability reside on the selected external provider.',
       'Feature availability (such as standalone database users or manual snapshots) is enforced strictly according to each provider’s declared capability matrix.',
     ],
     apiExample: `POST /v1/databases
@@ -40,12 +40,12 @@ const SPECS: Record<string, ProductSpec> = {
 }`,
   },
   mongodb: {
-    name: 'Cloudbase MongoDB',
+    name: 'Database Orbit MongoDB',
     subtitle: 'Managed MongoDB clusters provisioned through the official MongoDB Atlas Administration API v2.',
     providers: ['MongoDB Atlas'],
     features: [
       'OAuth 2.0 service account authentication managed exclusively on the backend',
-      'Dedicated Atlas project isolation per Cloudbase organization',
+      'Dedicated Atlas project isolation per Database Orbit organization',
       'Replica set cluster provisioning, resizing and deletion',
       'Scoped database user creation and password rotation',
       'CIDR network access list configuration',
@@ -53,7 +53,7 @@ const SPECS: Record<string, ProductSpec> = {
       'On-demand cloud backup snapshots and automated restores on dedicated tiers (M10+)',
     ],
     caveats: [
-      'Shared tiers (M0/M2/M5/Flex) do not support Atlas cloud backup snapshots; Cloudbase blocks manual backup requests on non-capable tiers instead of faking success.',
+      'Shared tiers (M0/M2/M5/Flex) do not support Atlas cloud backup snapshots; Database Orbit blocks manual backup requests on non-capable tiers instead of faking success.',
       'Point-in-time continuous backup is not enabled by default unless explicitly configured on dedicated tiers.',
     ],
     apiExample: `POST /v1/databases
@@ -66,7 +66,7 @@ const SPECS: Record<string, ProductSpec> = {
 }`,
   },
   postgresql: {
-    name: 'Cloudbase PostgreSQL',
+    name: 'Database Orbit PostgreSQL',
     subtitle: 'Managed PostgreSQL hosting powered by Supabase projects and Amazon RDS.',
     providers: ['Supabase', 'Amazon RDS'],
     features: [
@@ -90,7 +90,7 @@ const SPECS: Record<string, ProductSpec> = {
 }`,
   },
   backend: {
-    name: 'Cloudbase Backend',
+    name: 'Database Orbit Backend',
     subtitle: 'Backend infrastructure projects combining PostgreSQL, authentication, realtime and API infrastructure.',
     providers: ['Supabase'],
     features: [
@@ -107,7 +107,7 @@ const SPECS: Record<string, ProductSpec> = {
 // Returns PostgreSQL host, pooler host, REST API URL and anon key`,
   },
   storage: {
-    name: 'Cloudbase Storage',
+    name: 'Database Orbit Storage',
     subtitle: 'S3-compatible object storage built on Cloudflare R2 with presigned access and usage tracking.',
     providers: ['Cloudflare R2'],
     features: [
@@ -118,7 +118,7 @@ const SPECS: Record<string, ProductSpec> = {
       'Private-by-default bucket access policies and S3-compatible endpoint access',
     ],
     caveats: [
-      'Cloudflare R2 provider credentials remain encrypted in Cloudbase’s backend; browser clients interact exclusively via short-lived presigned URLs.',
+      'Cloudflare R2 provider credentials remain encrypted in Database Orbit’s backend; browser clients interact exclusively via short-lived presigned URLs.',
     ],
     apiExample: `POST /v1/storage/buckets
 {

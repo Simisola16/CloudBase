@@ -147,7 +147,7 @@ export default function InvoicesPage() {
             {r.number ?? `CB-${r.id.slice(-8).toUpperCase()}`}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-            {r.subscription?.plan?.name ? `CloudBase ${r.subscription.plan.name}` : 'Infrastructure Plan'}
+            {r.subscription?.plan?.name ? `Database Orbit ${r.subscription.plan.name}` : 'Infrastructure Plan'}
           </div>
         </div>
       ),
@@ -228,7 +228,7 @@ export default function InvoicesPage() {
               <Badge tone="blue">PDF · USD</Badge>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-[#A8B3C5]">
-              View, download professional PDF receipts, or email copies of your CloudBase USD invoices anytime.
+              View, download professional PDF receipts, or email copies of your Database Orbit USD invoices anytime.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -309,7 +309,7 @@ export default function InvoicesPage() {
           open={Boolean(selectedInvoice)}
           onClose={() => setSelectedInvoice(null)}
           title={`Invoice ${selectedInvoice?.number ?? ''}`}
-          description="Official CloudBase USD billing receipt."
+          description="Official Database Orbit USD billing receipt."
           maxWidthClassName="max-w-2xl"
           footer={
             selectedInvoice && (
@@ -398,8 +398,8 @@ export default function InvoicesPage() {
                       <td className="py-3">
                         <div className="font-semibold text-slate-900">
                           {selectedInvoice.subscription?.plan?.name
-                            ? `CloudBase ${selectedInvoice.subscription.plan.name} Plan (${selectedInvoice.subscription.interval === 'ANNUAL' ? 'Annual' : 'Monthly'})`
-                            : 'CloudBase Infrastructure Subscription'}
+                            ? `Database Orbit ${selectedInvoice.subscription.plan.name} Plan (${selectedInvoice.subscription.interval === 'ANNUAL' ? 'Annual' : 'Monthly'})`
+                            : 'Database Orbit Infrastructure Subscription'}
                         </div>
                         <div className="text-[11px] text-slate-500">Period: {previewPeriod}</div>
                       </td>
@@ -441,9 +441,9 @@ export default function InvoicesPage() {
               <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-3 text-[11px] text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5 text-[#3978F6]" />
-                  Official CloudBase Ledger Receipt
+                  Official Database Orbit Ledger Receipt
                 </span>
-                <span>billing@cloudbase.io</span>
+                <span>billing@databaseorbit.io</span>
               </div>
             </div>
           )}

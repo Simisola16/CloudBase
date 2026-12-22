@@ -48,7 +48,7 @@ export default function AdminInvoicesPage() {
   return (
     <AdminTableView
       title="Invoices"
-      subtitle="Customer billing invoices tracked in the Cloudbase ledger with PDF generation and email delivery."
+      subtitle="Customer billing invoices tracked in the Database Orbit ledger with PDF generation and email delivery."
       endpoint="/admin/invoices"
       columns={[
         { key: 'num', header: 'Invoice #', render: (r) => <span className="font-mono text-xs">{r.number ?? r.id}</span> },

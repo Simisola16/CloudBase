@@ -17,7 +17,7 @@ export default function EnterprisePage() {
     <PublicShell>
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 space-y-12">
         <div className="max-w-3xl space-y-4">
-          <Badge tone="blue">Cloudbase Enterprise</Badge>
+          <Badge tone="blue">Database Orbit Enterprise</Badge>
           <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
             Enterprise Multi-Provider Infrastructure Governance
           </h1>

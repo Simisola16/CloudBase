@@ -31,7 +31,7 @@ export default function SignUpPage() {
         body: { email, password },
       });
       await setSession(login.accessToken, login.user);
-      notify({ tone: 'success', title: 'Workspace ready', description: 'Your Cloudbase account and organization have been created.' });
+      notify({ tone: 'success', title: 'Workspace ready', description: 'Your Database Orbit account and organization have been created.' });
       router.push('/dashboard');
     } catch (err) {
       notify({ tone: 'error', title: 'Registration failed', description: (err as Error).message });
@@ -47,7 +47,7 @@ export default function SignUpPage() {
           <Link href="/">
             <CloudbaseLogo size="lg" />
           </Link>
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Create your Cloudbase account</h1>
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Create your Database Orbit account</h1>
           <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
             Provision and govern cloud database infrastructure from one account.
           </p>
