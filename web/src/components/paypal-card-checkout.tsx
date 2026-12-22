@@ -11,6 +11,7 @@ declare global {
     paypal?: any;
     __cbPayPalScriptCache?: {
       clientId: string;
+      intent: 'capture' | 'authorize';
       promise: Promise<any>;
       loaded: boolean;
     };
@@ -75,6 +76,7 @@ function addPreconnect(href: string) {
 export function preloadPayPalCheckout(
   clientId: string,
   mode: 'sandbox' | 'live' = 'sandbox',
+  intent: 'capture' | 'authorize' = 'capture',
 ): Promise<any> {
   if (typeof window === 'undefined') return Promise.reject(new Error('Browser required'));
 
@@ -82,21 +84,22 @@ export function preloadPayPalCheckout(
   addPreconnect(mode === 'live' ? 'https://api-m.paypal.com' : 'https://www.sandbox.paypal.com');
 
   const cached = window.__cbPayPalScriptCache;
-  if (cached && cached.clientId === clientId) {
+  if (cached && cached.clientId === clientId && cached.intent === intent) {
     return cached.promise;
   }
 
   const existingScript = document.getElementById('cloudbase-paypal-sdk');
   if (existingScript) existingScript.remove();
+  window.paypal = undefined;
 
   const promise = new Promise<any>((resolve, reject) => {
     const script = document.createElement('script');
     script.id = 'cloudbase-paypal-sdk';
-    script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&components=card-fields,buttons&currency=USD&intent=capture&enable-funding=card`;
+    script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&components=card-fields,buttons&currency=USD&intent=${intent}&enable-funding=card`;
     script.async = true;
     script.onload = () => {
       if (window.paypal) {
-        if (window.__cbPayPalScriptCache?.clientId === clientId) {
+        if (window.__cbPayPalScriptCache?.clientId === clientId && window.__cbPayPalScriptCache?.intent === intent) {
           window.__cbPayPalScriptCache.loaded = true;
         }
         resolve(window.paypal);
@@ -112,7 +115,7 @@ export function preloadPayPalCheckout(
     document.head.appendChild(script);
   });
 
-  window.__cbPayPalScriptCache = { clientId, promise, loaded: false };
+  window.__cbPayPalScriptCache = { clientId, intent, promise, loaded: false };
   return promise;
 }
 
@@ -148,7 +151,13 @@ export function PayPalCardCheckoutModal({
   onSuccess,
 }: PayPalCardCheckoutModalProps) {
   const [sdkReady, setSdkReady] = useState(
-    Boolean(typeof window !== 'undefined' && window.__cbPayPalScriptCache?.clientId === clientId && window.__cbPayPalScriptCache.loaded && window.paypal),
+    Boolean(
+      typeof window !== 'undefined' &&
+        window.__cbPayPalScriptCache?.clientId === clientId &&
+        window.__cbPayPalScriptCache?.intent === 'capture' &&
+        window.__cbPayPalScriptCache.loaded &&
+        window.paypal,
+    ),
   );
   const [checkoutMode, setCheckoutMode] = useState<'AUTO_RECURRING' | 'DIRECT_CARD'>('AUTO_RECURRING');
   const [useFallbackCardBtn, setUseFallbackCardBtn] = useState(false);
@@ -208,13 +217,18 @@ export function PayPalCardCheckoutModal({
     setUseFallbackCardBtn(false);
     setFieldsMounted(false);
 
-    if (window.__cbPayPalScriptCache?.clientId === clientId && window.__cbPayPalScriptCache.loaded && window.paypal) {
+    if (
+      window.__cbPayPalScriptCache?.clientId === clientId &&
+      window.__cbPayPalScriptCache?.intent === 'capture' &&
+      window.__cbPayPalScriptCache.loaded &&
+      window.paypal
+    ) {
       setSdkReady(true);
       return;
     }
 
     setSdkReady(false);
-    preloadPayPalCheckout(clientId, mode)
+    preloadPayPalCheckout(clientId, mode, 'capture')
       .then(() => {
         if (!cancelled) setSdkReady(true);
       })

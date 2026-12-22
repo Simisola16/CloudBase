@@ -84,13 +84,18 @@ export function AddPaymentMethodModal({
     setFieldsMounted(false);
     initSessionRef.current = null;
 
-    if (window.__cbPayPalScriptCache?.clientId === clientId && window.__cbPayPalScriptCache.loaded && window.paypal) {
+    if (
+      window.__cbPayPalScriptCache?.clientId === clientId &&
+      window.__cbPayPalScriptCache?.intent === 'authorize' &&
+      window.__cbPayPalScriptCache.loaded &&
+      window.paypal
+    ) {
       setSdkReady(true);
       return;
     }
 
     setSdkReady(false);
-    preloadPayPalCheckout(clientId, mode)
+    preloadPayPalCheckout(clientId, mode, 'authorize')
       .then(() => {
         if (!cancelled) setSdkReady(true);
       })

@@ -131,10 +131,10 @@ export default function PaymentSettingsPage() {
     if (activeOrg) void load();
   }, [activeOrg?.id, load]);
 
-  // Preload encrypted card SDK silently so "+ Add Card" opens instantaneously
+  // Preload encrypted card SDK with intent=authorize so "$1 auth + immediate void ($0 settled)" matches SDK intent
   useEffect(() => {
     if (data?.paypalClientId) {
-      preloadPayPalCheckout(data.paypalClientId, data.paypalMode === 'live' ? 'live' : 'sandbox').catch(() => {});
+      preloadPayPalCheckout(data.paypalClientId, data.paypalMode === 'live' ? 'live' : 'sandbox', 'authorize').catch(() => {});
     }
   }, [data?.paypalClientId, data?.paypalMode]);
 
