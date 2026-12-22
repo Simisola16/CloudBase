@@ -111,7 +111,6 @@ export default function PaymentSettingsPage() {
   const [settingDefaultId, setSettingDefaultId] = useState<string | null>(null);
   const [billingEmail, setBillingEmail] = useState('');
   const [savingSettings, setSavingSettings] = useState(false);
-  const [togglingAutoPay, setTogglingAutoPay] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
   const load = useCallback(async () => {
@@ -137,30 +136,6 @@ export default function PaymentSettingsPage() {
       preloadPayPalCheckout(data.paypalClientId, data.paypalMode === 'live' ? 'live' : 'sandbox', 'authorize').catch(() => {});
     }
   }, [data?.paypalClientId, data?.paypalMode]);
-
-  const handleToggleAutoPay = async () => {
-    if (!data) return;
-    setTogglingAutoPay(true);
-    try {
-      const next = !data.autoPayEnabled;
-      const updated = await apiRequest<PaymentSettingsResponse>('/billing/payment-settings', {
-        method: 'PATCH',
-        body: { autoPayEnabled: next },
-      });
-      setData(updated);
-      notify({
-        tone: 'success',
-        title: next ? 'Automatic billing enabled' : 'Automatic billing paused',
-        description: next
-          ? 'Your active plan will renew and charge automatically on schedule.'
-          : 'Automatic renewal is paused. Your current billing period remains active until expiry.',
-      });
-    } catch (err) {
-      notify({ tone: 'error', title: 'Update failed', description: (err as Error).message });
-    } finally {
-      setTogglingAutoPay(false);
-    }
-  };
 
   const handleSaveBillingEmail = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -439,44 +414,16 @@ export default function PaymentSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* Auto-Pay Preferences + Active Automatic Renewal Schedule */}
+        {/* Receipt Preferences + Active Automatic Renewal Schedule */}
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Automatic Billing &amp; Receipt Preferences</CardTitle>
+              <CardTitle>Billing &amp; Receipt Preferences</CardTitle>
               <CardDescription>
-                Control automatic subscription renewals and where official CloudBase USD PDF invoices are emailed.
+                Choose where official CloudBase USD PDF invoices are emailed after every automatic renewal.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5 text-xs">
-              {/* Master Auto-Pay Toggle */}
-              <div className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-[#24344B] dark:bg-[#08111F]">
-                <div className="space-y-1">
-                  <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                    Automatic Recurring Charges (Auto-Pay)
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-                    Automatically renew your active plan (Daily $1/day, Weekly $2/week, Monthly, or Annual) at the end of each billing cycle without service interruption.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={Boolean(data?.autoPayEnabled)}
-                  disabled={togglingAutoPay || !data}
-                  onClick={handleToggleAutoPay}
-                  className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-[#3978F6] focus:ring-offset-2 dark:focus:ring-offset-[#08111F] disabled:opacity-50 ${
-                    data?.autoPayEnabled ? 'bg-[#3978F6]' : 'bg-slate-300 dark:bg-[#24344B]'
-                  }`}
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                      data?.autoPayEnabled ? 'translate-x-5' : 'translate-x-0.5'
-                    }`}
-                  />
-                </button>
-              </div>
-
               {/* Billing Email Form */}
               <form onSubmit={handleSaveBillingEmail} className="space-y-3">
                 <div>
