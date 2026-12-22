@@ -6,7 +6,7 @@ import { AlertCircle, CheckCircle2, CreditCard, Download, FileText, RefreshCw, S
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, StatusBadge, useToast, type Column } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { DashboardShell } from '../../../components/dashboard-shell';
-import { PayPalCardCheckoutModal, type CheckoutPlanSelection } from '../../../components/paypal-card-checkout';
+import { PayPalCardCheckoutModal, preloadPayPalCheckout, type CheckoutPlanSelection } from '../../../components/paypal-card-checkout';
 import { useAuth } from '../../../components/providers';
 import { apiDownloadBlob, apiRequest } from '../../../lib/api-client';
 
@@ -44,6 +44,13 @@ export default function BillingPage() {
   useEffect(() => {
     if (activeOrg) void load();
   }, [activeOrg?.id, load]);
+
+  // Warm up the encrypted card SDK silently in the background as soon as Billing loads so clicking Subscribe is instant
+  useEffect(() => {
+    if (subData?.paypalClientId) {
+      preloadPayPalCheckout(subData.paypalClientId, subData.paypalMode === 'live' ? 'live' : 'sandbox').catch(() => {});
+    }
+  }, [subData?.paypalClientId, subData?.paypalMode]);
 
   // Verify PayPal (or legacy Flutterwave) redirect server-side (never trusts URL parameters alone)
   useEffect(() => {
