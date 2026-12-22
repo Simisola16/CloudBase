@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -49,52 +49,16 @@ const NAV_ITEMS = [
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const { user, organizations, activeOrg, selectOrg, logout, loading } = useAuth();
-  const { theme, toggleTheme } = useTheme();
-  const { openCommandPalette } = useCommandPalette();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
-
-  const isAdmin = user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role);
-
-  useEffect(() => {
-    if (!user) return;
-    apiRequest<any[]>('/notifications').then(setNotifications).catch(() => {});
-  }, [user?.id, activeOrg?.id]);
-
-  const unreadCount = notifications.filter((n) => !n.readAt).length;
-
-  const handleLogout = async () => {
-    await logout();
-    router.push('/auth/sign-in');
-  };
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F9FC] dark:bg-[#08111F] text-xs text-slate-500 dark:text-[#A8B3C5]">
-        Loading workspace…
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 bg-[#F7F9FC] dark:bg-[#08111F]">
-        <CloudbaseLogo size="lg" />
-        <p className="text-sm text-slate-600 dark:text-[#A8B3C5]">Sign in to access your Cloudbase console.</p>
-        <div className="flex gap-2">
-          <Link href="/auth/sign-in"><Button>Sign In</Button></Link>
-          <Link href="/auth/sign-up"><Button variant="outline">Create Account</Button></Link>
-        </div>
-      </div>
-    );
-  }
-
-  const NavList = ({ onSelect }: { onSelect?: () => void }) => (
+function DashboardNavList({
+  pathname,
+  isAdmin,
+  onSelect,
+}: {
+  pathname: string;
+  isAdmin: boolean;
+  onSelect?: () => void;
+}) {
+  return (
     <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3" aria-label="Dashboard navigation">
       {NAV_ITEMS.map((item) => {
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -129,6 +93,87 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       )}
     </nav>
   );
+}
+
+export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, organizations, activeOrg, selectOrg, logout, loading } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const { openCommandPalette } = useCommandPalette();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const notifRef = useRef<HTMLDivElement>(null);
+
+  const isAdmin = Boolean(user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role));
+
+  useEffect(() => {
+    if (!user) return;
+    apiRequest<any[]>('/notifications').then(setNotifications).catch(() => {});
+  }, [user?.id, activeOrg?.id]);
+
+  // Close notifications popover on outside click or Escape
+  useEffect(() => {
+    if (!notifOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNotifOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [notifOpen]);
+
+  // Close mobile drawer on Escape and prevent background scroll
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
+
+  const unreadCount = notifications.filter((n) => !n.readAt).length;
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/auth/sign-in');
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F9FC] dark:bg-[#08111F] text-xs text-slate-500 dark:text-[#A8B3C5]">
+        Loading workspace…
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 bg-[#F7F9FC] dark:bg-[#08111F]">
+        <CloudbaseLogo size="lg" />
+        <p className="text-sm text-slate-600 dark:text-[#A8B3C5]">Sign in to access your Cloudbase console.</p>
+        <div className="flex gap-2">
+          <Link href="/auth/sign-in"><Button>Sign In</Button></Link>
+          <Link href="/auth/sign-up"><Button variant="outline">Create Account</Button></Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-[#F7F9FC] dark:bg-[#08111F]">
@@ -158,7 +203,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </Select>
         </div>
 
-        <NavList />
+        <DashboardNavList pathname={pathname} isAdmin={isAdmin} />
 
         <div className="border-t border-slate-200 p-3 dark:border-[#24344B]">
           <div className="mb-2 truncate px-2 text-xs">
@@ -207,11 +252,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <kbd className="rounded border border-slate-300 bg-white px-1 font-mono text-[10px] dark:border-[#24344B] dark:bg-[#08111F]">Ctrl K</kbd>
             </button>
 
-            <div className="relative">
+            <div ref={notifRef} className="relative">
               <button
                 type="button"
                 onClick={() => setNotifOpen((v) => !v)}
                 aria-label="Notifications"
+                aria-expanded={notifOpen}
+                aria-haspopup="true"
                 className="relative rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 dark:border-[#24344B] dark:text-[#A8B3C5] dark:hover:bg-[#101D30]"
               >
                 <Bell className="h-4 w-4" />
@@ -269,23 +316,23 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-[60] flex lg:hidden">
+        <div className="fixed inset-0 z-[60] flex lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
           <div className="relative flex w-72 max-w-[85vw] flex-col bg-white dark:bg-[#0B1526] border-r border-slate-200 dark:border-[#24344B]">
             <div className="flex h-14 items-center justify-between px-4 border-b border-slate-200 dark:border-[#24344B]">
               <CloudbaseLogo size="sm" />
-              <button type="button" onClick={() => setMobileOpen(false)} className="p-1 text-slate-500">
+              <button type="button" aria-label="Close menu" onClick={() => setMobileOpen(false)} className="p-1 text-slate-500">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="px-3 pt-3">
-              <Select value={activeOrg?.id ?? ''} onChange={(e) => selectOrg(e.target.value)} className="text-xs h-8 py-1">
+              <Select aria-label="Active organization" value={activeOrg?.id ?? ''} onChange={(e) => selectOrg(e.target.value)} className="text-xs h-8 py-1">
                 {organizations.map((org) => (
                   <option key={org.id} value={org.id}>{org.name}</option>
                 ))}
               </Select>
             </div>
-            <NavList onSelect={() => setMobileOpen(false)} />
+            <DashboardNavList pathname={pathname} isAdmin={isAdmin} onSelect={() => setMobileOpen(false)} />
             <div className="border-t border-slate-200 p-3 dark:border-[#24344B]">
               <Button variant="outline" size="sm" className="w-full" onClick={handleLogout}>
                 <LogOut className="h-3.5 w-3.5" /> Sign Out

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Activity,
@@ -47,6 +47,9 @@ export function CommandPalette({
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const items = useMemo<CommandItem[]>(() => {
     const core: CommandItem[] = [
@@ -100,12 +103,42 @@ export function CommandPalette({
     setSelectedIndex(0);
   }, [query, open]);
 
+  const runItem = useCallback(
+    (item: CommandItem) => {
+      onCloseRef.current();
+      setQuery('');
+      if (item.action) item.action();
+      else if (item.href) router.push(item.href);
+    },
+    [router],
+  );
+
+  // Focus input once on open and restore prior focus on close
+  useEffect(() => {
+    if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const frame = window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.body.style.overflow = prevOverflow;
+      if (previouslyFocused && document.contains(previouslyFocused)) {
+        previouslyFocused.focus?.();
+      }
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         setSelectedIndex((i) => Math.min(filtered.length - 1, i + 1));
@@ -119,35 +152,29 @@ export function CommandPalette({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, filtered, selectedIndex, onClose]);
-
-  const runItem = (item: CommandItem) => {
-    onClose();
-    setQuery('');
-    if (item.action) item.action();
-    else if (item.href) router.push(item.href);
-  };
+  }, [open, filtered, selectedIndex, runItem]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-start justify-center bg-black/65 px-4 pt-[12vh] backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-start justify-center bg-black/70 px-4 pt-[12vh]"
       role="dialog"
       aria-modal="true"
       aria-label="Command palette"
-      onClick={onClose}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onCloseRef.current();
+      }}
     >
       <div
         className="w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-[#24344B] dark:bg-[#0D182A]"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3 dark:border-[#24344B]">
           <Search className="h-4 w-4 text-[#3978F6]" />
           <input
+            ref={inputRef}
             id="cb-command-search"
             name="cb-command-search"
-            autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to products, docs, console views, or actions…"

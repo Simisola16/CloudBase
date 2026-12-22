@@ -85,6 +85,10 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
   const [thinking, setThinking] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
 
   useEffect(() => {
     if (openExternal !== undefined) setOpen(openExternal);
@@ -92,8 +96,26 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
 
   const setOpenState = (next: boolean) => {
     setOpen(next);
-    onOpenChange?.(next);
+    onOpenChangeRef.current?.(next);
   };
+
+  useEffect(() => {
+    if (!open) return;
+    const frame = window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && panelRef.current?.contains(document.activeElement)) {
+        setOpen(false);
+        onOpenChangeRef.current?.(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -180,6 +202,7 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
       {/* Chat Panel */}
       {open && (
         <div
+          ref={panelRef}
           role="dialog"
           aria-label="Cloudbase AI Assistant"
           className={`fixed bottom-4 right-4 z-50 flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl transition-all dark:border-[#24344B] dark:bg-[#0D182A] ${
@@ -317,6 +340,7 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
             className="flex items-center gap-2 border-t border-slate-200 bg-white p-3 dark:border-[#24344B] dark:bg-[#101D30]"
           >
             <input
+              ref={inputRef}
               id="cloudbase-ai-input"
               name="cloudbase-ai-input"
               value={input}

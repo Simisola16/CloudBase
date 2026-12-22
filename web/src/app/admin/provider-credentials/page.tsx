@@ -93,6 +93,7 @@ export default function AdminProviderCredentialsPage() {
                             data-1p-ignore="true"
                             data-form-type="other"
                             readOnly={!unlockedFields[fieldKey]}
+                            onPointerDown={() => setUnlockedFields((prev) => (prev[fieldKey] ? prev : { ...prev, [fieldKey]: true }))}
                             onFocus={() => setUnlockedFields((prev) => (prev[fieldKey] ? prev : { ...prev, [fieldKey]: true }))}
                             value={forms[p.code]?.[field] ?? ''}
                             onChange={(e) => setField(p.code, field, e.target.value)}

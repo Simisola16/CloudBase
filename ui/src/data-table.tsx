@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { Button, EmptyState, Input, Skeleton } from './primitives';
 import { cn } from './cn';
@@ -43,6 +43,7 @@ export function DataTable<T>({
   emptyAction,
   onRowClick,
 }: DataTableProps<T>) {
+  const searchId = useId();
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -99,6 +100,9 @@ export function DataTable<T>({
         <div className="relative max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <Input
+            id={searchId}
+            name="table-search"
+            aria-label={searchPlaceholder}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);

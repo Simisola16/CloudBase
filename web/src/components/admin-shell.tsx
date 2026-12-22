@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -65,6 +65,31 @@ export function useAdminAccess() {
   return { user, loading, isAdmin };
 }
 
+function AdminNavItems({ pathname, onSelect }: { pathname: string; onSelect?: () => void }) {
+  return (
+    <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3" aria-label="Administrator navigation">
+      {ADMIN_NAV.map((item) => {
+        const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onSelect}
+            className={`flex items-center gap-2.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+              active
+                ? 'bg-[#3978F6]/15 text-[#3978F6] dark:text-[#55A6FF]'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A8B3C5] dark:hover:bg-[#16263E] dark:hover:text-white'
+            }`}
+          >
+            <item.icon className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -73,6 +98,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const authorized = Boolean(user && (STAFF_ROLES as readonly string[]).includes(user.role));
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
 
   if (loading) {
     return (
@@ -109,29 +148,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const NavItems = ({ onSelect }: { onSelect?: () => void }) => (
-    <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3" aria-label="Administrator navigation">
-      {ADMIN_NAV.map((item) => {
-        const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onSelect}
-            className={`flex items-center gap-2.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              active
-                ? 'bg-[#3978F6]/15 text-[#3978F6] dark:text-[#55A6FF]'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#A8B3C5] dark:hover:bg-[#16263E] dark:hover:text-white'
-            }`}
-          >
-            <item.icon className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{item.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
-  );
-
   return (
     <div className="flex min-h-screen bg-[#F7F9FC] dark:bg-[#08111F]">
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 bg-white dark:border-[#24344B] dark:bg-[#0B1526]">
@@ -139,7 +155,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <Link href="/admin"><CloudbaseLogo size="sm" /></Link>
           <Badge tone="amber">ADMIN</Badge>
         </div>
-        <NavItems />
+        <AdminNavItems pathname={pathname} />
         <div className="border-t border-slate-200 p-3 space-y-2 dark:border-[#24344B]">
           <div className="px-2 text-[11px]">
             <div className="font-semibold text-slate-900 dark:text-white truncate">{user.name}</div>
@@ -183,14 +199,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-[60] flex lg:hidden">
+        <div className="fixed inset-0 z-[60] flex lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile admin navigation">
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
           <div className="relative flex w-72 max-w-[85vw] flex-col bg-white dark:bg-[#0B1526] border-r border-slate-200 dark:border-[#24344B]">
             <div className="flex h-14 items-center justify-between px-4 border-b border-slate-200 dark:border-[#24344B]">
               <CloudbaseLogo size="sm" />
-              <button type="button" onClick={() => setMobileOpen(false)}><X className="h-5 w-5" /></button>
+              <button type="button" aria-label="Close admin menu" onClick={() => setMobileOpen(false)} className="p-1 text-slate-500">
+                <X className="h-5 w-5" />
+              </button>
             </div>
-            <NavItems onSelect={() => setMobileOpen(false)} />
+            <AdminNavItems pathname={pathname} onSelect={() => setMobileOpen(false)} />
           </div>
         </div>
       )}

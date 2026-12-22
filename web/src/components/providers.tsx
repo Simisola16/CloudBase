@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ToastProvider } from '@cloudbase/ui';
 import {
   apiRequest,
@@ -225,19 +225,34 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     setSelectedOrgId(null);
   }, []);
 
-  const activeOrg = organizations.find((o) => o.id === selectedOrgId) ?? organizations[0] ?? null;
+  const activeOrg = useMemo(
+    () => organizations.find((o) => o.id === selectedOrgId) ?? organizations[0] ?? null,
+    [organizations, selectedOrgId],
+  );
+
+  const openCommandPalette = useCallback(() => setCommandOpen(true), []);
+  const closeCommandPalette = useCallback(() => setCommandOpen(false), []);
+  const openAssistant = useCallback(() => setChatOpen(true), []);
+
+  const themeValue = useMemo(() => ({ theme, toggleTheme, setTheme }), [theme, toggleTheme, setTheme]);
+  const commandValue = useMemo(
+    () => ({ openCommandPalette, openAssistant }),
+    [openCommandPalette, openAssistant],
+  );
+  const authValue = useMemo(
+    () => ({ user, organizations, activeOrg, loading, selectOrg, refreshSession, setSession, logout }),
+    [user, organizations, activeOrg, loading, selectOrg, refreshSession, setSession, logout],
+  );
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
-      <CommandPaletteContext.Provider value={{ openCommandPalette: () => setCommandOpen(true), openAssistant: () => setChatOpen(true) }}>
-        <AuthContext.Provider
-          value={{ user, organizations, activeOrg, loading, selectOrg, refreshSession, setSession, logout }}
-        >
+    <ThemeContext.Provider value={themeValue}>
+      <CommandPaletteContext.Provider value={commandValue}>
+        <AuthContext.Provider value={authValue}>
           <ToastProvider>
             {children}
             <CommandPalette
               open={commandOpen}
-              onClose={() => setCommandOpen(false)}
+              onClose={closeCommandPalette}
               theme={theme}
               toggleTheme={toggleTheme}
               isAdmin={Boolean(user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role))}

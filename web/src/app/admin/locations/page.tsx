@@ -92,6 +92,8 @@ export default function AdminLiveLocationsPage() {
   const { isAdmin } = useAdminAccess();
   const [snapshot, setSnapshot] = useState<LiveLocationsSnapshot | null>(null);
   const [streamState, setStreamState] = useState<'connecting' | 'live' | 'polling'>('connecting');
+  const streamStateRef = useRef<'connecting' | 'live' | 'polling'>('connecting');
+  streamStateRef.current = streamState;
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'ALL' | 'ONLINE' | 'IDLE' | 'OFFLINE'>('ALL');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -190,7 +192,7 @@ export default function AdminLiveLocationsPage() {
 
     // Safety fallback poll only when stream is not live
     fallbackInterval = window.setInterval(() => {
-      if (active && streamState === 'polling') {
+      if (active && streamStateRef.current === 'polling') {
         void loadOnce();
       }
     }, 10_000);
