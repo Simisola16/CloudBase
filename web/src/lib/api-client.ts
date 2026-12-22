@@ -154,3 +154,61 @@ export async function apiRequest<T = any>(path: string, options: RequestOptions 
   }
   return (json?.data !== undefined ? json.data : json) as T;
 }
+
+/**
+ * Authenticated binary download (e.g., PDF invoices) with automatic token refresh retry.
+ */
+export async function apiDownloadBlob(
+  path: string,
+  options: { organizationId?: string | null; skipAuthRetry?: boolean } = {},
+): Promise<{ blob: Blob; filename: string }> {
+  const url = path.startsWith('http') ? path : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+  const headers: Record<string, string> = {
+    Accept: 'application/pdf, application/octet-stream',
+    'X-Requested-With': 'cloudbase',
+  };
+  const token = getAccessToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const skipDefaultOrg = path.startsWith('/auth/') || path.startsWith('/admin/');
+  const org =
+    options.organizationId !== undefined
+      ? options.organizationId
+      : skipDefaultOrg
+        ? null
+        : getActiveOrganizationId();
+  if (org) headers['X-Organization-Id'] = org;
+
+  const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
+  if (res.status === 401 && !options.skipAuthRetry) {
+    try {
+      const refreshRes = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'X-Requested-With': 'cloudbase' },
+        credentials: 'include',
+      });
+      if (refreshRes.ok) {
+        const refreshed = await refreshRes.json();
+        if (refreshed?.data?.accessToken) {
+          setAccessToken(refreshed.data.accessToken);
+          return apiDownloadBlob(path, { ...options, skipAuthRetry: true });
+        }
+      }
+    } catch {
+      // Fall through to error handling
+    }
+  }
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    const err = json?.error ?? {};
+    throw new ApiClientError(
+      err.code || 'DOWNLOAD_FAILED',
+      err.message || `Download failed with status ${res.status}`,
+      res.status,
+    );
+  }
+  const cd = res.headers.get('content-disposition') ?? '';
+  const match = cd.match(/filename="?([^"]+)"?/i);
+  const filename = match?.[1] || 'CloudBase-Invoice.pdf';
+  const blob = await res.blob();
+  return { blob, filename };
+}

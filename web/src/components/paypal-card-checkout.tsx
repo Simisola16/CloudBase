@@ -60,7 +60,7 @@ function loadPayPalSdk(clientId: string): Promise<any> {
     };
     script.onerror = () => {
       window.__cbPayPalSdkPromise = undefined;
-      reject(new Error('Unable to load PayPal secure payment fields. Check your connection or ad-blocker.'));
+      reject(new Error('Unable to load encrypted payment fields. Check your connection or ad-blocker.'));
     };
     document.head.appendChild(script);
   });
@@ -195,7 +195,7 @@ export function PayPalCardCheckoutModal({
 
     const handleRenderError = (label: string) => (err: unknown) => {
       if (!cancelled) {
-        setError(`Could not load ${label}: ${(err as Error)?.message || 'PayPal render error'}`);
+        setError(`Could not load ${label}: ${(err as Error)?.message || 'Secure field render error'}`);
       }
     };
 
@@ -255,11 +255,12 @@ export function PayPalCardCheckoutModal({
       }
     }
 
-    if (typeof paypal.Buttons === 'function' && paypalButtonRef.current) {
+    // Keep checkout 100% white-labeled as a native embedded card form; only fall back to standard inline button if card fields aren't eligible
+    if (!cardFieldsEligible && typeof paypal.Buttons === 'function' && paypalButtonRef.current) {
       paypalButtonRef.current.innerHTML = '';
       const ppBtn = paypal.Buttons({
-        fundingSource: paypal.FUNDING?.PAYPAL,
-        style: { layout: 'vertical', color: 'blue', shape: 'rect', height: 42, label: 'pay' },
+        fundingSource: paypal.FUNDING?.CARD,
+        style: { layout: 'vertical', color: 'black', shape: 'rect', height: 42 },
         createOrder: createServerOrder,
         onApprove: async (data: { orderID: string }) => {
           await captureServerOrder(data.orderID);
@@ -270,13 +271,13 @@ export function PayPalCardCheckoutModal({
         onError: (err: any) => {
           if (!cancelled) {
             setSubmitting(false);
-            setError(err?.message || 'PayPal checkout encountered an error.');
+            setError(err?.message || 'Unable to process card checkout.');
           }
         },
       });
       if (ppBtn.isEligible()) {
         mountedComponents.push(ppBtn);
-        Promise.resolve(ppBtn.render(paypalButtonRef.current)).catch(handleRenderError('PayPal button'));
+        Promise.resolve(ppBtn.render(paypalButtonRef.current)).catch(handleRenderError('card checkout'));
       }
     }
 
@@ -325,7 +326,7 @@ export function PayPalCardCheckoutModal({
         if (!submitting) onClose();
       }}
       title={`Subscribe to CloudBase ${plan.name}`}
-      description="Pay securely with your credit or debit card directly on CloudBase — powered by PayPal PCI-compliant hosted fields."
+      description="Enter your debit or credit card details below to activate your CloudBase subscription immediately."
       maxWidthClassName="max-w-lg"
     >
       <div className="space-y-5">
@@ -337,10 +338,9 @@ export function PayPalCardCheckoutModal({
                 CloudBase {plan.name}
               </span>
               <Badge tone="blue">{plan.interval === 'ANNUAL' ? 'Annual' : 'Monthly'}</Badge>
-              {mode === 'sandbox' && <Badge tone="amber">Sandbox</Badge>}
             </div>
             <p className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-              Billed in USD · Instant activation after server verification
+              Billed in USD · PDF invoice emailed immediately upon confirmation
             </p>
           </div>
           <div className="text-right">
@@ -424,7 +424,7 @@ export function PayPalCardCheckoutModal({
           </form>
         )}
 
-        {/* Inline Card Drawer fallback when Advanced Card Fields isn't active on the PayPal account */}
+        {/* Inline Card Drawer fallback when hosted card fields are unavailable */}
         {sdkReady && cardFieldsEligible === false && (
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
@@ -432,19 +432,6 @@ export function PayPalCardCheckoutModal({
               Debit or Credit Card
             </div>
             <div ref={inlineCardFallbackRef} className="min-h-[46px]" />
-          </div>
-        )}
-
-        {/* Option 2: Express PayPal Button */}
-        {sdkReady && (
-          <div className="space-y-3">
-            <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-slate-200 dark:border-[#24344B]" />
-              <span className="mx-3 shrink-0 text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                Or express checkout
-              </span>
-              <div className="flex-grow border-t border-slate-200 dark:border-[#24344B]" />
-            </div>
             <div ref={paypalButtonRef} className="min-h-[44px]" />
           </div>
         )}
@@ -453,7 +440,7 @@ export function PayPalCardCheckoutModal({
         <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px] text-slate-500 dark:border-[#24344B] dark:bg-[#08111F]/70 dark:text-[#A8B3C5]">
           <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
           <span>
-            Encrypted end-to-end by PayPal. CloudBase never sees or stores raw card numbers and verifies every charge server-side.
+            256-bit TLS encrypted &amp; PCI-DSS compliant. CloudBase never sees or stores raw card numbers and verifies every charge server-side.
           </span>
         </div>
       </div>

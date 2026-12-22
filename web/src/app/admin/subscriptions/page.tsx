@@ -9,7 +9,7 @@ export default function AdminSubscriptionsPage() {
   return (
     <AdminTableView
       title="Subscriptions"
-      subtitle="Customer organization USD subscriptions synced with PayPal."
+      subtitle="Customer organization USD subscriptions synced with the billing engine."
       endpoint="/admin/subscriptions"
       columns={[
         { key: 'org', header: 'Organization', render: (r) => r.organization?.name ?? '—' },

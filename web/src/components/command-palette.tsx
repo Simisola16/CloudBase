@@ -7,6 +7,7 @@ import {
   BookOpen,
   CreditCard,
   Database,
+  FileText,
   HardDrive,
   KeyRound,
   LayoutDashboard,
@@ -60,7 +61,8 @@ export function CommandPalette({
       { id: 'dash', label: 'Customer Console Overview', group: 'Console', keywords: 'dashboard console overview', icon: LayoutDashboard, href: '/dashboard' },
       { id: 'dash-db', label: 'Manage Databases', group: 'Console', keywords: 'databases provision clusters', icon: Database, href: '/dashboard/databases' },
       { id: 'dash-keys', label: 'API Keys', group: 'Console', keywords: 'api keys tokens scopes', icon: KeyRound, href: '/dashboard/api-keys' },
-      { id: 'dash-billing', label: 'Billing & Subscriptions', group: 'Console', keywords: 'paypal checkout invoices billing usd', icon: CreditCard, href: '/dashboard/billing' },
+      { id: 'dash-billing', label: 'Billing & Subscriptions', group: 'Console', keywords: 'card checkout plans billing usd', icon: CreditCard, href: '/dashboard/billing' },
+      { id: 'dash-invoices', label: 'Invoices & PDF Receipts', group: 'Console', keywords: 'invoices pdf receipts email billing usd', icon: FileText, href: '/dashboard/invoices' },
       ...(isAdmin
         ? [{ id: 'admin', label: 'Private Admin Portal', group: 'Internal', keywords: 'admin providers credentials pricing', icon: Shield, href: '/admin' }]
         : []),

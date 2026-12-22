@@ -114,7 +114,7 @@ export const DOC_PAGES: DocPageData[] = [
       {
         heading: 'Control Plane vs External Data Plane',
         paragraphs: [
-          'Cloudbase separates infrastructure orchestration from database hosting. The Cloudbase control plane manages authentication, organization workspaces, RBAC, PayPal USD subscriptions, usage metering, idempotent provisioning jobs and audit logs.',
+          'Cloudbase separates infrastructure orchestration from database hosting. The Cloudbase control plane manages authentication, organization workspaces, RBAC, USD subscriptions and PDF invoicing, usage metering, idempotent provisioning jobs and audit logs.',
           'External infrastructure providers (MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2) run the actual database instances, storage volumes, replication and provider-managed backups.',
         ],
       },
@@ -480,12 +480,12 @@ $url = json_decode(curl_exec($ch), true)["data"]["url"];`,
     slug: 'webhooks',
     section: 'Developer API',
     title: 'Webhooks',
-    summary: 'Cryptographically verified PayPal webhooks, server-side subscription verification and idempotent deduplication.',
+    summary: 'Cryptographically verified payment webhooks, server-side charge verification, PDF invoices and idempotent deduplication.',
     body: [
       {
         heading: 'Verified Payment State Transitions',
         paragraphs: [
-          'Cloudbase never trusts frontend checkout redirect URLs as proof of payment. POST /v1/billing/webhooks/paypal validates incoming signatures via PayPal /v1/notifications/verify-webhook-signature against PAYPAL_WEBHOOK_ID, verifies active USD subscriptions via GET /v1/billing/subscriptions/:id, persists a unique WebhookEvent record per event and updates subscriptions, invoices, payments and ledger entries atomically.',
+          'Cloudbase never trusts frontend checkout state as proof of payment. Every card capture and webhook event is verified cryptographically server-side, deduplicated via a unique WebhookEvent record, posted to an immutable USD billing ledger, and accompanied by a downloadable PDF invoice delivered automatically to your billing email.',
         ],
       },
     ],

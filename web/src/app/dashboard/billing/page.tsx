@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, CreditCard, RefreshCw, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { AlertCircle, CheckCircle2, CreditCard, Download, FileText, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, StatusBadge, useToast, type Column } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { DashboardShell } from '../../../components/dashboard-shell';
 import { PayPalCardCheckoutModal, type CheckoutPlanSelection } from '../../../components/paypal-card-checkout';
 import { useAuth } from '../../../components/providers';
-import { apiRequest } from '../../../lib/api-client';
+import { apiDownloadBlob, apiRequest } from '../../../lib/api-client';
 
 export default function BillingPage() {
   const { activeOrg } = useAuth();
@@ -17,6 +18,7 @@ export default function BillingPage() {
   const [invoices, setInvoices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [verifying, setVerifying] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [submittingPlan, setSubmittingPlan] = useState<string | null>(null);
   const [checkoutPlan, setCheckoutPlan] = useState<CheckoutPlanSelection | null>(null);
   const [interval, setInterval] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
@@ -57,7 +59,7 @@ export default function BillingPage() {
       notify({
         tone: 'info',
         title: 'Checkout canceled',
-        description: 'No subscription charge was completed on PayPal.',
+        description: 'No subscription charge was completed.',
       });
       window.history.replaceState({}, '', '/dashboard/billing');
       return;
@@ -72,8 +74,8 @@ export default function BillingPage() {
         .then(() => {
           notify({
             tone: 'success',
-            title: 'PayPal subscription verified & active',
-            description: 'Your USD PayPal subscription was confirmed server-side and recorded in the billing ledger.',
+            title: 'Payment verified & subscription active',
+            description: 'Your USD subscription was confirmed server-side and your PDF invoice is ready.',
           });
           return load();
         })
@@ -180,23 +182,41 @@ export default function BillingPage() {
     }
   };
 
+  const downloadPdf = async (inv: any) => {
+    setDownloadingId(inv.id);
+    try {
+      const { blob, filename } = await apiDownloadBlob(`/billing/invoices/${inv.id}/pdf`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      notify({ tone: 'error', title: 'PDF download failed', description: (err as Error).message });
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   const invoiceColumns: Column<any>[] = [
     { key: 'num', header: 'Invoice', render: (r) => <span className="font-mono text-xs">{r.number ?? r.id}</span> },
     { key: 'due', header: 'Amount Due', render: (r) => formatUsd(r.amountDueCents, { showCents: true }) },
     { key: 'paid', header: 'Paid (USD)', render: (r) => formatUsd(r.amountPaidCents, { showCents: true }) },
     { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
     { key: 'date', header: 'Issued', render: (r) => new Date(r.issuedAt ?? r.createdAt).toLocaleDateString() },
+    {
+      key: 'pdf',
+      header: 'Receipt',
+      render: (r) => (
+        <Button variant="outline" size="sm" loading={downloadingId === r.id} onClick={() => downloadPdf(r)}>
+          <Download className="h-3.5 w-3.5" /> PDF
+        </Button>
+      ),
+    },
   ];
-
-  const activeProvider = subData?.paymentProvider ?? 'paypal';
-  const providerLabel =
-    activeProvider === 'paypal'
-      ? subData?.paypalMode === 'sandbox'
-        ? 'PayPal USD (Sandbox)'
-        : 'PayPal USD'
-      : activeProvider === 'flutterwave'
-        ? 'Flutterwave USD'
-        : 'Stripe USD';
 
   return (
     <DashboardShell>
@@ -205,14 +225,19 @@ export default function BillingPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Billing &amp; Subscriptions (USD)</h1>
-              <Badge tone="blue">{providerLabel}</Badge>
+              <Badge tone="blue">USD Billing</Badge>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-[#A8B3C5]">
-              All subscriptions are billed in USD via our embedded PCI-compliant PayPal Card Form and confirmed
-              exclusively through server-side capture verification and signed webhooks.
+              All subscriptions are billed in USD via encrypted card checkout and confirmed exclusively through
+              server-side verification, signed webhooks, and PDF invoices emailed to your inbox.
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Link href="/dashboard/invoices">
+              <Button variant="outline" size="sm">
+                <FileText className="h-3.5 w-3.5" /> Invoices
+              </Button>
+            </Link>
             <Button variant="outline" size="sm" onClick={load}>
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
             </Button>
@@ -232,7 +257,7 @@ export default function BillingPage() {
         {verifying && (
           <div className="flex items-center gap-2.5 rounded-lg border border-blue-300 bg-blue-50 p-3.5 text-xs text-blue-900 dark:border-[#3978F6]/40 dark:bg-[#3978F6]/10 dark:text-blue-200">
             <ShieldCheck className="h-4 w-4 shrink-0 animate-pulse text-[#3978F6]" />
-            <span>Verifying your PayPal USD subscription server-side…</span>
+            <span>Verifying your USD subscription server-side…</span>
           </div>
         )}
 
@@ -240,9 +265,8 @@ export default function BillingPage() {
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              PayPal API credentials (<code>PAYPAL_CLIENT_ID</code>, <code>PAYPAL_CLIENT_SECRET</code>, and{' '}
-              <code>PAYPAL_WEBHOOK_ID</code>) are not configured on this server yet. Checkout buttons will activate
-              immediately once PayPal credentials are added to the backend environment.
+              Card payment processing is not configured on this server yet. Checkout buttons will activate immediately
+              once payment gateway credentials are configured in the backend environment.
             </span>
           </div>
         )}
@@ -264,7 +288,7 @@ export default function BillingPage() {
                     )}
                   </div>
                   <div className="text-slate-500 dark:text-[#A8B3C5]">
-                    Interval: {subData.subscription.interval} · Gateway: {providerLabel} · Estimated overage:{' '}
+                    Interval: {subData.subscription.interval} · Currency: USD · Estimated overage:{' '}
                     {formatUsd(subData.overage?.estimatedCents ?? 0, { showCents: true })}
                   </div>
                   {subData.subscription.currentPeriodEnd && (
@@ -277,7 +301,7 @@ export default function BillingPage() {
               </>
             ) : (
               <p className="text-slate-500 dark:text-[#A8B3C5]">
-                No active subscription yet. Choose a USD plan below to subscribe securely via PayPal Checkout.
+                No active subscription yet. Choose a USD plan below to subscribe securely with your card.
               </p>
             )}
           </CardContent>
@@ -349,7 +373,7 @@ export default function BillingPage() {
                           ? 'Active Plan'
                           : subData?.subscription?.status === 'ACTIVE'
                             ? 'Switch Plan'
-                            : 'Pay with Card / PayPal'}
+                            : 'Subscribe'}
                       </Button>
                     </CardContent>
                   </Card>
@@ -358,14 +382,22 @@ export default function BillingPage() {
           </div>
         </div>
 
-        <DataTable
-          columns={invoiceColumns}
-          rows={invoices}
-          rowKey={(r) => r.id}
-          loading={loading}
-          emptyTitle="No invoices yet"
-          emptyDescription="Paid USD invoices appear here immediately after PayPal verifies a subscription payment."
-        />
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Recent Invoices</h2>
+            <Link href="/dashboard/invoices" className="text-xs font-medium text-[#3978F6] hover:underline">
+              View All Invoices &amp; PDFs →
+            </Link>
+          </div>
+          <DataTable
+            columns={invoiceColumns}
+            rows={invoices}
+            rowKey={(r) => r.id}
+            loading={loading}
+            emptyTitle="No invoices yet"
+            emptyDescription="Paid USD invoices and downloadable PDF receipts appear here immediately after a verified payment."
+          />
+        </div>
 
         {subData?.paypalClientId && (
           <PayPalCardCheckoutModal

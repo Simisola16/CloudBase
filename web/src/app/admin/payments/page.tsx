@@ -9,7 +9,7 @@ export default function AdminPaymentsPage() {
   return (
     <AdminTableView
       title="Payments"
-      subtitle="PayPal USD payment attempts, successes, failures and refunds."
+      subtitle="USD payment attempts, card captures, failures and refunds."
       endpoint="/admin/payments"
       columns={[
         { key: 'org', header: 'Organization', render: (r) => r.organization?.name ?? '—' },

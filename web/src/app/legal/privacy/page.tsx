@@ -12,7 +12,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">1. Information We Collect</h2>
           <p>
             Cloudbase collects account registration details (name, email address, hashed password), organization
-            membership metadata, billing references managed via PayPal, support correspondence and operational audit logs
+            membership metadata, billing references managed via our PCI-compliant payment processor, support correspondence and operational audit logs
             (IP address, user agent, request IDs) required to operate the control plane securely.
           </p>
         </section>
@@ -30,7 +30,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">3. Payment &amp; Credential Security</h2>
           <p>
             Cloudbase never stores raw payment card numbers. Payment processing and card storage are handled exclusively
-            by PayPal. Provider integration credentials and MFA secrets are encrypted at rest using AES-256-GCM and are
+            by our PCI-DSS compliant payment processor. Provider integration credentials and MFA secrets are encrypted at rest using AES-256-GCM and are
             never exposed to browser clients or application logs.
           </p>
         </section>
