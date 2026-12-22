@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CreditCard, Lock, ShieldCheck } from 'lucide-react';
-import { Badge, Button, Modal } from '@cloudbase/ui';
+import { AlertCircle, Check, Lock, Mail, ShieldCheck, X } from 'lucide-react';
+import { Badge, Button, CloudbaseLogo } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { apiRequest } from '../lib/api-client';
-import { useTheme } from './providers';
 
 declare global {
   interface Window {
@@ -23,7 +22,10 @@ export interface CheckoutPlanSelection {
   name: string;
   interval: 'MONTHLY' | 'ANNUAL';
   amountCents: number;
+  monthlyPriceCents?: number | null;
+  annualDiscountPercent?: number;
   description?: string | null;
+  features?: string[];
 }
 
 interface PayPalCardCheckoutModalProps {
@@ -32,6 +34,8 @@ interface PayPalCardCheckoutModalProps {
   clientId: string;
   mode: 'sandbox' | 'live';
   plan: CheckoutPlanSelection | null;
+  customerEmail?: string | null;
+  organizationName?: string | null;
   onSuccess: (result: {
     orderId: string;
     captureId: string;
@@ -53,9 +57,12 @@ function addPreconnect(href: string) {
 
 /**
  * Preloads the encrypted card SDK in the background on /dashboard/billing mount
- * so opening the checkout modal feels instant (0ms SDK wait).
+ * so opening the checkout sheet feels instant.
  */
-export function preloadPayPalCheckout(clientId: string, mode: 'sandbox' | 'live' = 'sandbox'): Promise<{ paypal: any; cardFieldsEligible: boolean }> {
+export function preloadPayPalCheckout(
+  clientId: string,
+  mode: 'sandbox' | 'live' = 'sandbox',
+): Promise<{ paypal: any; cardFieldsEligible: boolean }> {
   if (typeof window === 'undefined') return Promise.reject(new Error('Browser required'));
 
   addPreconnect('https://www.paypal.com');
@@ -112,15 +119,36 @@ export function preloadPayPalCheckout(clientId: string, mode: 'sandbox' | 'live'
   return promise;
 }
 
+function CardNetworkBadges() {
+  return (
+    <div className="flex items-center gap-1.5" aria-label="Supported card networks">
+      <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-slate-50 px-1.5 font-sans text-[9px] font-extrabold tracking-tight text-[#1A1F71]">
+        VISA
+      </span>
+      <span className="inline-flex h-5 items-center gap-0.5 rounded border border-slate-200 bg-slate-50 px-1.5" title="Mastercard">
+        <span className="h-2.5 w-2.5 rounded-full bg-[#EB001B]" />
+        <span className="-ml-1.5 h-2.5 w-2.5 rounded-full bg-[#F79E1B]/90" />
+      </span>
+      <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-[#016FD0] px-1.5 font-sans text-[8px] font-bold tracking-wider text-white">
+        AMEX
+      </span>
+      <span className="inline-flex h-5 items-center rounded border border-slate-200 bg-slate-50 px-1.5 font-sans text-[8px] font-bold tracking-tight text-slate-700">
+        DISC
+      </span>
+    </div>
+  );
+}
+
 export function PayPalCardCheckoutModal({
   open,
   onClose,
   clientId,
   mode,
   plan,
+  customerEmail,
+  organizationName,
   onSuccess,
 }: PayPalCardCheckoutModalProps) {
-  const { theme } = useTheme();
   const initialResolved =
     typeof window !== 'undefined' && window.__cbPayPalSdkCache?.clientId === clientId
       ? window.__cbPayPalSdkCache.resolved
@@ -143,6 +171,16 @@ export function PayPalCardCheckoutModal({
   const cardFieldsInstanceRef = useRef<any>(null);
   const onSuccessRef = useRef(onSuccess);
   onSuccessRef.current = onSuccess;
+
+  // Escape key closes modal when not submitting
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, submitting, onClose]);
 
   // Effect 1: Resolve already-preloaded SDK immediately (or load if not yet cached)
   useEffect(() => {
@@ -180,7 +218,7 @@ export function PayPalCardCheckoutModal({
     };
   }, [open, plan?.code, plan?.interval, clientId, mode]);
 
-  // Effect 2: Mount all 4 Card Fields in parallel after React commits container refs, then reveal smoothly together
+  // Effect 2: Mount all 4 Card Fields in parallel onto the crisp white payment sheet
   useEffect(() => {
     if (!open || !plan || !sdkReady || cardFieldsEligible === null || !window.paypal) return;
     let cancelled = false;
@@ -202,7 +240,7 @@ export function PayPalCardCheckoutModal({
 
     const captureServerOrder = async (orderId: string) => {
       setSubmitting(true);
-      setSubmitPhase('Confirming payment & activating plan…');
+      setSubmitPhase('Confirming & issuing PDF invoice…');
       setError(null);
       try {
         const result = await apiRequest<{
@@ -230,20 +268,20 @@ export function PayPalCardCheckoutModal({
       }
     };
 
-    const isDark = theme === 'dark';
+    // Pure white crisp bank-grade input styling — 100% seamless with hosted iframes across all browsers
     const fieldStyle = {
       input: {
         'font-size': '14px',
         'font-family': 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
-        'font-weight': '400',
-        color: isDark ? '#F8FAFC' : '#0F172A',
-        background: isDark ? '#08111F' : '#FFFFFF',
+        'font-weight': '500',
+        color: '#0F172A',
+        background: '#FFFFFF',
         border: 'none',
         'border-radius': '0px',
         'box-shadow': 'none',
         padding: '0px 12px',
         margin: '0px',
-        height: '42px',
+        height: '44px',
       },
       'input:focus': {
         border: 'none',
@@ -251,14 +289,14 @@ export function PayPalCardCheckoutModal({
         outline: 'none',
       },
       '::placeholder': {
-        color: isDark ? '#64748B' : '#94A3B8',
+        color: '#94A3B8',
+        'font-weight': '400',
       },
       '.invalid': {
-        color: '#EF4444',
+        color: '#DC2626',
       },
     };
 
-    // Safety fallback so fields always reveal cleanly even if one slow network tick delays a promise
     const revealSafetyTimer = window.setTimeout(() => {
       if (!cancelled) setFieldsMounted(true);
     }, 3500);
@@ -274,7 +312,7 @@ export function PayPalCardCheckoutModal({
           if (!cancelled) {
             setSubmitting(false);
             setSubmitPhase('');
-            setError(err?.message || 'Card validation failed. Please verify your card details.');
+            setError(err?.message || 'Card validation failed. Please check your card details.');
           }
         },
       });
@@ -308,7 +346,7 @@ export function PayPalCardCheckoutModal({
       inlineCardFallbackRef.current.innerHTML = '';
       const cardBtn = paypal.Buttons({
         fundingSource: paypal.FUNDING?.CARD,
-        style: { layout: 'vertical', color: 'black', shape: 'rect', height: 42 },
+        style: { layout: 'vertical', color: 'black', shape: 'rect', height: 44 },
         createOrder: createServerOrder,
         onApprove: async (data: { orderID: string }) => {
           await captureServerOrder(data.orderID);
@@ -369,7 +407,7 @@ export function PayPalCardCheckoutModal({
       if (cvvRef.current) cvvRef.current.innerHTML = '';
       if (inlineCardFallbackRef.current) inlineCardFallbackRef.current.innerHTML = '';
     };
-  }, [open, sdkReady, cardFieldsEligible, plan?.code, plan?.interval, theme]);
+  }, [open, sdkReady, cardFieldsEligible, plan?.code, plan?.interval]);
 
   const handleCardSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -386,169 +424,249 @@ export function PayPalCardCheckoutModal({
     }
   };
 
-  if (!plan) return null;
+  if (!open || !plan) return null;
 
   const formattedAmount = formatUsd(plan.amountCents, { showCents: true });
   const showFieldShimmer = !sdkReady || !fieldsMounted;
+  const displayFeatures =
+    plan.features && plan.features.length > 0
+      ? plan.features.slice(0, 5)
+      : [
+          'Managed cloud database provisioning',
+          'Automated backups & monitoring',
+          'Instant PDF invoice & ledger receipt',
+          'Cancel or switch plans anytime',
+        ];
 
   return (
-    <Modal
-      open={open}
-      onClose={() => {
-        if (!submitting) onClose();
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 sm:p-5 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Subscribe to CloudBase ${plan.name}`}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !submitting) onClose();
       }}
-      title={`Subscribe to CloudBase ${plan.name}`}
-      description="Enter your debit or credit card details below to activate your CloudBase subscription immediately."
-      maxWidthClassName="max-w-lg"
     >
-      <div className="space-y-5">
-        {/* Plan Summary Banner */}
-        <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-[#24344B] dark:bg-[#08111F]">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                CloudBase {plan.name}
+      <div className="my-auto grid w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl md:grid-cols-12 dark:border-[#24344B]">
+        {/* ───────── LEFT PANEL: Executive CloudBase Order Summary ───────── */}
+        <div className="relative flex flex-col justify-between bg-[#08111F] p-6 text-white md:col-span-5 sm:p-7">
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <CloudbaseLogo size="sm" />
+              <span className="rounded-full border border-[#3978F6]/40 bg-[#3978F6]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#55A6FF]">
+                USD
               </span>
-              <Badge tone="blue">{plan.interval === 'ANNUAL' ? 'Annual' : 'Monthly'}</Badge>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-              Billed in USD · PDF invoice emailed immediately upon confirmation
-            </p>
+
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-[#A8B3C5]">Subscribe to</span>
+                <Badge tone="blue">{plan.interval === 'ANNUAL' ? 'Annual' : 'Monthly'}</Badge>
+              </div>
+              <h2 className="text-xl font-semibold tracking-tight text-white">
+                CloudBase {plan.name}
+              </h2>
+              <div className="flex items-baseline gap-1.5 pt-1">
+                <span className="text-3xl font-bold tracking-tight text-white">{formattedAmount}</span>
+                <span className="text-xs text-[#A8B3C5]">
+                  / {plan.interval === 'ANNUAL' ? 'year' : 'month'}
+                </span>
+              </div>
+              {plan.interval === 'ANNUAL' && plan.annualDiscountPercent ? (
+                <p className="text-[11px] font-medium text-emerald-400">
+                  Includes {plan.annualDiscountPercent}% annual savings
+                </p>
+              ) : null}
+            </div>
+
+            {/* Included Plan Highlights */}
+            <div className="space-y-2.5 border-t border-[#1D2D44] pt-5">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6E819C]">
+                Included in {plan.name}
+              </div>
+              <ul className="space-y-2 text-xs text-slate-200">
+                {displayFeatures.map((feat) => (
+                  <li key={feat} className="flex items-start gap-2">
+                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#3978F6]/20 text-[#55A6FF]">
+                      <Check className="h-2.5 w-2.5" />
+                    </span>
+                    <span className="leading-snug text-slate-300">{feat}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <div className="text-right">
-            <div className="text-lg font-semibold text-slate-900 dark:text-white">{formattedAmount}</div>
-            <div className="text-[10px] uppercase tracking-wider text-slate-400">USD</div>
+
+          {/* Receipt Totals Breakdown */}
+          <div className="mt-6 space-y-2 border-t border-[#1D2D44] pt-4 text-xs">
+            <div className="flex justify-between text-[#A8B3C5]">
+              <span>Subtotal</span>
+              <span>{formattedAmount}</span>
+            </div>
+            <div className="flex justify-between text-[#A8B3C5]">
+              <span>Tax</span>
+              <span>$0.00</span>
+            </div>
+            <div className="flex items-center justify-between border-t border-[#1D2D44] pt-2.5 text-sm font-semibold text-white">
+              <span>Total due today</span>
+              <span>{formattedAmount} USD</span>
+            </div>
+            {organizationName && (
+              <div className="pt-1 text-[10px] text-[#6E819C]">
+                Workspace: <span className="text-[#A8B3C5]">{organizationName}</span>
+              </div>
+            )}
           </div>
         </div>
 
-        {error && (
-          <div className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-xs text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        {/* ───────── RIGHT PANEL: Crisp Bank-Grade Card Form Sheet ───────── */}
+        <div className="relative flex flex-col justify-between bg-white p-6 text-slate-900 md:col-span-7 sm:p-7">
+          <div>
+            {/* Top Bar */}
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">Payment details</h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Complete your order with any debit or credit card.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!submitting) onClose();
+                }}
+                aria-label="Close checkout"
+                className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-        {/* Option 1: Embedded PCI-Compliant Card Form (stable height, zero shift, smooth reveal) */}
-        {cardFieldsEligible !== false && (
-          <form onSubmit={handleCardSubmit} className="space-y-3.5">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-                <CreditCard className="h-3.5 w-3.5 text-[#3978F6]" />
-                Debit or Credit Card
-              </span>
-              <div className="flex items-center gap-1">
-                {['VISA', 'MC', 'AMEX', 'DISCOVER'].map((brand) => (
-                  <span
-                    key={brand}
-                    className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wide text-slate-500 dark:border-[#24344B] dark:bg-[#08111F] dark:text-[#A8B3C5]"
+            {error && (
+              <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {/* Embedded Stripe-Style Grouped Card Form */}
+            {cardFieldsEligible !== false && (
+              <form onSubmit={handleCardSubmit} className="space-y-4">
+                {/* Email receipt preview */}
+                {customerEmail && (
+                  <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
+                    <span className="flex items-center gap-1.5 text-slate-500">
+                      <Mail className="h-3.5 w-3.5 text-[#3978F6]" />
+                      Invoice &amp; PDF receipt
+                    </span>
+                    <span className="truncate font-medium text-slate-800 max-w-[200px]">{customerEmail}</span>
+                  </div>
+                )}
+
+                {/* Cardholder Name */}
+                <div>
+                  <div className="mb-1.5 text-xs font-medium text-slate-700">Name on card</div>
+                  <div className="relative h-[46px] overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20">
+                    {showFieldShimmer && (
+                      <div className="pointer-events-none absolute inset-0 z-10 flex items-center bg-white px-3">
+                        <div className="h-3 w-36 animate-pulse rounded bg-slate-200" />
+                      </div>
+                    )}
+                    <div
+                      ref={nameRef}
+                      className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
+                    />
+                  </div>
+                </div>
+
+                {/* Grouped Card Number + Expiry + CVV Block (Stripe signature layout) */}
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-700">Card information</span>
+                    <CardNetworkBadges />
+                  </div>
+                  <div className="overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20">
+                    {/* Row 1: Card Number */}
+                    <div className="relative h-[46px] border-b border-slate-200">
+                      {showFieldShimmer && (
+                        <div className="pointer-events-none absolute inset-0 z-10 flex items-center bg-white px-3">
+                          <div className="h-3 w-48 animate-pulse rounded bg-slate-200" />
+                        </div>
+                      )}
+                      <div
+                        ref={numberRef}
+                        className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
+                      />
+                    </div>
+                    {/* Row 2: Expiry | CVV */}
+                    <div className="grid grid-cols-2 divide-x divide-slate-200">
+                      <div className="relative h-[46px]">
+                        {showFieldShimmer && (
+                          <div className="pointer-events-none absolute inset-0 z-10 flex items-center bg-white px-3">
+                            <div className="h-3 w-16 animate-pulse rounded bg-slate-200" />
+                          </div>
+                        )}
+                        <div
+                          ref={expiryRef}
+                          className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
+                        />
+                      </div>
+                      <div className="relative h-[46px]">
+                        {showFieldShimmer && (
+                          <div className="pointer-events-none absolute inset-0 z-10 flex items-center bg-white px-3">
+                            <div className="h-3 w-12 animate-pulse rounded bg-slate-200" />
+                          </div>
+                        )}
+                        <div
+                          ref={cvvRef}
+                          className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Primary Pay Button */}
+                <div className="pt-1">
+                  <Button
+                    type="submit"
+                    className="h-11 w-full rounded-lg bg-[#3978F6] text-sm font-semibold text-white shadow-sm hover:bg-[#2A66DE]"
+                    loading={submitting}
+                    disabled={showFieldShimmer}
                   >
-                    {brand}
-                  </span>
-                ))}
+                    <Lock className="h-3.5 w-3.5" />
+                    {submitting
+                      ? submitPhase || 'Processing payment…'
+                      : showFieldShimmer
+                        ? 'Preparing secure card form…'
+                        : `Pay ${formattedAmount} USD`}
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            {/* Inline Card Drawer fallback when hosted card fields are unavailable */}
+            {sdkReady && cardFieldsEligible === false && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-700">Debit or Credit Card</span>
+                  <CardNetworkBadges />
+                </div>
+                <div ref={inlineCardFallbackRef} className="min-h-[48px]" />
               </div>
-            </div>
-
-            <div className="space-y-3.5">
-              <div>
-                <div className="mb-1.5 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
-                  Name on Card
-                </div>
-                <div className="relative h-[44px] overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20 dark:border-[#24344B] dark:bg-[#08111F]">
-                  {showFieldShimmer && (
-                    <div className="pointer-events-none absolute inset-0 z-10 flex items-center px-3 bg-white dark:bg-[#08111F]">
-                      <div className="h-3 w-36 animate-pulse rounded bg-slate-200 dark:bg-[#1A2B44]" />
-                    </div>
-                  )}
-                  <div
-                    ref={nameRef}
-                    className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1.5 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
-                  Card Number
-                </div>
-                <div className="relative h-[44px] overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20 dark:border-[#24344B] dark:bg-[#08111F]">
-                  {showFieldShimmer && (
-                    <div className="pointer-events-none absolute inset-0 z-10 flex items-center px-3 bg-white dark:bg-[#08111F]">
-                      <div className="h-3 w-48 animate-pulse rounded bg-slate-200 dark:bg-[#1A2B44]" />
-                    </div>
-                  )}
-                  <div
-                    ref={numberRef}
-                    className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <div className="mb-1.5 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
-                    Expiration Date
-                  </div>
-                  <div className="relative h-[44px] overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20 dark:border-[#24344B] dark:bg-[#08111F]">
-                    {showFieldShimmer && (
-                      <div className="pointer-events-none absolute inset-0 z-10 flex items-center px-3 bg-white dark:bg-[#08111F]">
-                        <div className="h-3 w-16 animate-pulse rounded bg-slate-200 dark:bg-[#1A2B44]" />
-                      </div>
-                    )}
-                    <div
-                      ref={expiryRef}
-                      className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <div className="mb-1.5 text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
-                    Security Code (CVV)
-                  </div>
-                  <div className="relative h-[44px] overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors focus-within:border-[#3978F6] focus-within:ring-2 focus-within:ring-[#3978F6]/20 dark:border-[#24344B] dark:bg-[#08111F]">
-                    {showFieldShimmer && (
-                      <div className="pointer-events-none absolute inset-0 z-10 flex items-center px-3 bg-white dark:bg-[#08111F]">
-                        <div className="h-3 w-12 animate-pulse rounded bg-slate-200 dark:bg-[#1A2B44]" />
-                      </div>
-                    )}
-                    <div
-                      ref={cvvRef}
-                      className={`cb-card-field h-full w-full transition-opacity duration-150 ${showFieldShimmer ? 'opacity-0' : 'opacity-100'}`}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full" loading={submitting} disabled={showFieldShimmer}>
-              <Lock className="h-3.5 w-3.5" />
-              {submitting
-                ? submitPhase || 'Processing payment…'
-                : showFieldShimmer
-                  ? 'Preparing encrypted card fields…'
-                  : `Pay ${formattedAmount} USD`}
-            </Button>
-          </form>
-        )}
-
-        {/* Inline Card Drawer fallback when hosted card fields are unavailable */}
-        {sdkReady && cardFieldsEligible === false && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
-              <CreditCard className="h-3.5 w-3.5 text-[#3978F6]" />
-              Debit or Credit Card
-            </div>
-            <div ref={inlineCardFallbackRef} className="min-h-[46px]" />
+            )}
           </div>
-        )}
 
-        {/* Security Assurance */}
-        <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px] text-slate-500 dark:border-[#24344B] dark:bg-[#08111F]/70 dark:text-[#A8B3C5]">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
-          <span>
-            256-bit TLS encrypted &amp; PCI-DSS compliant. CloudBase never sees or stores raw card numbers and verifies every charge server-side.
-          </span>
+          {/* Footer Security Trust Strip */}
+          <div className="mt-5 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>
+              256-bit TLS encrypted &amp; PCI-DSS compliant. CloudBase never stores raw card numbers.
+            </span>
+          </div>
         </div>
       </div>
-    </Modal>
+    </div>
   );
 }

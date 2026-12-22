@@ -11,7 +11,7 @@ import { useAuth } from '../../../components/providers';
 import { apiDownloadBlob, apiRequest } from '../../../lib/api-client';
 
 export default function BillingPage() {
-  const { activeOrg } = useAuth();
+  const { activeOrg, user } = useAuth();
   const { notify } = useToast();
   const [subData, setSubData] = useState<any>(null);
   const [plans, setPlans] = useState<any[]>([]);
@@ -140,7 +140,10 @@ export default function BillingPage() {
         name: plan.name,
         interval,
         amountCents,
+        monthlyPriceCents: plan.monthlyPriceCents,
+        annualDiscountPercent: plan.annualDiscountPercent,
         description: plan.description,
+        features: Array.isArray(plan.entitlements?.features) ? plan.entitlements.features : [],
       });
       return;
     }
@@ -413,6 +416,8 @@ export default function BillingPage() {
             clientId={subData.paypalClientId}
             mode={subData.paypalMode === 'live' ? 'live' : 'sandbox'}
             plan={checkoutPlan}
+            customerEmail={user?.email}
+            organizationName={activeOrg?.name}
             onSuccess={(res) => {
               const cardNote =
                 res.cardBrand && res.cardLastDigits ? ` (${res.cardBrand} •••• ${res.cardLastDigits})` : '';
