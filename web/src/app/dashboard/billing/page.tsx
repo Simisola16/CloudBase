@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle2, CreditCard, RefreshCw, ShieldCheck } from 'l
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, StatusBadge, useToast, type Column } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { DashboardShell } from '../../../components/dashboard-shell';
+import { PayPalCardCheckoutModal, type CheckoutPlanSelection } from '../../../components/paypal-card-checkout';
 import { useAuth } from '../../../components/providers';
 import { apiRequest } from '../../../lib/api-client';
 
@@ -17,6 +18,7 @@ export default function BillingPage() {
   const [loading, setLoading] = useState(true);
   const [verifying, setVerifying] = useState(false);
   const [submittingPlan, setSubmittingPlan] = useState<string | null>(null);
+  const [checkoutPlan, setCheckoutPlan] = useState<CheckoutPlanSelection | null>(null);
   const [interval, setInterval] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
 
   const load = useCallback(async () => {
@@ -41,17 +43,51 @@ export default function BillingPage() {
     if (activeOrg) void load();
   }, [activeOrg?.id, load]);
 
-  // Verify Flutterwave redirect server-side (never trusts URL parameters alone)
+  // Verify PayPal (or legacy Flutterwave) redirect server-side (never trusts URL parameters alone)
   useEffect(() => {
     if (!activeOrg || typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
+    const providerParam = params.get('provider');
+    const paypalSubId = params.get('subscription_id');
     const transactionId = params.get('transaction_id');
     const txRef = params.get('tx_ref') ?? undefined;
     const status = params.get('status');
 
     if (status === 'cancelled' || status === 'canceled') {
-      notify({ tone: 'info', title: 'Checkout canceled', description: 'No charge was completed on Flutterwave.' });
+      notify({
+        tone: 'info',
+        title: 'Checkout canceled',
+        description: 'No subscription charge was completed on PayPal.',
+      });
       window.history.replaceState({}, '', '/dashboard/billing');
+      return;
+    }
+
+    if (providerParam === 'paypal' && paypalSubId) {
+      setVerifying(true);
+      apiRequest('/billing/paypal/verify', {
+        method: 'POST',
+        body: { subscriptionId: paypalSubId },
+      })
+        .then(() => {
+          notify({
+            tone: 'success',
+            title: 'PayPal subscription verified & active',
+            description: 'Your USD PayPal subscription was confirmed server-side and recorded in the billing ledger.',
+          });
+          return load();
+        })
+        .catch((err) => {
+          notify({
+            tone: 'error',
+            title: 'Subscription verification pending or failed',
+            description: (err as Error).message,
+          });
+        })
+        .finally(() => {
+          setVerifying(false);
+          window.history.replaceState({}, '', '/dashboard/billing');
+        });
       return;
     }
 
@@ -65,7 +101,7 @@ export default function BillingPage() {
           notify({
             tone: 'success',
             title: 'Payment verified & subscription active',
-            description: 'Your USD Flutterwave payment was confirmed server-side and recorded in the billing ledger.',
+            description: 'Your USD payment was confirmed server-side and recorded in the billing ledger.',
           });
           return load();
         })
@@ -83,13 +119,29 @@ export default function BillingPage() {
     }
   }, [activeOrg?.id, load, notify]);
 
-  const startCheckout = async (planCode: string) => {
-    setSubmittingPlan(planCode);
+  const startCheckout = async (plan: any) => {
+    // Open embedded PCI-compliant PayPal Card Form directly on our website when PayPal is active
+    if ((subData?.paymentProvider ?? 'paypal') === 'paypal' && subData?.paypalClientId) {
+      const amountCents =
+        interval === 'ANNUAL' && plan.annualPriceCents != null
+          ? plan.annualPriceCents
+          : plan.monthlyPriceCents;
+      setCheckoutPlan({
+        code: plan.code,
+        name: plan.name,
+        interval,
+        amountCents,
+        description: plan.description,
+      });
+      return;
+    }
+
+    setSubmittingPlan(plan.code);
     try {
       const endpoint = subData?.subscription?.status === 'ACTIVE' ? '/billing/change-plan' : '/billing/checkout';
       const res = await apiRequest<{ url?: string }>(endpoint, {
         method: 'POST',
-        body: { planCode, interval },
+        body: { planCode: plan.code, interval },
       });
       if (res.url) {
         window.location.href = res.url;
@@ -136,7 +188,15 @@ export default function BillingPage() {
     { key: 'date', header: 'Issued', render: (r) => new Date(r.issuedAt ?? r.createdAt).toLocaleDateString() },
   ];
 
-  const isFlutterwave = (subData?.paymentProvider ?? 'flutterwave') === 'flutterwave';
+  const activeProvider = subData?.paymentProvider ?? 'paypal';
+  const providerLabel =
+    activeProvider === 'paypal'
+      ? subData?.paypalMode === 'sandbox'
+        ? 'PayPal USD (Sandbox)'
+        : 'PayPal USD'
+      : activeProvider === 'flutterwave'
+        ? 'Flutterwave USD'
+        : 'Stripe USD';
 
   return (
     <DashboardShell>
@@ -145,11 +205,11 @@ export default function BillingPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Billing &amp; Subscriptions (USD)</h1>
-              <Badge tone="blue">{isFlutterwave ? 'Flutterwave USD' : 'Stripe USD'}</Badge>
+              <Badge tone="blue">{providerLabel}</Badge>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-[#A8B3C5]">
-              All subscriptions are billed in USD via Flutterwave Hosted Checkout and confirmed exclusively through
-              server-side transaction verification and signed webhooks.
+              All subscriptions are billed in USD via our embedded PCI-compliant PayPal Card Form and confirmed
+              exclusively through server-side capture verification and signed webhooks.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -172,7 +232,7 @@ export default function BillingPage() {
         {verifying && (
           <div className="flex items-center gap-2.5 rounded-lg border border-blue-300 bg-blue-50 p-3.5 text-xs text-blue-900 dark:border-[#3978F6]/40 dark:bg-[#3978F6]/10 dark:text-blue-200">
             <ShieldCheck className="h-4 w-4 shrink-0 animate-pulse text-[#3978F6]" />
-            <span>Verifying your Flutterwave USD transaction server-side…</span>
+            <span>Verifying your PayPal USD subscription server-side…</span>
           </div>
         )}
 
@@ -180,9 +240,9 @@ export default function BillingPage() {
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Flutterwave API keys (<code>FLUTTERWAVE_SECRET_KEY</code> and <code>FLUTTERWAVE_WEBHOOK_SECRET_HASH</code>) are not
-              configured on this server yet. Checkout buttons will activate immediately once your Flutterwave keys are
-              added to the backend environment.
+              PayPal API credentials (<code>PAYPAL_CLIENT_ID</code>, <code>PAYPAL_CLIENT_SECRET</code>, and{' '}
+              <code>PAYPAL_WEBHOOK_ID</code>) are not configured on this server yet. Checkout buttons will activate
+              immediately once PayPal credentials are added to the backend environment.
             </span>
           </div>
         )}
@@ -204,7 +264,7 @@ export default function BillingPage() {
                     )}
                   </div>
                   <div className="text-slate-500 dark:text-[#A8B3C5]">
-                    Interval: {subData.subscription.interval} · Gateway: Flutterwave (USD) · Estimated overage:{' '}
+                    Interval: {subData.subscription.interval} · Gateway: {providerLabel} · Estimated overage:{' '}
                     {formatUsd(subData.overage?.estimatedCents ?? 0, { showCents: true })}
                   </div>
                   {subData.subscription.currentPeriodEnd && (
@@ -217,7 +277,7 @@ export default function BillingPage() {
               </>
             ) : (
               <p className="text-slate-500 dark:text-[#A8B3C5]">
-                No active subscription yet. Choose a USD plan below to subscribe securely via Flutterwave Checkout.
+                No active subscription yet. Choose a USD plan below to subscribe securely via PayPal Checkout.
               </p>
             )}
           </CardContent>
@@ -282,14 +342,14 @@ export default function BillingPage() {
                         className="w-full"
                         loading={submittingPlan === p.code}
                         disabled={!subData?.billingConfigured || isCurrent}
-                        onClick={() => startCheckout(p.code)}
+                        onClick={() => startCheckout(p)}
                       >
                         <CreditCard className="h-3.5 w-3.5" />
                         {isCurrent
                           ? 'Active Plan'
                           : subData?.subscription?.status === 'ACTIVE'
-                            ? 'Switch via Flutterwave'
-                            : 'Pay with Flutterwave'}
+                            ? 'Switch Plan'
+                            : 'Pay with Card / PayPal'}
                       </Button>
                     </CardContent>
                   </Card>
@@ -304,8 +364,29 @@ export default function BillingPage() {
           rowKey={(r) => r.id}
           loading={loading}
           emptyTitle="No invoices yet"
-          emptyDescription="Paid USD invoices appear here immediately after Flutterwave verifies a subscription payment."
+          emptyDescription="Paid USD invoices appear here immediately after PayPal verifies a subscription payment."
         />
+
+        {subData?.paypalClientId && (
+          <PayPalCardCheckoutModal
+            open={Boolean(checkoutPlan)}
+            onClose={() => setCheckoutPlan(null)}
+            clientId={subData.paypalClientId}
+            mode={subData.paypalMode === 'live' ? 'live' : 'sandbox'}
+            plan={checkoutPlan}
+            onSuccess={(res) => {
+              const cardNote =
+                res.cardBrand && res.cardLastDigits ? ` (${res.cardBrand} •••• ${res.cardLastDigits})` : '';
+              notify({
+                tone: 'success',
+                title: 'Payment confirmed & subscription active',
+                description: `Charged ${formatUsd(res.amountCents, { showCents: true })} USD${cardNote}. Your invoice is ready below.`,
+              });
+              setCheckoutPlan(null);
+              void load();
+            }}
+          />
+        )}
       </div>
     </DashboardShell>
   );

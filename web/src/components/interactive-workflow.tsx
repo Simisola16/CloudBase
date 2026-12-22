@@ -141,9 +141,9 @@ const CONSOLE_VIEWS = [
     id: 'billing',
     label: 'USD Billing Ledger',
     icon: CreditCard,
-    headline: 'Verified Flutterwave Webhooks & Auditable USD Ledger',
+    headline: 'Verified PayPal Webhooks & Auditable USD Ledger',
     description:
-      'Never trust client redirects. Every subscription transition, invoice, payment retry and refund is confirmed via server-side Flutterwave transaction verification and signed webhooks, then recorded in an internal USD ledger.',
+      'Never trust client redirects. Every subscription transition, invoice, payment retry and refund is confirmed via server-side PayPal subscription verification and signed webhooks, then recorded in an internal USD ledger.',
     bullets: ['Retail USD plans decoupled from provider-specific tiers', 'Estimated mid-period usage kept separate from finalized bills', 'Admin margin visibility comparing retail revenue vs. provider costs'],
     rows: [
       ['SUBSCRIPTION_CHARGE', 'Growth Plan (Monthly)', '$99.00', 'Finalized', 'PAID'],

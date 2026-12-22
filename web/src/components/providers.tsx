@@ -167,7 +167,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       setHasSessionHint(true);
       await loadMe();
     } catch {
-      // Fallback for browsers blocking cross-site third-party cookies across redirects (e.g. Flutterwave return)
+      // Fallback for browsers blocking cross-site third-party cookies across redirects (e.g. PayPal return)
       if (getAccessToken()) {
         try {
           await loadMe();
