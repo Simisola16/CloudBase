@@ -520,8 +520,11 @@ export function PayPalCardCheckoutModal({
     setError(null);
     try {
       const res = await apiRequest<{
+        verified?: boolean;
+        requiresAction?: boolean;
+        payerActionUrl?: string;
         orderId: string;
-        captureId: string;
+        captureId?: string;
         amountCents: number;
         cardBrand?: string | null;
         cardLastDigits?: string | null;
@@ -530,7 +533,19 @@ export function PayPalCardCheckoutModal({
         method: 'POST',
         body: { planCode: plan.code, interval: plan.interval, paymentMethodId: defaultPaymentMethod.id },
       });
-      onSuccessRef.current(res);
+      if (res.requiresAction && res.payerActionUrl) {
+        setSubmitPhase('Redirecting to bank 3D Secure verification…');
+        window.location.href = res.payerActionUrl;
+        return;
+      }
+      onSuccessRef.current({
+        orderId: res.orderId,
+        captureId: res.captureId ?? res.orderId,
+        amountCents: res.amountCents,
+        cardBrand: res.cardBrand,
+        cardLastDigits: res.cardLastDigits,
+        autoRenew: res.autoRenew,
+      });
     } catch (err) {
       setError((err as Error).message || 'Could not charge saved card.');
     } finally {

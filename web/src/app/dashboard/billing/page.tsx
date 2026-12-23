@@ -58,6 +58,7 @@ export default function BillingPage() {
     const params = new URLSearchParams(window.location.search);
     const providerParam = params.get('provider');
     const paypalSubId = params.get('subscription_id');
+    const paypalOrderToken = params.get('token');
     const transactionId = params.get('transaction_id');
     const txRef = params.get('tx_ref') ?? undefined;
     const status = params.get('status');
@@ -69,6 +70,35 @@ export default function BillingPage() {
         description: 'No subscription charge was completed.',
       });
       window.history.replaceState({}, '', '/dashboard/billing');
+      return;
+    }
+
+    if (providerParam === 'paypal_order' && paypalOrderToken) {
+      setVerifying(true);
+      apiRequest<{ amountCents: number; cardBrand?: string | null; cardLastDigits?: string | null }>(
+        `/billing/paypal/orders/${encodeURIComponent(paypalOrderToken)}/capture`,
+        { method: 'POST' },
+      )
+        .then((res) => {
+          const cardNote = res.cardBrand && res.cardLastDigits ? ` (${res.cardBrand} •••• ${res.cardLastDigits})` : '';
+          notify({
+            tone: 'success',
+            title: 'Payment confirmed & subscription active',
+            description: `Charged ${formatUsd(res.amountCents, { showCents: true })} USD${cardNote}. Your PDF invoice is ready below.`,
+          });
+          return load();
+        })
+        .catch((err) => {
+          notify({
+            tone: 'error',
+            title: 'Card payment verification failed',
+            description: (err as Error).message,
+          });
+        })
+        .finally(() => {
+          setVerifying(false);
+          window.history.replaceState({}, '', '/dashboard/billing');
+        });
       return;
     }
 
