@@ -118,7 +118,7 @@ export function InteractivePlayground() {
     {
       language: 'bash',
       label: 'cURL',
-      code: `curl -X POST https://api.databaseorbit.example${profile.endpoint} \\
+      code: `curl -X POST https://api.databaseorbit.com${profile.endpoint} \\
   -H "Content-Type: application/json" \\
   -H "X-API-Key: $CLOUDBASE_API_KEY" \\
   -H "Idempotency-Key: deploy-${name}-01" \\
@@ -127,7 +127,7 @@ export function InteractivePlayground() {
     {
       language: 'typescript',
       label: 'TypeScript',
-      code: `const response = await fetch("https://api.databaseorbit.example${profile.endpoint}", {
+      code: `const response = await fetch("https://api.databaseorbit.com${profile.endpoint}", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
@@ -144,7 +144,7 @@ const { data } = await response.json();`,
       code: `import os, requests
 
 res = requests.post(
-    "https://api.databaseorbit.example${profile.endpoint}",
+    "https://api.databaseorbit.com${profile.endpoint}",
     headers={
         "X-API-Key": os.environ["CLOUDBASE_API_KEY"],
         "Idempotency-Key": "deploy-${name}-01",

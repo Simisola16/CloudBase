@@ -443,7 +443,7 @@ export default function InvoicesPage() {
                   <FileText className="h-3.5 w-3.5 text-[#3978F6]" />
                   Official Database Orbit Ledger Receipt
                 </span>
-                <span>billing@databaseorbit.io</span>
+                <span>billing@databaseorbit.com</span>
               </div>
             </div>
           )}

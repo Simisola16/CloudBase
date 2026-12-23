@@ -3,12 +3,18 @@ import './globals.css';
 import { AppProviders } from '../components/providers';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://databaseorbit.com'),
   title: {
     default: 'Database Orbit — Unified Multi-Provider Cloud Database Infrastructure',
     template: '%s | Database Orbit',
   },
   description:
     'Power your applications with secure, scalable and fully managed database infrastructure across MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2.',
+  openGraph: {
+    siteName: 'Database Orbit',
+    url: 'https://databaseorbit.com',
+    type: 'website',
+  },
   icons: { icon: '/favicon.svg' },
 };
 
