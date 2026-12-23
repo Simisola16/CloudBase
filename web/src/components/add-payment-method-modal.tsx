@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CreditCard, Lock, ShieldCheck, X } from 'lucide-react';
 import { Button, CloudbaseLogo } from '@cloudbase/ui';
 import { apiRequest } from '../lib/api-client';
-import { preloadPayPalCheckout } from './paypal-card-checkout';
+import { preloadPayPalCheckout, type PayPalSdkIntent } from './paypal-card-checkout';
 
 export interface SavedPaymentMethodItem {
   id: string;
@@ -38,6 +38,7 @@ export function AddPaymentMethodModal({
   onSaved,
 }: AddPaymentMethodModalProps) {
   const [sdkReady, setSdkReady] = useState(false);
+  const [sessionMode, setSessionMode] = useState<'VAULT_V3' | 'AUTH_VOID' | null>(null);
   const [useInlineCardDrawer, setUseInlineCardDrawer] = useState(false);
   const [fieldsMounted, setFieldsMounted] = useState(false);
   const [setAsDefault, setSetAsDefault] = useState(true);
@@ -54,6 +55,7 @@ export function AddPaymentMethodModal({
   const cvvRef = useRef<HTMLDivElement>(null);
   const inlineCardDrawerRef = useRef<HTMLDivElement>(null);
   const cardFieldsRef = useRef<any>(null);
+  const prefetchedInitRef = useRef<{ mode: 'VAULT_V3' | 'AUTH_VOID'; setupTokenId: string | null; orderId: string | null } | null>(null);
   const initSessionRef = useRef<{ mode: 'VAULT_V3' | 'AUTH_VOID'; setupTokenId: string | null; orderId: string | null } | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -76,20 +78,69 @@ export function AddPaymentMethodModal({
     };
   }, [open, submitting]);
 
-  // Step 1: Ensure encrypted card SDK is ready
+  // Step 1: Detect backend verification mode (VAULT_V3 setup token vs AUTH_VOID order) on open
   useEffect(() => {
     if (!open || !clientId) return;
     let cancelled = false;
     setError(null);
     setSubmitting(false);
     setPhase('');
-    setUseInlineCardDrawer(Boolean(window.__cbPayPalCardFieldsIneligible?.[clientId]));
+    const knownIneligible = Boolean(window.__cbPayPalCardFieldsIneligible?.[clientId]);
+    setUseInlineCardDrawer(knownIneligible);
     setFieldsMounted(false);
+    setSessionMode(null);
+    prefetchedInitRef.current = null;
     initSessionRef.current = null;
+
+    if (knownIneligible) {
+      // Branded buyer-region fallback uses paypal.Buttons with AUTH_VOID Orders v2
+      setSessionMode('AUTH_VOID');
+      return;
+    }
+
+    apiRequest<{
+      mode: 'VAULT_V3' | 'AUTH_VOID';
+      setupTokenId: string | null;
+      orderId: string | null;
+      verificationNotice: string;
+    }>('/billing/payment-methods/init', {
+      method: 'POST',
+      body: { forButtons: false },
+    })
+      .then((init) => {
+        if (cancelled) return;
+        prefetchedInitRef.current = {
+          mode: init.mode,
+          setupTokenId: init.setupTokenId,
+          orderId: init.orderId,
+        };
+        if (init.verificationNotice) {
+          setVerificationNotice(init.verificationNotice);
+        }
+        setSessionMode(init.mode);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setFieldsMounted(true);
+          setError((err as Error).message || 'Could not initialize card verification session.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, clientId]);
+
+  // Step 2: Load PayPal SDK with the exact intent required by the active flow (vault vs authorize)
+  useEffect(() => {
+    if (!open || !clientId || !sessionMode) return;
+    let cancelled = false;
+    const targetIntent: PayPalSdkIntent =
+      !useInlineCardDrawer && sessionMode === 'VAULT_V3' ? 'vault' : 'authorize';
 
     if (
       window.__cbPayPalScriptCache?.clientId === clientId &&
-      window.__cbPayPalScriptCache?.intent === 'authorize' &&
+      window.__cbPayPalScriptCache?.intent === targetIntent &&
       window.__cbPayPalScriptCache.loaded &&
       window.paypal
     ) {
@@ -98,22 +149,30 @@ export function AddPaymentMethodModal({
     }
 
     setSdkReady(false);
-    preloadPayPalCheckout(clientId, mode, 'authorize')
+    preloadPayPalCheckout(clientId, mode, targetIntent)
       .then(() => {
         if (!cancelled) setSdkReady(true);
       })
       .catch((err) => {
-        if (!cancelled) setError((err as Error).message);
+        if (!cancelled) {
+          setFieldsMounted(true);
+          setError((err as Error).message);
+        }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [open, clientId, mode]);
+  }, [open, clientId, mode, sessionMode, useInlineCardDrawer]);
 
-  // Step 2: Mount PCI-hosted CardFields OR inline Debit/Credit Card verification drawer cleanly after container commits
+  // Step 3: Mount PCI-hosted CardFields (createVaultSetupToken for VAULT_V3, createOrder for AUTH_VOID)
+  // OR inline Debit/Credit Card verification button drawer cleanly after container commits
   useEffect(() => {
-    if (!open || !sdkReady || !window.paypal) return;
+    if (!open || !sdkReady || !sessionMode || !window.paypal) return;
+    const expectedIntent: PayPalSdkIntent =
+      !useInlineCardDrawer && sessionMode === 'VAULT_V3' ? 'vault' : 'authorize';
+    if (window.__cbPayPalScriptCache?.intent !== expectedIntent) return;
+
     let cancelled = false;
     const paypal = window.paypal;
     const mounted: Array<{ close?: () => Promise<void> | void }> = [];
@@ -123,6 +182,17 @@ export function AddPaymentMethodModal({
     const createVerificationSession = async (forButtons = false): Promise<string> => {
       setError(null);
       setPhase('Initializing encrypted bank check…');
+
+      // Reuse the freshly prefetched token/order on the first attempt for zero extra latency
+      if (!forButtons && prefetchedInitRef.current) {
+        const prefetched = prefetchedInitRef.current;
+        prefetchedInitRef.current = null;
+        initSessionRef.current = prefetched;
+        setPhase('Verifying card with issuing bank…');
+        const id = prefetched.mode === 'VAULT_V3' ? prefetched.setupTokenId : prefetched.orderId;
+        if (id) return id;
+      }
+
       const init = await apiRequest<{
         mode: 'VAULT_V3' | 'AUTH_VOID';
         setupTokenId: string | null;
@@ -151,7 +221,7 @@ export function AddPaymentMethodModal({
 
     const confirmCard = async (data: { orderID?: string; vaultSetupToken?: string }) => {
       setSubmitting(true);
-      setPhase('Releasing temporary hold & saving card…');
+      setPhase(data.vaultSetupToken ? 'Saving verified card…' : 'Releasing temporary hold & saving card…');
       setError(null);
       try {
         const sess = initSessionRef.current;
@@ -212,12 +282,12 @@ export function AddPaymentMethodModal({
     }, 3000);
 
     if (!useInlineCardDrawer) {
-      const cardFields =
-        typeof paypal.CardFields === 'function'
-          ? paypal.CardFields({
+      const cardFieldsConfig =
+        sessionMode === 'VAULT_V3'
+          ? {
               style: fieldStyle,
-              createOrder: () => createVerificationSession(false),
-              onApprove: confirmCard,
+              createVaultSetupToken: () => createVerificationSession(false),
+              onApprove: (data: { vaultSetupToken?: string }) => confirmCard(data),
               onError: (err: any) => {
                 if (!cancelled) {
                   setSubmitting(false);
@@ -225,8 +295,21 @@ export function AddPaymentMethodModal({
                   setError(err?.message || 'Card verification failed. Please double-check your card details.');
                 }
               },
-            })
-          : null;
+            }
+          : {
+              style: fieldStyle,
+              createOrder: () => createVerificationSession(false),
+              onApprove: (data: { orderID?: string }) => confirmCard(data),
+              onError: (err: any) => {
+                if (!cancelled) {
+                  setSubmitting(false);
+                  setPhase('');
+                  setError(err?.message || 'Card verification failed. Please double-check your card details.');
+                }
+              },
+            };
+
+      const cardFields = typeof paypal.CardFields === 'function' ? paypal.CardFields(cardFieldsConfig) : null;
 
       if (cardFields && typeof cardFields.isEligible === 'function' && cardFields.isEligible()) {
         cardFieldsRef.current = cardFields;
@@ -255,9 +338,11 @@ export function AddPaymentMethodModal({
             }
           });
       } else if (typeof paypal.Buttons === 'function') {
-        // Flip state so inlineCardDrawerRef commits to DOM before mounting Buttons
+        // Flip state so Step 2 loads intent=authorize and inlineCardDrawerRef commits before mounting Buttons
         window.__cbPayPalCardFieldsIneligible = { ...(window.__cbPayPalCardFieldsIneligible ?? {}), [clientId]: true };
         window.clearTimeout(safetyTimer);
+        prefetchedInitRef.current = null;
+        setSessionMode('AUTH_VOID');
         setUseInlineCardDrawer(true);
       } else {
         window.clearTimeout(safetyTimer);
@@ -265,7 +350,7 @@ export function AddPaymentMethodModal({
         setError('Encrypted card verification is currently unavailable in this browser session.');
       }
     } else if (typeof paypal.Buttons === 'function' && inlineCardDrawerRef.current) {
-      // Container is guaranteed mounted in the DOM because useInlineCardDrawer === true
+      // Container is guaranteed mounted in the DOM and SDK is loaded with intent=authorize
       inlineCardDrawerRef.current.innerHTML = '';
       const baseOpts = {
         style: { layout: 'vertical', color: 'black', shape: 'rect', height: 46 },
@@ -325,7 +410,7 @@ export function AddPaymentMethodModal({
       if (cvvRef.current) cvvRef.current.innerHTML = '';
       if (inlineCardDrawerRef.current) inlineCardDrawerRef.current.innerHTML = '';
     };
-  }, [open, sdkReady, useInlineCardDrawer, clientId]);
+  }, [open, sdkReady, sessionMode, useInlineCardDrawer, clientId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

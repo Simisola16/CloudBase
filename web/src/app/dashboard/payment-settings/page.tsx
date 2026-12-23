@@ -130,10 +130,10 @@ export default function PaymentSettingsPage() {
     if (activeOrg) void load();
   }, [activeOrg?.id, load]);
 
-  // Preload encrypted card SDK with intent=authorize so "$1 auth + immediate void ($0 settled)" matches SDK intent
+  // Preload encrypted card SDK with vault=true so $0.00 Vault v3 card saving mounts instantly
   useEffect(() => {
     if (data?.paypalClientId) {
-      preloadPayPalCheckout(data.paypalClientId, data.paypalMode === 'live' ? 'live' : 'sandbox', 'authorize').catch(() => {});
+      preloadPayPalCheckout(data.paypalClientId, data.paypalMode === 'live' ? 'live' : 'sandbox', 'vault').catch(() => {});
     }
   }, [data?.paypalClientId, data?.paypalMode]);
 

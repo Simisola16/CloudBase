@@ -6,7 +6,7 @@ import { Badge, Button, CloudbaseLogo } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { apiRequest } from '../lib/api-client';
 
-export type PayPalSdkIntent = 'capture' | 'authorize' | 'subscription';
+export type PayPalSdkIntent = 'capture' | 'authorize' | 'subscription' | 'vault';
 
 declare global {
   interface Window {
@@ -96,9 +96,12 @@ export function preloadPayPalCheckout(
   window.paypal = undefined;
 
   const isSub = intent === 'subscription';
+  const isVault = intent === 'vault';
   const query = isSub
     ? `client-id=${encodeURIComponent(clientId)}&components=buttons&currency=USD&intent=subscription&vault=true&enable-funding=card`
-    : `client-id=${encodeURIComponent(clientId)}&components=card-fields,buttons&currency=USD&intent=${intent}&enable-funding=card`;
+    : isVault
+      ? `client-id=${encodeURIComponent(clientId)}&components=card-fields,buttons&currency=USD&vault=true&enable-funding=card`
+      : `client-id=${encodeURIComponent(clientId)}&components=card-fields,buttons&currency=USD&intent=${intent}&enable-funding=card`;
 
   const promise = new Promise<any>((resolve, reject) => {
     const script = document.createElement('script');
