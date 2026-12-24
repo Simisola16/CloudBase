@@ -57,23 +57,25 @@ interface ProviderOption {
   code: string;
   name: string;
   kind: string;
+  isEnabled?: boolean;
   availability: string;
   engines: string[];
   regions: Array<{ code: string; displayName: string }>;
 }
 
 /**
- * MongoDB Atlas-inspired Cluster Cards + Table view paired with a
- * CloudClusters-style 4-step Deployment Creation Wizard and 3-step Connect Modal.
+ * Cluster Cards + Table view paired with a 3-step Deployment Creation Wizard and Connect Modal.
  */
 export function DatabasesView({
   title,
   subtitle,
   providerFilter,
+  engineFilter,
 }: {
   title: string;
   subtitle: string;
   providerFilter?: string;
+  engineFilter?: string;
 }) {
   const router = useRouter();
   const { activeOrg } = useAuth();
@@ -86,30 +88,46 @@ export function DatabasesView({
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
   const [connectTarget, setConnectTarget] = useState<DatabaseRow | null>(null);
 
-  const [providerCode, setProviderCode] = useState(providerFilter ?? 'mongodb-atlas');
-  const [engine, setEngine] = useState('MONGODB');
-  const [region, setRegion] = useState('us-east');
+  const [providerCode, setProviderCode] = useState(providerFilter ?? 'databasemart-vps');
+  const [engine, setEngine] = useState(engineFilter ?? 'POSTGRESQL');
+  const [region, setRegion] = useState('us-central');
   const [name, setName] = useState('');
-  const [storageGb, setStorageGb] = useState('20');
+  const [storageGb, setStorageGb] = useState('10');
   const [highAvailability, setHighAvailability] = useState(false);
   const [creating, setCreating] = useState(false);
 
   const load = async () => {
     setLoading(true);
     try {
-      const q = providerFilter ? `?provider=${providerFilter}` : '';
+      const qs = new URLSearchParams();
+      if (providerFilter) qs.set('provider', providerFilter);
+      if (engineFilter) qs.set('engine', engineFilter);
+      const q = qs.toString() ? `?${qs.toString()}` : '';
       const [dbs, provs] = await Promise.all([
         apiRequest<DatabaseRow[]>(`/databases${q}`),
         apiRequest<ProviderOption[]>('/providers'),
       ]);
       setRows(dbs);
-      const dbProvs = provs.filter((p) => p.kind === 'DATABASE');
-      setProviders(dbProvs);
-      const initial = dbProvs.find((p) => p.code === (providerFilter ?? providerCode)) ?? dbProvs[0];
+      const allDbProvs = provs.filter((p) => p.kind === 'DATABASE');
+      const visibleProvs = providerFilter
+        ? allDbProvs.filter((p) => p.code === providerFilter)
+        : allDbProvs.filter((p) => p.isEnabled || p.availability === 'AVAILABLE');
+      const finalProvs =
+        visibleProvs.length > 0
+          ? visibleProvs
+          : allDbProvs.filter((p) => p.code === 'databasemart-vps').length > 0
+            ? allDbProvs.filter((p) => p.code === 'databasemart-vps')
+            : allDbProvs;
+      setProviders(finalProvs);
+      const initial =
+        finalProvs.find((p) => p.code === (providerFilter ?? providerCode)) ??
+        finalProvs.find((p) => p.code === 'databasemart-vps') ??
+        finalProvs[0];
       if (initial) {
         setProviderCode(initial.code);
-        setEngine(initial.engines[0] ?? 'POSTGRESQL');
-        setRegion(initial.regions[0]?.code ?? 'us-east');
+        const preferredEngine = engineFilter && initial.engines.includes(engineFilter) ? engineFilter : initial.engines[0];
+        setEngine(preferredEngine ?? 'POSTGRESQL');
+        setRegion(initial.regions[0]?.code ?? 'us-central');
       }
     } catch (err) {
       notify({ tone: 'error', title: 'Failed to load deployments', description: (err as Error).message });
@@ -120,7 +138,7 @@ export function DatabasesView({
 
   useEffect(() => {
     if (activeOrg) load();
-  }, [activeOrg?.id, providerFilter]);
+  }, [activeOrg?.id, providerFilter, engineFilter]);
 
   const selectedProvider = providers.find((p) => p.code === providerCode);
   const providerAvailable = selectedProvider?.availability === 'AVAILABLE';
@@ -225,7 +243,7 @@ export function DatabasesView({
             <EmptyState
               icon={<Database className="h-5 w-5" />}
               title="No database deployments yet"
-              description="Launch a managed MongoDB cluster, Supabase PostgreSQL project or Amazon RDS instance in minutes."
+              description="Launch a dedicated PostgreSQL, MySQL, or MongoDB database on Database Orbit in seconds."
               action={<Button onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" /> Build a Deployment</Button>}
             />
           ) : (
@@ -336,7 +354,11 @@ export function DatabasesView({
 
           {wizardStep === 1 && (
             <div className="space-y-4">
-              <div className="grid gap-2.5 sm:grid-cols-3">
+              <div
+                className={`grid gap-2.5 ${
+                  providers.length === 1 ? 'grid-cols-1' : providers.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'
+                }`}
+              >
                 {providers.map((p) => {
                   const sel = p.code === providerCode;
                   return (
@@ -345,21 +367,22 @@ export function DatabasesView({
                       type="button"
                       onClick={() => {
                         setProviderCode(p.code);
-                        setEngine(p.engines[0] ?? 'POSTGRESQL');
-                        setRegion(p.regions[0]?.code ?? 'us-east');
+                        const preferred = engineFilter && p.engines.includes(engineFilter) ? engineFilter : p.engines[0];
+                        setEngine(preferred ?? 'POSTGRESQL');
+                        setRegion(p.regions[0]?.code ?? 'us-central');
                       }}
-                      className={`min-w-0 overflow-hidden rounded-lg border p-3 text-left transition-colors ${
+                      className={`min-w-0 overflow-hidden rounded-lg border p-3.5 text-left transition-colors ${
                         sel ? 'border-[#3978F6] bg-[#3978F6]/10' : 'border-slate-200 dark:border-[#24344B]'
                       }`}
                     >
-                      <div className="truncate text-xs font-semibold text-slate-900 dark:text-white">{p.name}</div>
-                      <div className="mt-1 truncate font-mono text-[10px] text-slate-500">{p.engines.join(', ')}</div>
-                      <div className="mt-2 max-w-full overflow-hidden">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="truncate text-xs font-semibold text-slate-900 dark:text-white">{p.name}</div>
                         <StatusBadge
                           status={p.availability}
                           label={p.availability === 'AWAITING_CREDENTIALS' ? 'Awaiting Keys' : undefined}
                         />
                       </div>
+                      <div className="mt-1 truncate font-mono text-[10px] text-slate-500">{p.engines.join(' · ')}</div>
                     </button>
                   );
                 })}
@@ -368,7 +391,7 @@ export function DatabasesView({
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">Database Engine</label>
                 <Select value={engine} onChange={(e) => setEngine(e.target.value)}>
-                  {(selectedProvider?.engines ?? ['MONGODB', 'POSTGRESQL']).map((eng) => (
+                  {(selectedProvider?.engines ?? ['POSTGRESQL', 'MYSQL', 'MONGODB']).map((eng) => (
                     <option key={eng} value={eng}>{eng}</option>
                   ))}
                 </Select>

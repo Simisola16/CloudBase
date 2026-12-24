@@ -4,9 +4,9 @@ import { DatabasesView } from '../../../components/databases-view';
 export default function ClustersPage() {
   return (
     <DatabasesView
-      title="MongoDB Clusters"
-      subtitle="Managed MongoDB clusters orchestrated via MongoDB Atlas."
-      providerFilter="mongodb-atlas"
+      title="MongoDB Deployments"
+      subtitle="Managed MongoDB 7 instances running on dedicated Database Mart VPS infrastructure."
+      engineFilter="MONGODB"
     />
   );
 }

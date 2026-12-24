@@ -4,9 +4,9 @@ import { DatabasesView } from '../../../components/databases-view';
 export default function ProjectsPage() {
   return (
     <DatabasesView
-      title="Backend & PostgreSQL Projects"
-      subtitle="Managed platform projects backed by Supabase."
-      providerFilter="supabase"
+      title="PostgreSQL & SQL Projects"
+      subtitle="Managed PostgreSQL 16 and MySQL 8.0 instances running on Database Mart VPS infrastructure."
+      engineFilter="POSTGRESQL"
     />
   );
 }
