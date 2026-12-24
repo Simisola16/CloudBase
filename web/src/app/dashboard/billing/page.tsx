@@ -158,25 +158,31 @@ export default function BillingPage() {
     }
   }, [activeOrg?.id, load, notify]);
 
-  const startCheckout = async (plan: any, overrideInterval?: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'ANNUAL') => {
+  const startCheckout = async (
+    plan: any,
+    overrideInterval?: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'ANNUAL',
+    overrideAmountCents?: number | null,
+  ) => {
     const activeInterval = overrideInterval ?? interval;
     // Open embedded PCI-compliant Checkout Sheet directly on our website when PayPal is active
     if ((subData?.paymentProvider ?? 'paypal') === 'paypal' && subData?.paypalClientId) {
       const amountCents =
-        activeInterval === 'DAILY' && plan.dailyPriceCents != null
-          ? plan.dailyPriceCents
-          : activeInterval === 'WEEKLY' && plan.weeklyPriceCents != null
-            ? plan.weeklyPriceCents
-            : activeInterval === 'ANNUAL' && plan.annualPriceCents != null
-              ? plan.annualPriceCents
-              : plan.monthlyPriceCents;
+        overrideAmountCents != null
+          ? overrideAmountCents
+          : activeInterval === 'DAILY' && plan.dailyPriceCents != null
+            ? plan.dailyPriceCents
+            : activeInterval === 'WEEKLY' && plan.weeklyPriceCents != null
+              ? plan.weeklyPriceCents
+              : activeInterval === 'ANNUAL' && plan.annualPriceCents != null
+                ? plan.annualPriceCents
+                : plan.monthlyPriceCents;
       setCheckoutPlan({
         code: plan.code,
         name: plan.name,
         interval: activeInterval,
         amountCents,
-        monthlyPriceCents: plan.monthlyPriceCents,
-        annualDiscountPercent: plan.annualDiscountPercent,
+        monthlyPriceCents: overrideAmountCents ?? plan.monthlyPriceCents,
+        annualDiscountPercent: overrideAmountCents != null ? 0 : plan.annualDiscountPercent,
         description: plan.description,
         features: Array.isArray(plan.entitlements?.features) ? plan.entitlements.features : [],
         autoRenewRecommended: activeInterval === 'DAILY' || activeInterval === 'WEEKLY' || Boolean(subData?.autoPayEnabled),
@@ -322,6 +328,48 @@ export default function BillingPage() {
           </div>
         )}
 
+        {subData?.subscription?.status === 'INCOMPLETE' &&
+          subData?.subscription?.customPriceCents != null &&
+          subData.subscription.customPriceCents > 0 && (
+            <Card className="border-[#3978F6] bg-[#3978F6]/5">
+              <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="blue">Custom Assigned Plan</Badge>
+                    <span className="text-base font-semibold text-slate-900 dark:text-white">
+                      Database Orbit {subData.subscription.plan.name}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-2xl font-bold text-slate-900 dark:text-white">
+                      {formatUsd(subData.subscription.customPriceCents, { showCents: true })}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      USD / {String(subData.subscription.interval ?? 'MONTHLY').toLowerCase()}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
+                    An administrator has assigned this custom plan to your workspace. Complete card checkout below to activate immediately.
+                  </p>
+                </div>
+                <Button
+                  size="md"
+                  className="shrink-0"
+                  disabled={!subData?.billingConfigured}
+                  onClick={() =>
+                    startCheckout(
+                      subData.subscription.plan,
+                      subData.subscription.interval,
+                      subData.subscription.customPriceCents,
+                    )
+                  }
+                >
+                  <CreditCard className="h-4 w-4" /> Pay {formatUsd(subData.subscription.customPriceCents, { showCents: true })} &amp; Activate
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
         <Card>
           <CardHeader>
             <CardTitle>Current Subscription</CardTitle>
@@ -334,6 +382,12 @@ export default function BillingPage() {
                     <span className="text-lg font-semibold text-slate-900 dark:text-white">
                       {String(subData.subscription.plan.name ?? '').replace(/\s*Auto-Pay\b/gi, '').trim() || subData.subscription.plan.name}
                     </span>
+                    {subData.subscription.customPriceCents != null && (
+                      <Badge tone="blue">
+                        {formatUsd(subData.subscription.customPriceCents, { showCents: true })} /{' '}
+                        {String(subData.subscription.interval ?? 'MONTHLY').toLowerCase()}
+                      </Badge>
+                    )}
                     {subData.subscription.cancelAtPeriodEnd && (
                       <Badge tone="amber">Cancels at period end</Badge>
                     )}
@@ -352,7 +406,10 @@ export default function BillingPage() {
                     </div>
                   )}
                 </div>
-                <StatusBadge status={subData.subscription.status} />
+                <StatusBadge
+                  status={subData.subscription.status}
+                  label={subData.subscription.status === 'INCOMPLETE' ? 'Awaiting Payment' : undefined}
+                />
               </>
             ) : (
               <p className="text-slate-500 dark:text-[#A8B3C5]">
