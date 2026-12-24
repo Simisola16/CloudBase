@@ -2,9 +2,37 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, CreditCard, Download, FileText, RefreshCw, ShieldCheck, Wallet, Zap } from 'lucide-react';
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, StatusBadge, useToast, type Column } from '@cloudbase/ui';
-import { formatUsd } from '@cloudbase/shared';
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Cpu,
+  CreditCard,
+  Database,
+  Download,
+  Eye,
+  FileText,
+  Globe,
+  HardDrive,
+  RefreshCw,
+  ShieldCheck,
+  Wallet,
+  Zap,
+} from 'lucide-react';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  DataTable,
+  Modal,
+  StatusBadge,
+  useToast,
+  type Column,
+} from '@cloudbase/ui';
+import { formatGb, formatUsd } from '@cloudbase/shared';
 import { DashboardShell } from '../../../components/dashboard-shell';
 import { PayPalCardCheckoutModal, preloadPayPalCheckout, type CheckoutPlanSelection } from '../../../components/paypal-card-checkout';
 import { useAuth } from '../../../components/providers';
@@ -21,6 +49,13 @@ export default function BillingPage() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [submittingPlan, setSubmittingPlan] = useState<string | null>(null);
   const [checkoutPlan, setCheckoutPlan] = useState<CheckoutPlanSelection | null>(null);
+  const [detailsPlan, setDetailsPlan] = useState<{
+    plan: any;
+    interval: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'ANNUAL';
+    customPriceCents?: number | null;
+    isCurrent: boolean;
+    note?: string | null;
+  } | null>(null);
   const [interval, setInterval] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
 
   const load = useCallback(async () => {
@@ -404,24 +439,57 @@ export default function BillingPage() {
                 {subData.subscription.status === 'INCOMPLETE' &&
                 subData.subscription.customPriceCents != null &&
                 subData.subscription.customPriceCents > 0 ? (
-                  <Button
-                    size="md"
-                    className="shrink-0"
-                    disabled={!subData?.billingConfigured}
-                    onClick={() =>
-                      startCheckout(
-                        subData.subscription.plan,
-                        subData.subscription.interval,
-                        subData.subscription.customPriceCents,
-                      )
-                    }
-                  >
-                    <CreditCard className="h-4 w-4" /> Pay{' '}
-                    {formatUsd(subData.subscription.customPriceCents, { showCents: true })} &amp; Activate
-                  </Button>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Button
+                      size="md"
+                      variant="outline"
+                      onClick={() =>
+                        setDetailsPlan({
+                          plan: subData.subscription.plan,
+                          interval: subData.subscription.interval ?? 'MONTHLY',
+                          customPriceCents: subData.subscription.customPriceCents,
+                          isCurrent: false,
+                          note: subData.subscription.assignedNote,
+                        })
+                      }
+                    >
+                      <Eye className="h-4 w-4" /> View Details
+                    </Button>
+                    <Button
+                      size="md"
+                      disabled={!subData?.billingConfigured}
+                      onClick={() =>
+                        startCheckout(
+                          subData.subscription.plan,
+                          subData.subscription.interval,
+                          subData.subscription.customPriceCents,
+                        )
+                      }
+                    >
+                      <CreditCard className="h-4 w-4" /> Pay{' '}
+                      {formatUsd(subData.subscription.customPriceCents, { showCents: true })} &amp; Activate
+                    </Button>
+                  </div>
                 ) : (
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                    <CheckCircle2 className="h-4 w-4" /> Active Custom Plan
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setDetailsPlan({
+                          plan: subData.subscription.plan,
+                          interval: subData.subscription.interval ?? 'MONTHLY',
+                          customPriceCents: subData.subscription.customPriceCents,
+                          isCurrent: true,
+                          note: subData.subscription.assignedNote,
+                        })
+                      }
+                    >
+                      <Eye className="h-3.5 w-3.5" /> View Details
+                    </Button>
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="h-4 w-4" /> Active Custom Plan
+                    </div>
                   </div>
                 )}
               </CardContent>
@@ -501,6 +569,7 @@ export default function BillingPage() {
                   subData?.subscription?.status === 'ACTIVE' &&
                   subData?.subscription?.plan?.code === tp.code &&
                   subData?.subscription?.interval === planInterval;
+                const ent = tp.entitlements ?? {};
                 return (
                   <Card key={tp.code} className={isCurrent ? 'border-[#3978F6]' : 'border-slate-200 dark:border-[#24344B]'}>
                     <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -521,23 +590,33 @@ export default function BillingPage() {
                           <span className="text-xs text-slate-500">/ {isDaily ? 'day' : 'week'} USD</span>
                         </div>
                         <p className="text-xs text-slate-500 dark:text-[#A8B3C5]">
-                          {isDaily
-                            ? 'Billed daily in USD with instant PDF invoice delivery.'
-                            : 'Billed weekly in USD with instant PDF invoice delivery.'}
+                          {ent.maxDatabaseInstances != null
+                            ? `${ent.maxDatabaseInstances} DB${ent.maxDatabaseInstances === 1 ? '' : 's'}`
+                            : 'Managed DB'}{' '}
+                          · {ent.includedStorageGb != null ? `${formatGb(ent.includedStorageGb)} SSD` : 'SSD included'} ·{' '}
+                          {ent.includedTransferGb != null ? `${formatGb(ent.includedTransferGb)} transfer` : 'Unmetered'} · PostgreSQL, MySQL &amp; MongoDB
                         </p>
                       </div>
-                      <Button
-                        size="sm"
-                        className="shrink-0"
-                        loading={submittingPlan === tp.code}
-                        disabled={!subData?.billingConfigured || isCurrent}
-                        onClick={() => startCheckout(tp, planInterval)}
-                      >
-                        <CreditCard className="h-3.5 w-3.5" />
-                        {isCurrent
-                          ? 'Active Plan'
-                          : `Subscribe (${formatUsd(priceCents, { showCents: true })}/${isDaily ? 'day' : 'week'})`}
-                      </Button>
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setDetailsPlan({ plan: tp, interval: planInterval, isCurrent })}
+                        >
+                          <Eye className="h-3.5 w-3.5" /> View Details
+                        </Button>
+                        <Button
+                          size="sm"
+                          loading={submittingPlan === tp.code}
+                          disabled={!subData?.billingConfigured || isCurrent}
+                          onClick={() => startCheckout(tp, planInterval)}
+                        >
+                          <CreditCard className="h-3.5 w-3.5" />
+                          {isCurrent
+                            ? 'Active Plan'
+                            : `Subscribe (${formatUsd(priceCents, { showCents: true })}/${isDaily ? 'day' : 'week'})`}
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 );
@@ -575,45 +654,90 @@ export default function BillingPage() {
                   subData?.subscription?.status === 'ACTIVE' &&
                   subData?.subscription?.plan?.code === p.code &&
                   subData?.subscription?.interval === interval;
+                const ent = p.entitlements ?? {};
+                const previewFeatures: string[] = Array.isArray(ent.features) ? ent.features.slice(0, 3) : [];
                 return (
-                  <Card key={p.code} className={isCurrent ? 'border-[#3978F6]' : ''}>
-                    <CardContent className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="font-semibold text-slate-900 dark:text-white">{p.name}</div>
-                        {isCurrent && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#3978F6]">
-                            <CheckCircle2 className="h-3 w-3" /> Current
+                  <Card key={p.code} className={`flex flex-col justify-between ${isCurrent ? 'border-[#3978F6]' : ''}`}>
+                    <CardContent className="flex h-full flex-col justify-between space-y-4">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="font-semibold text-slate-900 dark:text-white">{p.name}</div>
+                          {isCurrent && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#3978F6]">
+                              <CheckCircle2 className="h-3 w-3" /> Current
+                            </span>
+                          )}
+                        </div>
+                        <div>
+                          <div className="text-2xl font-semibold text-slate-900 dark:text-white">
+                            {formatUsd(
+                              interval === 'ANNUAL' && p.annualPriceCents
+                                ? Math.round(p.annualPriceCents / 12)
+                                : p.monthlyPriceCents,
+                              { showCents: false },
+                            )}
+                            <span className="text-xs font-normal text-slate-500">/mo</span>
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                            {interval === 'ANNUAL' && p.annualPriceCents
+                              ? `Billed ${formatUsd(p.annualPriceCents, { showCents: false })} USD annually`
+                              : 'Billed monthly in USD'}
+                          </div>
+                        </div>
+
+                        {/* Quick Spec Summary */}
+                        <div className="flex flex-wrap gap-1.5 border-t border-slate-200 pt-2.5 text-[11px] dark:border-[#24344B]">
+                          <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700 dark:bg-[#16263E] dark:text-slate-200">
+                            {ent.maxDatabaseInstances != null
+                              ? `${ent.maxDatabaseInstances} DB${ent.maxDatabaseInstances === 1 ? '' : 's'}`
+                              : 'Custom DBs'}
                           </span>
+                          <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700 dark:bg-[#16263E] dark:text-slate-200">
+                            {ent.includedStorageGb != null ? `${formatGb(ent.includedStorageGb)} SSD` : 'Custom SSD'}
+                          </span>
+                          {ent.includedTransferGb != null && (
+                            <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700 dark:bg-[#16263E] dark:text-slate-200">
+                              {formatGb(ent.includedTransferGb)}
+                            </span>
+                          )}
+                        </div>
+
+                        {previewFeatures.length > 0 && (
+                          <ul className="space-y-1.5 text-[11px] text-slate-600 dark:text-[#A8B3C5]">
+                            {previewFeatures.map((feat) => (
+                              <li key={feat} className="flex items-start gap-1.5">
+                                <Check className="mt-0.5 h-3 w-3 shrink-0 text-[#3978F6]" />
+                                <span className="line-clamp-1">{feat}</span>
+                              </li>
+                            ))}
+                          </ul>
                         )}
                       </div>
-                      <div className="text-2xl font-semibold text-slate-900 dark:text-white">
-                        {formatUsd(
-                          interval === 'ANNUAL' && p.annualPriceCents
-                            ? Math.round(p.annualPriceCents / 12)
-                            : p.monthlyPriceCents,
-                          { showCents: false },
-                        )}
-                        <span className="text-xs font-normal text-slate-500">/mo</span>
+
+                      <div className="space-y-2 pt-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => setDetailsPlan({ plan: p, interval, isCurrent })}
+                        >
+                          <Eye className="h-3.5 w-3.5" /> View Details
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="w-full"
+                          loading={submittingPlan === p.code}
+                          disabled={!subData?.billingConfigured || isCurrent}
+                          onClick={() => startCheckout(p)}
+                        >
+                          <CreditCard className="h-3.5 w-3.5" />
+                          {isCurrent
+                            ? 'Active Plan'
+                            : subData?.subscription?.status === 'ACTIVE'
+                              ? 'Switch Plan'
+                              : 'Subscribe'}
+                        </Button>
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-                        {interval === 'ANNUAL' && p.annualPriceCents
-                          ? `Billed ${formatUsd(p.annualPriceCents)} USD annually`
-                          : 'Billed monthly in USD'}
-                      </div>
-                      <Button
-                        size="sm"
-                        className="w-full"
-                        loading={submittingPlan === p.code}
-                        disabled={!subData?.billingConfigured || isCurrent}
-                        onClick={() => startCheckout(p)}
-                      >
-                        <CreditCard className="h-3.5 w-3.5" />
-                        {isCurrent
-                          ? 'Active Plan'
-                          : subData?.subscription?.status === 'ACTIVE'
-                            ? 'Switch Plan'
-                            : 'Subscribe'}
-                      </Button>
                     </CardContent>
                   </Card>
                 );
@@ -637,6 +761,209 @@ export default function BillingPage() {
             emptyDescription="Paid USD invoices and downloadable PDF receipts appear here immediately after a verified payment."
           />
         </div>
+
+        {/* Plan Details Inspection Modal */}
+        <Modal
+          open={Boolean(detailsPlan)}
+          onClose={() => setDetailsPlan(null)}
+          title={
+            detailsPlan
+              ? `Database Orbit ${String(detailsPlan.plan.name ?? '').replace(/\s*Auto-Pay\b/gi, '').trim() || detailsPlan.plan.name} — Plan Details`
+              : 'Plan Details'
+          }
+          description={detailsPlan?.plan?.description ?? 'Full resource allocation, supported database engines, and billing details.'}
+          maxWidthClassName="max-w-xl"
+        >
+          {detailsPlan && (() => {
+            const { plan: dp, interval: dpInterval, customPriceCents: dpCustom, isCurrent: dpCurrent, note: dpNote } = detailsPlan;
+            const ent = dp.entitlements ?? {};
+            const rates = dp.overageRates ?? null;
+            const features: string[] = Array.isArray(ent.features) ? ent.features : [];
+            const isDaily = dpInterval === 'DAILY' && dp.dailyPriceCents != null;
+            const isWeekly = dpInterval === 'WEEKLY' && dp.weeklyPriceCents != null;
+            const isAnnual = dpInterval === 'ANNUAL' && dp.annualPriceCents != null && dpCustom == null;
+            const headlineCents =
+              dpCustom != null
+                ? dpCustom
+                : isDaily
+                  ? dp.dailyPriceCents
+                  : isWeekly
+                    ? dp.weeklyPriceCents
+                    : isAnnual
+                      ? Math.round(dp.annualPriceCents / 12)
+                      : dp.monthlyPriceCents;
+            const unitLabel =
+              dpCustom != null
+                ? `/ ${dpInterval.toLowerCase()} USD`
+                : isDaily
+                  ? '/ day USD'
+                  : isWeekly
+                    ? '/ week USD'
+                    : '/ month USD';
+            const formatEnum = (v?: string) =>
+              v
+                ? v
+                    .toLowerCase()
+                    .split('_')
+                    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                    .join(' ')
+                : 'Included';
+
+            return (
+              <div className="space-y-5 text-xs">
+                {/* Price Banner */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#3978F6]/30 bg-[#3978F6]/[0.06] p-4 dark:bg-[#3978F6]/10">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Badge tone="blue">{dpCustom != null ? 'Custom Assigned' : dpInterval}</Badge>
+                      {dpCurrent && <Badge tone="green">Current Active Plan</Badge>}
+                    </div>
+                    <div className="mt-1.5 flex items-baseline gap-1.5">
+                      <span className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                        {headlineCents != null
+                          ? formatUsd(headlineCents, { showCents: isDaily || isWeekly || dpCustom != null })
+                          : 'Custom'}
+                      </span>
+                      {headlineCents != null && (
+                        <span className="text-xs text-slate-500 dark:text-[#A8B3C5]">{unitLabel}</span>
+                      )}
+                    </div>
+                    {isAnnual && dp.annualPriceCents != null && (
+                      <p className="mt-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                        Billed {formatUsd(dp.annualPriceCents, { showCents: false })} USD annually ({dp.annualDiscountPercent ?? 17}% savings)
+                      </p>
+                    )}
+                  </div>
+                  <div className="text-right text-[11px] text-slate-600 dark:text-[#A8B3C5]">
+                    <div>Instant PDF invoice &amp; receipt</div>
+                    <div>Cancel or switch plans anytime</div>
+                  </div>
+                </div>
+
+                {dpNote && (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-[#24344B] dark:bg-[#08111F] dark:text-slate-200">
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Admin Note</div>
+                    {dpNote}
+                  </div>
+                )}
+
+                {/* 4 Resource Allocation Tiles */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-[#24344B] dark:bg-[#08111F]">
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                      <Database className="h-3.5 w-3.5 text-[#3978F6]" /> Managed Databases
+                    </div>
+                    <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                      {ent.maxDatabaseInstances != null
+                        ? `Up to ${ent.maxDatabaseInstances} instance${ent.maxDatabaseInstances === 1 ? '' : 's'}`
+                        : 'Custom Allocation'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-[#24344B] dark:bg-[#08111F]">
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                      <HardDrive className="h-3.5 w-3.5 text-[#3978F6]" /> Included SSD Storage
+                    </div>
+                    <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                      {ent.includedStorageGb != null ? `${formatGb(ent.includedStorageGb)} SSD` : 'Custom SSD'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-[#24344B] dark:bg-[#08111F]">
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                      <Globe className="h-3.5 w-3.5 text-[#3978F6]" /> Data Transfer
+                    </div>
+                    <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                      {ent.includedTransferGb != null ? `${formatGb(ent.includedTransferGb)} / mo` : 'Unmetered / Custom'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-[#24344B] dark:bg-[#08111F]">
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                      <Cpu className="h-3.5 w-3.5 text-[#3978F6]" /> Supported Engines
+                    </div>
+                    <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                      PostgreSQL · MySQL · MongoDB
+                    </div>
+                  </div>
+                </div>
+
+                {/* Full Feature Checklist */}
+                {features.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A8B3C5]">
+                      What&apos;s Included
+                    </div>
+                    <ul className="space-y-2 rounded-lg border border-slate-200 p-3.5 dark:border-[#24344B]">
+                      {features.map((feat) => (
+                        <li key={feat} className="flex items-start gap-2 text-slate-700 dark:text-slate-200">
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Capabilities Summary */}
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-slate-200 px-3.5 py-3 text-[11px] dark:border-[#24344B]">
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Backups</span>
+                    <span className="font-medium text-slate-900 dark:text-white">{formatEnum(ent.backups)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Monitoring</span>
+                    <span className="font-medium text-slate-900 dark:text-white">{formatEnum(ent.monitoring)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Support</span>
+                    <span className="font-medium text-slate-900 dark:text-white">{formatEnum(ent.support)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Team Access</span>
+                    <span className="font-medium text-slate-900 dark:text-white">
+                      {ent.teamCollaboration ? 'Included' : 'Owner Only'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Overage Rates (if applicable) */}
+                {rates && (rates.storagePerGbCents > 0 || rates.transferPerGbCents > 0) && (
+                  <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                    <strong>Overage rates (only if you exceed included limits):</strong>{' '}
+                    {formatUsd(rates.storagePerGbCents, { showCents: true })}/GB storage ·{' '}
+                    {formatUsd(rates.transferPerGbCents, { showCents: true })}/GB transfer
+                    {rates.extraInstanceCents > 0 ? ` · ${formatUsd(rates.extraInstanceCents, { showCents: true })}/extra DB` : ''}.
+                  </div>
+                )}
+
+                {/* Action Footer */}
+                <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4 dark:border-[#24344B]">
+                  <Button variant="outline" size="sm" onClick={() => setDetailsPlan(null)}>
+                    Close
+                  </Button>
+                  {!dpCurrent && (dpCustom == null || dpCustom > 0) && (
+                    <Button
+                      size="sm"
+                      disabled={!subData?.billingConfigured}
+                      onClick={() => {
+                        const target = detailsPlan;
+                        setDetailsPlan(null);
+                        void startCheckout(target.plan, target.interval, target.customPriceCents ?? undefined);
+                      }}
+                    >
+                      <CreditCard className="h-3.5 w-3.5" />
+                      {dpCustom != null
+                        ? `Pay ${formatUsd(dpCustom, { showCents: true })} & Activate`
+                        : isDaily || isWeekly
+                          ? `Subscribe (${formatUsd(headlineCents, { showCents: true })}/${isDaily ? 'day' : 'week'})`
+                          : subData?.subscription?.status === 'ACTIVE'
+                            ? `Switch to ${dp.name}`
+                            : `Subscribe to ${dp.name}`}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </Modal>
 
         {subData?.paypalClientId && (
           <PayPalCardCheckoutModal
