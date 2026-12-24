@@ -137,8 +137,14 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     });
     setUser(me.user);
     setOrganizations(me.organizations);
+    const urlOrg =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('org') : null;
     const saved = getActiveOrganizationId();
-    const valid = me.organizations.find((o) => o.id === saved) ?? me.organizations[0] ?? null;
+    const valid =
+      (urlOrg ? me.organizations.find((o) => o.id === urlOrg) : null) ??
+      me.organizations.find((o) => o.id === saved) ??
+      me.organizations[0] ??
+      null;
     if (valid) {
       setSelectedOrgId(valid.id);
       setActiveOrganizationId(valid.id);

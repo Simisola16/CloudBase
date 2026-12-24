@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Activity, CreditCard, Database, HardDrive, Plus, Server } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle, ErrorState, Skeleton, StatusBadge } from '@cloudbase/ui';
+import { Activity, CreditCard, Database, HardDrive, Plus, Server, Sparkles } from 'lucide-react';
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, ErrorState, Skeleton, StatusBadge } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { DashboardShell } from '../../components/dashboard-shell';
 import { UsageBarChart } from '../../components/usage-chart';
@@ -17,7 +17,17 @@ interface OverviewPayload {
   storageGb: number;
   bucketCount: number;
   transferGbMonth: number;
-  subscription: { planName: string; planCode: string; status: string; interval: string } | null;
+  subscription: {
+    id?: string;
+    planName: string;
+    planCode: string;
+    status: string;
+    interval: string;
+    isCustomPricing?: boolean;
+    customPriceCents?: number | null;
+    currentPeriodEnd?: string | null;
+    assignedNote?: string | null;
+  } | null;
   spendEstimatedCents: number;
   spendFinalizedCents: number;
   databaseHealth: Array<{ id: string; name: string; status: string; engine: string; region: string; provider: string }>;
@@ -53,6 +63,15 @@ export default function DashboardOverviewPage() {
     }
   }, [activeOrg?.id, authLoading]);
 
+  useEffect(() => {
+    if (!activeOrg) return;
+    const onFocus = () => {
+      void load();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [activeOrg?.id]);
+
   return (
     <DashboardShell>
       <div className="space-y-6">
@@ -78,6 +97,77 @@ export default function DashboardOverviewPage() {
           <ErrorState message={error} onRetry={load} />
         ) : data ? (
           <>
+            {data.subscription &&
+              (data.subscription.customPriceCents != null || data.subscription.isCustomPricing) && (
+                <Card
+                  className={
+                    data.subscription.status === 'INCOMPLETE'
+                      ? 'border-[#3978F6] bg-[#3978F6]/5'
+                      : 'border-emerald-500/40 bg-emerald-500/5'
+                  }
+                >
+                  <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone={data.subscription.status === 'INCOMPLETE' ? 'blue' : 'green'}>
+                          <Sparkles className="mr-1 inline h-3 w-3" />
+                          {data.subscription.status === 'INCOMPLETE'
+                            ? 'Custom Plan Assigned — Ready to Activate'
+                            : 'Active Custom Plan'}
+                        </Badge>
+                        <span className="text-base font-semibold text-slate-900 dark:text-white">
+                          Database Orbit {data.subscription.planName}
+                        </span>
+                      </div>
+                      {data.subscription.customPriceCents != null && (
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-2xl font-bold text-slate-900 dark:text-white">
+                            {data.subscription.customPriceCents === 0
+                              ? '$0.00'
+                              : formatUsd(data.subscription.customPriceCents, { showCents: true })}
+                          </span>
+                          <span className="text-xs text-slate-500 dark:text-[#A8B3C5]">
+                            {data.subscription.customPriceCents === 0
+                              ? 'USD (Complimentary Admin Plan)'
+                              : `USD / ${String(data.subscription.interval ?? 'MONTHLY').toLowerCase()}`}
+                          </span>
+                        </div>
+                      )}
+                      {data.subscription.assignedNote && (
+                        <p className="text-xs text-slate-700 dark:text-slate-300">
+                          {data.subscription.assignedNote}
+                        </p>
+                      )}
+                      <p className="text-xs text-slate-500 dark:text-[#A8B3C5]">
+                        {data.subscription.status === 'INCOMPLETE'
+                          ? 'Your custom-priced plan is ready in Billing. Complete card checkout to activate immediately.'
+                          : data.subscription.currentPeriodEnd
+                            ? `Active through ${new Date(data.subscription.currentPeriodEnd).toLocaleDateString()}.`
+                            : 'Your custom infrastructure plan is active for this workspace.'}
+                      </p>
+                    </div>
+                    <div className="shrink-0">
+                      {data.subscription.status === 'INCOMPLETE' &&
+                      data.subscription.customPriceCents != null &&
+                      data.subscription.customPriceCents > 0 ? (
+                        <Link href="/dashboard/billing?payCustom=1">
+                          <Button size="md">
+                            <CreditCard className="h-4 w-4" /> Pay{' '}
+                            {formatUsd(data.subscription.customPriceCents, { showCents: true })} &amp; Activate
+                          </Button>
+                        </Link>
+                      ) : (
+                        <Link href="/dashboard/billing">
+                          <Button size="sm" variant="outline">
+                            Manage Plan in Billing
+                          </Button>
+                        </Link>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Card>
                 <CardContent className="space-y-1.5">
@@ -100,7 +190,7 @@ export default function DashboardOverviewPage() {
                   </div>
                   <div className="text-2xl font-semibold text-slate-900 dark:text-white">{data.storageGb} GB</div>
                   <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-                    {data.bucketCount} R2 buckets · {data.transferGbMonth} GB transfer
+                    {data.bucketCount} storage buckets · {data.transferGbMonth} GB transfer
                   </div>
                 </CardContent>
               </Card>
@@ -114,9 +204,20 @@ export default function DashboardOverviewPage() {
                   <div className="text-2xl font-semibold text-slate-900 dark:text-white">
                     {data.subscription?.planName ?? 'None'}
                   </div>
-                  <div className="text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                     {data.subscription ? (
-                      <StatusBadge status={data.subscription.status} />
+                      <>
+                        <StatusBadge
+                          status={data.subscription.status}
+                          label={data.subscription.status === 'INCOMPLETE' ? 'Awaiting Payment' : undefined}
+                        />
+                        {data.subscription.customPriceCents != null && (
+                          <span className="font-mono font-semibold text-[#3978F6] dark:text-[#55A6FF]">
+                            {formatUsd(data.subscription.customPriceCents, { showCents: true })}/
+                            {String(data.subscription.interval ?? 'MONTHLY').toLowerCase()}
+                          </span>
+                        )}
+                      </>
                     ) : (
                       <Link href="/dashboard/billing" className="text-[#3978F6] hover:underline">
                         Select a plan &rarr;

@@ -45,6 +45,35 @@ export default function BillingPage() {
     if (activeOrg) void load();
   }, [activeOrg?.id, load]);
 
+  useEffect(() => {
+    if (!activeOrg) return;
+    const onFocus = () => {
+      void load();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [activeOrg?.id, load]);
+
+  // Auto-open card checkout if client followed the "Review & Pay" email link (?payCustom=1)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !subData?.subscription || checkoutPlan) return;
+    const params = new URLSearchParams(window.location.search);
+    if (
+      params.get('payCustom') === '1' &&
+      subData.subscription.status === 'INCOMPLETE' &&
+      subData.subscription.customPriceCents != null &&
+      subData.subscription.customPriceCents > 0 &&
+      subData.billingConfigured
+    ) {
+      window.history.replaceState({}, '', '/dashboard/billing');
+      void startCheckout(
+        subData.subscription.plan,
+        subData.subscription.interval,
+        subData.subscription.customPriceCents,
+      );
+    }
+  }, [subData, checkoutPlan]);
+
   // Warm up the encrypted card SDK silently in the background as soon as Billing loads so clicking Subscribe is instant
   useEffect(() => {
     if (subData?.paypalClientId) {
@@ -328,44 +357,73 @@ export default function BillingPage() {
           </div>
         )}
 
-        {subData?.subscription?.status === 'INCOMPLETE' &&
-          subData?.subscription?.customPriceCents != null &&
-          subData.subscription.customPriceCents > 0 && (
-            <Card className="border-[#3978F6] bg-[#3978F6]/5">
+        {subData?.subscription &&
+          (subData.subscription.customPriceCents != null || subData.subscription.plan?.isCustomPricing) && (
+            <Card
+              className={
+                subData.subscription.status === 'INCOMPLETE'
+                  ? 'border-[#3978F6] bg-[#3978F6]/5'
+                  : 'border-emerald-500/40 bg-emerald-500/5'
+              }
+            >
               <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="blue">Custom Assigned Plan</Badge>
+                    <Badge tone={subData.subscription.status === 'INCOMPLETE' ? 'blue' : 'green'}>
+                      {subData.subscription.status === 'INCOMPLETE'
+                        ? 'Custom Assigned Plan — Awaiting Payment'
+                        : 'Custom Assigned Plan — Active'}
+                    </Badge>
                     <span className="text-base font-semibold text-slate-900 dark:text-white">
                       Database Orbit {subData.subscription.plan.name}
                     </span>
                   </div>
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl font-bold text-slate-900 dark:text-white">
-                      {formatUsd(subData.subscription.customPriceCents, { showCents: true })}
-                    </span>
-                    <span className="text-xs text-slate-500">
-                      USD / {String(subData.subscription.interval ?? 'MONTHLY').toLowerCase()}
-                    </span>
-                  </div>
+                  {subData.subscription.customPriceCents != null && (
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-2xl font-bold text-slate-900 dark:text-white">
+                        {formatUsd(subData.subscription.customPriceCents, { showCents: true })}
+                      </span>
+                      <span className="text-xs text-slate-500 dark:text-[#A8B3C5]">
+                        {subData.subscription.customPriceCents === 0
+                          ? 'USD (Complimentary Admin-Granted Plan)'
+                          : `USD / ${String(subData.subscription.interval ?? 'MONTHLY').toLowerCase()}`}
+                      </span>
+                    </div>
+                  )}
+                  {subData.subscription.assignedNote && (
+                    <p className="rounded-md border border-slate-200/80 bg-white/70 px-3 py-2 text-xs text-slate-700 dark:border-[#24344B] dark:bg-[#08111F]/70 dark:text-slate-200">
+                      {subData.subscription.assignedNote}
+                    </p>
+                  )}
                   <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-                    An administrator has assigned this custom plan to your workspace. Complete card checkout below to activate immediately.
+                    {subData.subscription.status === 'INCOMPLETE'
+                      ? 'An administrator has assigned this custom plan to your workspace. Complete card checkout to activate immediately.'
+                      : 'This custom-priced plan was assigned by Database Orbit administration and is currently active for your workspace.'}
                   </p>
                 </div>
-                <Button
-                  size="md"
-                  className="shrink-0"
-                  disabled={!subData?.billingConfigured}
-                  onClick={() =>
-                    startCheckout(
-                      subData.subscription.plan,
-                      subData.subscription.interval,
-                      subData.subscription.customPriceCents,
-                    )
-                  }
-                >
-                  <CreditCard className="h-4 w-4" /> Pay {formatUsd(subData.subscription.customPriceCents, { showCents: true })} &amp; Activate
-                </Button>
+                {subData.subscription.status === 'INCOMPLETE' &&
+                subData.subscription.customPriceCents != null &&
+                subData.subscription.customPriceCents > 0 ? (
+                  <Button
+                    size="md"
+                    className="shrink-0"
+                    disabled={!subData?.billingConfigured}
+                    onClick={() =>
+                      startCheckout(
+                        subData.subscription.plan,
+                        subData.subscription.interval,
+                        subData.subscription.customPriceCents,
+                      )
+                    }
+                  >
+                    <CreditCard className="h-4 w-4" /> Pay{' '}
+                    {formatUsd(subData.subscription.customPriceCents, { showCents: true })} &amp; Activate
+                  </Button>
+                ) : (
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    <CheckCircle2 className="h-4 w-4" /> Active Custom Plan
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}

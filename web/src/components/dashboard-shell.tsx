@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button, CloudbaseLogo, Select } from '@cloudbase/ui';
+import { formatUsd } from '@cloudbase/shared';
 import { useAuth, useCommandPalette, useTheme } from './providers';
 import { apiRequest } from '../lib/api-client';
 
@@ -106,14 +107,40 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [pendingCustomPlan, setPendingCustomPlan] = useState<{
+    planName: string;
+    customPriceCents: number;
+    interval: string;
+  } | null>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
   const isAdmin = Boolean(user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role));
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !activeOrg) return;
     apiRequest<any[]>('/notifications').then(setNotifications).catch(() => {});
-  }, [user?.id, activeOrg?.id]);
+    apiRequest<{
+      subscription?: {
+        status: string;
+        interval: string;
+        customPriceCents?: number | null;
+        plan?: { name?: string };
+      } | null;
+    }>('/billing/subscription')
+      .then((res) => {
+        const sub = res?.subscription;
+        if (sub && sub.status === 'INCOMPLETE' && sub.customPriceCents != null && sub.customPriceCents > 0) {
+          setPendingCustomPlan({
+            planName: sub.plan?.name ?? 'Custom Plan',
+            customPriceCents: sub.customPriceCents,
+            interval: sub.interval ?? 'MONTHLY',
+          });
+        } else {
+          setPendingCustomPlan(null);
+        }
+      })
+      .catch(() => setPendingCustomPlan(null));
+  }, [user?.id, activeOrg?.id, pathname]);
 
   // Close notifications popover on outside click or Escape
   useEffect(() => {
@@ -313,6 +340,27 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </header>
+
+        {pendingCustomPlan && pathname !== '/dashboard/billing' && (
+          <div className="border-b border-[#3978F6]/30 bg-[#3978F6]/10 px-4 py-2.5 lg:px-6">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100">
+                <CreditCard className="h-4 w-4 shrink-0 text-[#3978F6]" />
+                <span>
+                  A custom <strong>{pendingCustomPlan.planName}</strong> (
+                  <strong className="font-mono">
+                    {formatUsd(pendingCustomPlan.customPriceCents, { showCents: true })} /{' '}
+                    {pendingCustomPlan.interval.toLowerCase()}
+                  </strong>
+                  ) has been assigned to <strong>{activeOrg?.name}</strong>.
+                </span>
+              </div>
+              <Link href="/dashboard/billing?payCustom=1">
+                <Button size="sm">Review &amp; Activate Plan →</Button>
+              </Link>
+            </div>
+          </div>
+        )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
       </div>
