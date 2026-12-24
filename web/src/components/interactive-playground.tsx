@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { ArrowRight, Check, Play, RotateCcw, Terminal, XCircle } from 'lucide-react';
 import { Badge, Button, CodeBlock, Select } from '@cloudbase/ui';
 
-type ProviderKey = 'mongodb-atlas' | 'supabase' | 'aws-rds' | 'cloudflare-r2';
+type ProviderKey = 'postgresql' | 'mysql' | 'mongodb';
 
 interface ProviderProfile {
-  code: ProviderKey;
+  code: string;
   name: string;
   engines: string[];
   regions: Array<{ code: string; label: string }>;
@@ -23,74 +23,61 @@ interface ProviderProfile {
 }
 
 const PROFILES: Record<ProviderKey, ProviderProfile> = {
-  'mongodb-atlas': {
-    code: 'mongodb-atlas',
-    name: 'MongoDB Atlas',
-    engines: ['MONGODB'],
-    regions: [
-      { code: 'us-east', label: 'US East (N. Virginia)' },
-      { code: 'eu-west', label: 'EU West (Ireland)' },
-      { code: 'ap-southeast', label: 'Asia Pacific (Singapore)' },
-    ],
-    tiers: { starter: 'M10', growth: 'M20', professional: 'M30', business: 'M40' },
-    capabilities: { manualBackups: true, pitr: false, dbUsers: true, networkRules: true },
-    endpoint: '/v1/databases',
-  },
-  supabase: {
-    code: 'supabase',
-    name: 'Supabase',
+  postgresql: {
+    code: 'orbit-cloud',
+    name: 'PostgreSQL 16',
     engines: ['POSTGRESQL'],
     regions: [
-      { code: 'us-east', label: 'US East (N. Virginia)' },
-      { code: 'eu-central', label: 'EU Central (Frankfurt)' },
-      { code: 'ap-southeast', label: 'Asia Pacific (Singapore)' },
+      { code: 'us-central', label: 'US Central (Dallas, TX)' },
+      { code: 'us-east', label: 'US East (New York)' },
+      { code: 'eu-west', label: 'EU West (London)' },
     ],
-    tiers: { starter: 'micro', growth: 'small', professional: 'medium', business: 'large' },
-    capabilities: { manualBackups: false, pitr: false, dbUsers: false, networkRules: false },
+    tiers: { starter: '1 vCPU · 1 GB', growth: '2 vCPU · 2 GB', professional: '4 vCPU · 4 GB', business: '6 vCPU · 8 GB' },
+    capabilities: { manualBackups: true, pitr: false, dbUsers: true, networkRules: false },
     endpoint: '/v1/databases',
   },
-  'aws-rds': {
-    code: 'aws-rds',
-    name: 'Amazon RDS',
-    engines: ['POSTGRESQL', 'MYSQL'],
+  mysql: {
+    code: 'orbit-cloud',
+    name: 'MySQL 8.0',
+    engines: ['MYSQL'],
     regions: [
-      { code: 'us-east', label: 'US East (us-east-1)' },
-      { code: 'us-west', label: 'US West (us-west-2)' },
-      { code: 'eu-west', label: 'EU West (eu-west-1)' },
+      { code: 'us-central', label: 'US Central (Dallas, TX)' },
+      { code: 'us-east', label: 'US East (New York)' },
+      { code: 'eu-west', label: 'EU West (London)' },
     ],
-    tiers: { starter: 'db.t4g.micro', growth: 'db.t4g.small', professional: 'db.m6g.large', business: 'db.m6g.xlarge' },
-    capabilities: { manualBackups: true, pitr: true, dbUsers: false, networkRules: false },
+    tiers: { starter: '1 vCPU · 1 GB', growth: '2 vCPU · 2 GB', professional: '4 vCPU · 4 GB', business: '6 vCPU · 8 GB' },
+    capabilities: { manualBackups: true, pitr: false, dbUsers: true, networkRules: false },
     endpoint: '/v1/databases',
   },
-  'cloudflare-r2': {
-    code: 'cloudflare-r2',
-    name: 'Cloudflare R2',
-    engines: ['OBJECT_STORAGE'],
+  mongodb: {
+    code: 'orbit-cloud',
+    name: 'MongoDB 7',
+    engines: ['MONGODB'],
     regions: [
-      { code: 'auto', label: 'Automatic Location' },
-      { code: 'enam', label: 'Eastern North America' },
-      { code: 'weur', label: 'Western Europe' },
+      { code: 'us-central', label: 'US Central (Dallas, TX)' },
+      { code: 'us-east', label: 'US East (New York)' },
+      { code: 'eu-west', label: 'EU West (London)' },
     ],
-    tiers: { starter: 'Standard', growth: 'Standard', professional: 'Standard', business: 'Standard' },
-    capabilities: { manualBackups: false, pitr: false, dbUsers: false, networkRules: false },
-    endpoint: '/v1/storage/buckets',
+    tiers: { starter: '1 vCPU · 1 GB', growth: '2 vCPU · 2 GB', professional: '4 vCPU · 4 GB', business: '6 vCPU · 8 GB' },
+    capabilities: { manualBackups: true, pitr: false, dbUsers: true, networkRules: false },
+    endpoint: '/v1/databases',
   },
 };
 
 const LIFECYCLE_STAGES = [
   { state: 'PENDING', label: 'Validate Auth, Quota & Subscription' },
-  { state: 'QUEUED', label: 'Persist Idempotent Job -> BullMQ' },
-  { state: 'PROVISIONING', label: 'Invoke Adapter & Poll Provider State' },
-  { state: 'ACTIVE', label: 'Provider Confirmed Ready & Audited' },
+  { state: 'QUEUED', label: 'Persist Idempotent Job' },
+  { state: 'PROVISIONING', label: 'Allocate Volume & Verify Readiness' },
+  { state: 'ACTIVE', label: 'Database Confirmed Ready & Audited' },
 ];
 
 export function InteractivePlayground() {
-  const [provider, setProvider] = useState<ProviderKey>('mongodb-atlas');
-  const [engine, setEngine] = useState('MONGODB');
-  const [region, setRegion] = useState('us-east');
+  const [provider, setProvider] = useState<ProviderKey>('postgresql');
+  const [engine, setEngine] = useState('POSTGRESQL');
+  const [region, setRegion] = useState('us-central');
   const [plan, setPlan] = useState<'starter' | 'growth' | 'professional' | 'business'>('growth');
   const [name, setName] = useState('orders-production');
-  const [highAvailability, setHighAvailability] = useState(true);
+  const [highAvailability, setHighAvailability] = useState(false);
   const [simStep, setSimStep] = useState<number>(-1);
 
   const profile = PROFILES[provider];
@@ -108,10 +95,8 @@ export function InteractivePlayground() {
     return () => clearTimeout(timer);
   }, [simStep]);
 
-  const isBucket = provider === 'cloudflare-r2';
-  const payloadObj = isBucket
-    ? { name, region, access: 'PRIVATE' }
-    : { provider, engine, name, region, plan, highAvailability };
+  const isBucket = false;
+  const payloadObj = { provider: profile.code, engine, name, region, plan, highAvailability };
   const payloadJson = JSON.stringify(payloadObj, null, 2);
 
   const snippets = [

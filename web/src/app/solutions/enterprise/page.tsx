@@ -7,7 +7,7 @@ import { PublicShell } from '../../../components/public-shell';
 const ENTERPRISE_PILLARS = [
   { icon: Building2, title: 'Multi-Organization Workspaces', desc: 'Segregate environments, business units and client workloads with strict tenant isolation at every API boundary.' },
   { icon: Users, title: 'Granular Role-Based Access Control', desc: 'Assign Organization Owner, Admin, Developer, Billing Manager and Customer roles with scoped API keys.' },
-  { icon: Server, title: 'Dedicated Provider Architecture', desc: 'Configure custom provider capacity limits, VPC security groups for Amazon RDS and dedicated Atlas tiers.' },
+  { icon: Server, title: 'Dedicated Node Architecture', desc: 'Allocate dedicated Database Orbit Cloud servers with custom CPU/RAM capacity limits and isolated customer networking.' },
   { icon: Lock, title: 'Security & Audit Governance', desc: 'Mandatory MFA enforcement, AES-256-GCM encrypted credentials at rest and immutable administrative audit logs.' },
   { icon: Shield, title: 'Custom Service Agreements', desc: 'Tailored billing schedules, custom USD enterprise offers, budget thresholds and dedicated support channels.' },
 ];

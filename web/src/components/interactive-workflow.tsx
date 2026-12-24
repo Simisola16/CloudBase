@@ -16,11 +16,11 @@ const WORKFLOW_STEPS = [
   },
   {
     num: '02',
-    title: 'Select Provider & Engine',
-    summary: 'Pick from enabled external providers — MongoDB Atlas, Supabase, Amazon RDS or Cloudflare R2.',
+    title: 'Select Engine & Region',
+    summary: 'Pick PostgreSQL 16, MySQL 8.0, or MongoDB 7 on Database Orbit Cloud with your target region.',
     detail:
-      'Database Orbit reads live provider availability and declared capabilities from the Provider Registry. Unconfigured providers are transparently marked Awaiting Credentials rather than failing silently.',
-    artifact: 'GET /v1/providers -> Capabilities + Enabled Regions + Tier Mappings',
+      'Database Orbit validates active capacity and available compute quotas automatically, allocating a dedicated isolated volume and port for every deployment.',
+    artifact: 'GET /v1/providers -> Engines + Enabled Regions + Compute Specs',
   },
   {
     num: '03',
@@ -118,9 +118,9 @@ const CONSOLE_VIEWS = [
       'Filter deployments by provider, engine, region or state. Inspect live hostnames, rotate credentials, configure CIDR rules and require typed confirmation before deleting resources.',
     bullets: ['Tenant-isolated workspaces via X-Organization-Id', 'Explicit capability badges per provider', 'Typed resource-name confirmation for destructive actions'],
     rows: [
-      ['orders-prod', 'MongoDB Atlas', 'us-east', 'M20', 'ACTIVE'],
-      ['core-postgres', 'Supabase', 'eu-central', 'small', 'ACTIVE'],
-      ['ledger-rds', 'Amazon RDS', 'us-west', 'db.m6g.large', 'PROVISIONING'],
+      ['core-postgres', 'Database Orbit Cloud', 'us-central', 'PostgreSQL 16', 'ACTIVE'],
+      ['orders-mysql', 'Database Orbit Cloud', 'us-east', 'MySQL 8.0', 'ACTIVE'],
+      ['events-mongo', 'Database Orbit Cloud', 'eu-west', 'MongoDB 7', 'PROVISIONING'],
     ],
   },
   {
@@ -160,9 +160,9 @@ const CONSOLE_VIEWS = [
       'Track manual and scheduled snapshots alongside full restoration history. Point-in-time recovery is surfaced exclusively on providers and tiers that genuinely support it.',
     bullets: ['Backups never marked COMPLETED prior to provider confirmation', 'Automatic final snapshot protection on RDS deletion', 'Documented shared responsibility between Database Orbit & providers'],
     rows: [
-      ['snap-atlas-01', 'MongoDB Atlas (M20)', 'Manual Snapshot', '7d retention', 'COMPLETED'],
-      ['snap-rds-daily', 'Amazon RDS (PG)', 'Automated + PITR', '14d retention', 'COMPLETED'],
-      ['supabase-auto', 'Supabase Project', 'Provider-Managed', 'Platform', 'MANAGED'],
+      ['bk_pg_daily01', 'PostgreSQL 16 (pg_dump)', 'Compressed Snapshot', '14d retention', 'COMPLETED'],
+      ['bk_my_daily02', 'MySQL 8.0 (mysqldump)', 'Compressed Snapshot', '14d retention', 'COMPLETED'],
+      ['bk_mg_manual3', 'MongoDB 7 (mongodump)', 'Manual Archive', '30d retention', 'COMPLETED'],
     ],
   },
 ];
@@ -243,24 +243,24 @@ export function ConsolePreviewTabs() {
 
 const FAQS = [
   {
-    q: 'Does Database Orbit own the underlying database servers?',
-    a: 'No. Database Orbit strictly separates its control plane (identity, workspaces, billing, provisioning, metering and auditing) from external data planes. Your databases and object storage run directly on configured infrastructure providers such as MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2.',
+    q: 'How are customer databases isolated on Database Orbit Cloud?',
+    a: 'Every deployment runs in its own isolated container with a dedicated persistent volume, private engine credentials, strict CPU/memory quotas, and a dedicated TCP port — completely separated from other workspaces and tenants.',
   },
   {
-    q: 'What happens if a provider integration does not have credentials configured yet?',
-    a: 'Database Orbit marks the provider as Awaiting Credentials in the console, public status page and API responses. Provisioning requests return a clear 409 PROVIDER_UNCONFIGURED error rather than faking success.',
+    q: 'How quickly does a new PostgreSQL, MySQL or MongoDB instance come online?',
+    a: 'Database Orbit allocates storage, launches the database engine, runs a live engine readiness ping (pg_isready / mysqladmin / mongosh), and marks your deployment ACTIVE as soon as connections are confirmed — typically within seconds.',
   },
   {
-    q: 'How are provider API credentials and database secrets protected?',
-    a: 'All provider credentials, MFA secrets and initial database passwords are encrypted at rest with AES-256-GCM (unique 12-byte IV per payload). Only Super Administrators can write provider credentials, raw secrets are never returned to browsers, and structured logs redact sensitive fields automatically.',
+    q: 'How are database credentials and API secrets protected?',
+    a: 'All infrastructure credentials, MFA secrets and generated database passwords are encrypted at rest with AES-256-GCM (unique 12-byte IV per payload). Scoped API keys are SHA-256 hashed and structured logs redact sensitive fields automatically.',
   },
   {
-    q: 'Why do Database Orbit retail plans map differently per provider?',
-    a: 'Every cloud vendor packages compute and storage differently. Administrators configure per-provider tier mappings and cost estimates on each USD retail plan so Database Orbit can enforce transparent quotas and reconcile margins accurately.',
+    q: 'Can I scale my database CPU, RAM or plan without recreating it?',
+    a: 'Yes. Upgrade or switch plans directly from Billing and adjust instance compute allocations live without losing your persistent volume data.',
   },
   {
-    q: 'How are backups and point-in-time recovery handled?',
-    a: 'Backup features are enabled strictly where the selected provider and tier support them (for example, dedicated M10+ Atlas tiers or Amazon RDS snapshots). Database Orbit never reports a backup as COMPLETED until confirmed by the external provider.',
+    q: 'How are backups and restores verified?',
+    a: 'Database Orbit runs real pg_dump, mysqldump and mongodump compressed archives directly against your instance and only marks a backup COMPLETED after verifying the archive on disk. Restores require typing the deployment name to prevent accidents.',
   },
 ];
 

@@ -43,59 +43,59 @@ interface PreviewDeployment {
 
 const PREVIEW_DEPLOYMENTS: PreviewDeployment[] = [
   {
-    id: 'prod-mongo-primary',
-    stack: 'mongodb',
-    name: 'prod-mongo-primary',
-    provider: 'MongoDB Atlas',
-    providerCode: 'mongodb-atlas',
-    engineLabel: 'MongoDB 8.0',
-    tier: 'M20 Replica Set',
-    region: 'us-east-1',
-    topology: ['Primary', 'Secondary', 'Secondary'],
-    host: 'prod-mongo.a1b2c.mongodb.net',
-    port: 27017,
-    icon: Server,
-  },
-  {
     id: 'core-postgres-app',
     stack: 'postgresql',
     name: 'core-postgres-app',
-    provider: 'Supabase',
-    providerCode: 'supabase',
+    provider: 'Database Orbit Cloud',
+    providerCode: 'orbit-cloud',
     engineLabel: 'PostgreSQL 16',
-    tier: 'Small · Pooler + Auth',
-    region: 'eu-west-1',
-    topology: ['Postgres', 'Pooler', 'Realtime'],
-    host: 'db.proj-core.supabase.co',
-    port: 5432,
+    tier: '2 vCPU · 2 GB RAM',
+    region: 'us-central',
+    topology: ['Dedicated Volume', 'pg_dump Backups'],
+    host: 'us1.db.databaseorbit.com',
+    port: 20001,
     icon: Database,
   },
   {
-    id: 'ledger-rds-mysql',
+    id: 'ledger-mysql-prod',
     stack: 'mysql',
-    name: 'ledger-rds-mysql',
-    provider: 'Amazon RDS',
-    providerCode: 'aws-rds',
+    name: 'ledger-mysql-prod',
+    provider: 'Database Orbit Cloud',
+    providerCode: 'orbit-cloud',
     engineLabel: 'MySQL 8.0',
-    tier: 'db.m6g.large · PITR',
-    region: 'us-west-2',
-    topology: ['VPC Private', 'KMS Encrypted'],
-    host: 'ledger-rds.cw8x9.us-west-2.rds.amazonaws.com',
-    port: 3306,
+    tier: '4 vCPU · 4 GB RAM',
+    region: 'us-east',
+    topology: ['Isolated Node', 'mysqldump Snapshots'],
+    host: 'us2.db.databaseorbit.com',
+    port: 20002,
     icon: Cpu,
   },
   {
-    id: 'media-assets-r2',
+    id: 'prod-mongo-primary',
+    stack: 'mongodb',
+    name: 'prod-mongo-primary',
+    provider: 'Database Orbit Cloud',
+    providerCode: 'orbit-cloud',
+    engineLabel: 'MongoDB 7.0',
+    tier: '2 vCPU · 2 GB RAM',
+    region: 'eu-west',
+    topology: ['Document Store', 'Live Telemetry'],
+    host: 'eu1.db.databaseorbit.com',
+    port: 20003,
+    icon: Server,
+  },
+  {
+    id: 'analytics-pg-read',
     stack: 'storage',
-    name: 'media-assets-r2',
-    provider: 'Cloudflare R2',
-    providerCode: 'cloudflare-r2',
-    engineLabel: 'S3-Compatible',
-    tier: 'Org-Prefixed Bucket',
-    region: 'auto (Global)',
-    topology: ['Presigned URLs', 'Private Access'],
-    host: 'org-media-assets.r2.cloudflarestorage.com',
-    port: 443,
+    name: 'analytics-pg-warehouse',
+    provider: 'Database Orbit Cloud',
+    providerCode: 'orbit-cloud',
+    engineLabel: 'PostgreSQL 16',
+    tier: '6 vCPU · 8 GB RAM',
+    region: 'us-west',
+    topology: ['NVMe Storage', 'Live Metrics'],
+    host: 'us3.db.databaseorbit.com',
+    port: 20004,
     icon: HardDrive,
   },
 ];
@@ -110,7 +110,7 @@ const PLANS: Record<
     instances: '1 instance',
     storage: '10 GB',
     transfer: '100 GB',
-    tierByStack: { mongodb: 'Atlas M10', postgresql: 'Supabase Micro', mysql: 'RDS db.t4g.micro', storage: 'R2 Standard' },
+    tierByStack: { mongodb: '1 vCPU · 1 GB', postgresql: '1 vCPU · 1 GB', mysql: '1 vCPU · 1 GB', storage: '1 vCPU · 1 GB' },
   },
   growth: {
     name: 'Growth',
@@ -118,7 +118,7 @@ const PLANS: Record<
     instances: 'Up to 3',
     storage: '50 GB',
     transfer: '500 GB',
-    tierByStack: { mongodb: 'Atlas M20', postgresql: 'Supabase Small', mysql: 'RDS db.t4g.small', storage: 'R2 Standard' },
+    tierByStack: { mongodb: '2 vCPU · 2 GB', postgresql: '2 vCPU · 2 GB', mysql: '2 vCPU · 2 GB', storage: '2 vCPU · 2 GB' },
   },
   professional: {
     name: 'Pro',
@@ -126,7 +126,7 @@ const PLANS: Record<
     instances: 'Up to 10',
     storage: '200 GB',
     transfer: '2 TB',
-    tierByStack: { mongodb: 'Atlas M30', postgresql: 'Supabase Medium', mysql: 'RDS db.m6g.large', storage: 'R2 Standard' },
+    tierByStack: { mongodb: '4 vCPU · 4 GB', postgresql: '4 vCPU · 4 GB', mysql: '4 vCPU · 4 GB', storage: '4 vCPU · 4 GB' },
   },
   business: {
     name: 'Business',
@@ -134,14 +134,14 @@ const PLANS: Record<
     instances: 'Up to 25',
     storage: '500 GB',
     transfer: '5 TB',
-    tierByStack: { mongodb: 'Atlas M40', postgresql: 'Supabase Large', mysql: 'RDS db.m6g.xlarge', storage: 'R2 Standard' },
+    tierByStack: { mongodb: '6 vCPU · 8 GB', postgresql: '6 vCPU · 8 GB', mysql: '6 vCPU · 8 GB', storage: '6 vCPU · 8 GB' },
   },
 };
 
 const REGIONS = [
-  { id: 'us-east-1', label: 'US East (Virginia)' },
-  { id: 'eu-west-1', label: 'EU West (Ireland)' },
-  { id: 'ap-southeast-1', label: 'Asia Pacific (Singapore)' },
+  { id: 'us-central', label: 'US Central (Dallas, TX)' },
+  { id: 'us-east', label: 'US East (New York)' },
+  { id: 'eu-west', label: 'EU West (London)' },
 ];
 
 function buildConnectionSnippet(dep: PreviewDeployment, mode: SnippetMode): string {
@@ -160,10 +160,10 @@ function buildConnectionSnippet(dep: PreviewDeployment, mode: SnippetMode): stri
 
   const uri =
     dep.stack === 'mongodb'
-      ? `mongodb+srv://<db_user>:<db_password>@${dep.host}/?retryWrites=true&w=majority`
+      ? `mongodb://<db_user>:<db_password>@${dep.host}:${dep.port}/${dep.name.replace(/-/g, '_')}?authSource=admin`
       : dep.stack === 'mysql'
-        ? `mysql://<db_user>:<db_password>@${dep.host}:${dep.port}/app?ssl-mode=REQUIRED`
-        : `postgresql://<db_user>:<db_password>@${dep.host}:${dep.port}/postgres?sslmode=require`;
+        ? `mysql://<db_user>:<db_password>@${dep.host}:${dep.port}/${dep.name.replace(/-/g, '_')}`
+        : `postgresql://<db_user>:<db_password>@${dep.host}:${dep.port}/${dep.name.replace(/-/g, '_')}`;
 
   if (mode === 'api') {
     return `POST /v1/databases\nIdempotency-Key: deploy-${dep.name}-01\nX-API-Key: cb_live_<prefix>_<secret>\n\n{\n  "provider": "${dep.providerCode}",\n  "name": "${dep.name}",\n  "region": "${dep.region}",\n  "plan": "growth"\n}`;
@@ -282,7 +282,7 @@ export function HeroConsoleWorkbench() {
                 <div>
                   <span className="font-semibold text-slate-900 dark:text-white">Active Workspace Deployments</span>
                   <span className="ml-2 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-                    Unified control plane across 4 external providers
+                    Dedicated Database Orbit Cloud nodes
                   </span>
                 </div>
                 <button
@@ -398,10 +398,10 @@ export function HeroConsoleWorkbench() {
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {[
-                    { id: 'mongodb' as const, name: 'MongoDB', sub: 'Atlas', icon: Server },
-                    { id: 'postgresql' as const, name: 'PostgreSQL', sub: 'Supabase / RDS', icon: Database },
-                    { id: 'mysql' as const, name: 'MySQL 8', sub: 'Amazon RDS', icon: Cpu },
-                    { id: 'storage' as const, name: 'R2 Storage', sub: 'S3 API', icon: HardDrive },
+                    { id: 'postgresql' as const, name: 'PostgreSQL', sub: 'v16 · SQL', icon: Database },
+                    { id: 'mysql' as const, name: 'MySQL 8', sub: 'v8.0 · SQL', icon: Cpu },
+                    { id: 'mongodb' as const, name: 'MongoDB', sub: 'v7 · NoSQL', icon: Server },
+                    { id: 'storage' as const, name: 'Analytics PG', sub: 'High RAM', icon: HardDrive },
                   ].map((s) => {
                     const active = deployStack === s.id;
                     return (

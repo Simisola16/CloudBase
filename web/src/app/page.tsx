@@ -38,44 +38,44 @@ const SECURITY_STRIP = [
 
 const PROVIDER_BENTO = [
   {
-    href: '/products/mongodb',
-    icon: Server,
-    provider: 'MongoDB Atlas',
-    protocol: 'Admin API v2 · OAuth2',
-    title: 'Managed MongoDB Clusters',
-    desc: 'Provision dedicated replica set clusters isolated per Atlas project, manage scoped database users, rotate passwords, configure CIDR network rules and trigger M10+ cloud snapshots.',
-    span: 'lg:col-span-7',
-    tags: ['Replica Sets', 'Scoped DB Users', 'CIDR Access Lists', 'Process Metrics'],
-  },
-  {
     href: '/products/postgresql',
-    icon: Cpu,
-    provider: 'Supabase',
-    protocol: 'Management API v1',
-    title: 'PostgreSQL & Backend Projects',
-    desc: 'Launch full Supabase backend projects with managed PostgreSQL, connection pooling, Auth, Realtime and REST API infrastructure under honest platform-project semantics.',
-    span: 'lg:col-span-5',
-    tags: ['PostgreSQL', 'Pooler Endpoints', 'Auth & Realtime'],
+    icon: Database,
+    provider: 'Database Orbit Cloud',
+    protocol: 'PostgreSQL 16 · Dedicated Volumes',
+    title: 'Managed PostgreSQL 16',
+    desc: 'Launch isolated PostgreSQL 16 instances with dedicated CPU/RAM quotas, persistent NVMe volumes, scoped database users, live telemetry and verified compressed backups.',
+    span: 'lg:col-span-7',
+    tags: ['PostgreSQL 16', 'Scoped DB Users', 'Live Telemetry', 'Compressed Backups'],
   },
   {
     href: '/products/database',
-    icon: Database,
-    provider: 'Amazon RDS',
-    protocol: 'AWS SDK v3 + CloudWatch',
-    title: 'Encrypted PostgreSQL & MySQL',
-    desc: 'Deploy private VPC-placed RDS instances using IAM role chains or restricted credentials, with automated backups, point-in-time recovery, DB snapshots and final-snapshot deletion safety.',
+    icon: Cpu,
+    provider: 'Database Orbit Cloud',
+    protocol: 'MySQL 8.0 · High Performance',
+    title: 'Managed MySQL 8.0',
+    desc: 'Deploy production-ready MySQL 8.0 databases with dedicated connection ports, live password rotation, automated snapshots and transparent USD pricing.',
     span: 'lg:col-span-5',
-    tags: ['PostgreSQL & MySQL', 'PITR', 'VPC Private'],
+    tags: ['MySQL 8.0', 'Dedicated Ports', 'In-Place Restores'],
   },
   {
-    href: '/products/storage',
+    href: '/products/mongodb',
+    icon: Server,
+    provider: 'Database Orbit Cloud',
+    protocol: 'MongoDB 7 · Document NoSQL',
+    title: 'Managed MongoDB 7',
+    desc: 'Provision isolated MongoDB 7 document databases with authenticated connection URIs, database user management, live CPU/RAM metrics and compressed mongodump snapshots.',
+    span: 'lg:col-span-5',
+    tags: ['MongoDB 7', 'Document Store', 'Instant Snapshots'],
+  },
+  {
+    href: '/products/backend',
     icon: HardDrive,
-    provider: 'Cloudflare R2',
-    protocol: 'S3-Compatible + Presigner',
-    title: 'S3-Compatible Object Storage',
-    desc: 'Create organization-prefixed buckets, browse objects and issue time-limited presigned PUT/GET URLs (max 1 hour) with bounded usage metering — without ever exposing R2 account keys to clients.',
+    provider: 'Database Orbit Platform',
+    protocol: 'REST API v1 · RBAC + MFA',
+    title: 'Developer Control Plane & API',
+    desc: 'Automate database lifecycles with scoped API keys, idempotent provisioning endpoints, multi-organization workspaces, audit logs and downloadable USD PDF invoices.',
     span: 'lg:col-span-7',
-    tags: ['Presigned URLs', 'Org-Prefixed Buckets', 'S3 API', 'Usage Metering'],
+    tags: ['REST API v1', 'Scoped API Keys', 'RBAC + 2FA', 'USD PDF Invoices'],
   },
 ];
 
@@ -111,15 +111,14 @@ export default function HomePage() {
             <div className="lg:col-span-5 space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3 py-1 text-xs font-medium text-[#3978F6] dark:border-[#3978F6]/30 dark:bg-[#3978F6]/10 dark:text-[#55A6FF]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#3978F6]" />
-                Multi-Provider DBaaS &amp; BaaS Platform
+                Managed Cloud Database Platform
               </div>
               <h1 className="text-4xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-5xl dark:text-white leading-[1.08]">
                 Your Infrastructure. Without the Complexity.
               </h1>
               <p className="text-base leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-                Power your applications with secure, scalable and fully managed database infrastructure. Provision,
-                govern and bill across MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2 from one unified control
-                plane.
+                Power your applications with secure, scalable and fully managed PostgreSQL, MySQL and MongoDB databases.
+                Provision, monitor, back up and bill from one unified Database Orbit control plane.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link href="/auth/sign-up">

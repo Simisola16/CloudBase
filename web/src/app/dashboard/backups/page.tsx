@@ -47,9 +47,8 @@ export default function BackupsPage() {
           <CardContent className="flex items-start gap-3 text-xs text-slate-600 dark:text-[#A8B3C5]">
             <Shield className="mt-0.5 h-4 w-4 shrink-0 text-[#3978F6]" />
             <span>
-              <strong>Shared responsibility:</strong> Database Orbit schedules, triggers and audits backup/restore jobs via
-              each provider’s API; snapshot storage durability and physical restoration are performed by MongoDB Atlas,
-              Supabase or Amazon RDS. Trigger manual snapshots or restores from each deployment’s Backups tab.
+              <strong>Verified Snapshots:</strong> Database Orbit runs compressed, verified backups and restores directly
+              against your dedicated database instances. Trigger manual snapshots or restores from any deployment’s Backups tab.
             </span>
           </CardContent>
         </Card>

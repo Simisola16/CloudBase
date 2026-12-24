@@ -57,7 +57,7 @@ export function ConnectDatabaseModal({ open, onClose, deployment }: ConnectModal
 
   const isMongo = deployment.engine === 'MONGODB';
   const isMysql = deployment.engine === 'MYSQL';
-  const isVps = deployment.provider.code === 'databasemart-vps';
+  const isVps = deployment.provider.code === 'orbit-cloud' || deployment.provider.code === 'databasemart-vps';
   const host = connInfo?.host || deployment.host || `${deployment.name}.databaseorbit.internal`;
   const port = connInfo?.port || deployment.port || (isMongo ? 27017 : isMysql ? 3306 : 5432);
   const dbName = connInfo?.database || deployment.name.replace(/[^a-z0-9_]/gi, '_').toLowerCase() || 'app';

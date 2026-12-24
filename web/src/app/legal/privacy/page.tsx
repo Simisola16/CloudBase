@@ -18,11 +18,10 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">2. Separation of Control Plane &amp; External Data Plane</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">2. Isolation of Control Plane &amp; Customer Data</h2>
           <p>
-            Customer application data stored inside databases or object buckets resides in the external infrastructure
-            provider selected by the customer (such as MongoDB Atlas, Supabase, Amazon RDS or Cloudflare R2). Database Orbit
-            does not inspect application records stored in customer databases.
+            Customer application data stored inside managed databases resides in isolated per-instance volumes provisioned
+            on Database Orbit Cloud. Database Orbit does not inspect application records stored in customer databases.
           </p>
         </section>
 

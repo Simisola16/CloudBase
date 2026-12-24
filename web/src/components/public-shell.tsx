@@ -23,11 +23,11 @@ import { Button, CloudbaseLogo } from '@cloudbase/ui';
 import { useAuth, useCommandPalette, useTheme } from './providers';
 
 const PRODUCT_LINKS = [
-  { href: '/products/database', label: 'Database Orbit Managed Databases', desc: 'Unified managed database orchestration', icon: Database },
-  { href: '/products/mongodb', label: 'Database Orbit MongoDB', desc: 'Managed clusters via MongoDB Atlas', icon: Server },
-  { href: '/products/postgresql', label: 'Database Orbit PostgreSQL', desc: 'Managed PostgreSQL via Supabase & RDS', icon: Cpu },
-  { href: '/products/backend', label: 'Database Orbit Backend', desc: 'Database, auth, realtime & API stack', icon: Workflow },
-  { href: '/products/storage', label: 'Database Orbit Storage', desc: 'S3-compatible object storage on Cloudflare R2', icon: HardDrive },
+  { href: '/products/database', label: 'Database Orbit Managed Databases', desc: 'Dedicated PostgreSQL, MySQL & MongoDB hosting', icon: Database },
+  { href: '/products/mongodb', label: 'Database Orbit MongoDB', desc: 'Managed MongoDB 7 document databases', icon: Server },
+  { href: '/products/postgresql', label: 'Database Orbit PostgreSQL', desc: 'Managed PostgreSQL 16 & MySQL 8.0 servers', icon: Cpu },
+  { href: '/products/backend', label: 'Database Orbit Backend', desc: 'Dedicated database, API keys & RBAC stack', icon: Workflow },
+  { href: '/products/storage', label: 'Database Orbit Storage', desc: 'S3-compatible object storage with presigned access', icon: HardDrive },
 ];
 
 const DEV_LINKS = [
@@ -72,7 +72,7 @@ export function PublicNavbar() {
       <div className="border-b border-slate-200/80 bg-slate-50 px-4 py-1.5 text-center text-[11px] text-slate-600 dark:border-[#24344B]/80 dark:bg-[#0B1526] dark:text-[#A8B3C5]">
         <span className="inline-flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-[#3978F6]" />
-          <span>Multi-provider control plane for MongoDB Atlas, Supabase, Amazon RDS &amp; Cloudflare R2</span>
+          <span>Managed PostgreSQL 16, MySQL 8.0 &amp; MongoDB 7 on Database Orbit Cloud</span>
           <Link href="/status" className="font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]">
             System Status &rarr;
           </Link>
@@ -362,7 +362,7 @@ export function PublicFooter() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center dark:border-[#24344B] dark:text-[#A8B3C5]">
           <p>&copy; {new Date().getFullYear()} Database Orbit.</p>
-          <p>Control plane separation: external database &amp; storage data planes run on configured providers.</p>
+          <p>Dedicated isolated database nodes with encrypted credentials, live telemetry &amp; verified backups.</p>
         </div>
       </div>
     </footer>

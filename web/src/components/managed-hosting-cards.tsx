@@ -19,44 +19,44 @@ const PLAN_SPECS: Record<
 
 const HOSTING_STACKS = [
   {
-    id: 'mongodb',
-    name: 'Managed MongoDB',
-    provider: 'MongoDB Atlas',
-    icon: Server,
-    versions: ['MongoDB 8.0', 'MongoDB 7.0'],
-    tierByPlan: { starter: 'M10', growth: 'M20', professional: 'M30', business: 'M40' } as Record<PlanKey, string>,
-    highlights: ['Dedicated Replica Sets', 'SRV Connection & DB Users', 'CIDR Network Access Lists', 'M10+ Cloud Snapshots'],
-    href: '/products/mongodb',
-  },
-  {
     id: 'postgresql',
     name: 'Managed PostgreSQL',
-    provider: 'Supabase & Amazon RDS',
+    provider: 'Database Orbit Cloud',
     icon: Database,
     versions: ['PostgreSQL 16', 'PostgreSQL 15'],
-    tierByPlan: { starter: 'micro / t4g.micro', growth: 'small / t4g.small', professional: 'medium / m6g.large', business: 'large / m6g.xlarge' } as Record<PlanKey, string>,
-    highlights: ['Connection Pooler Included', 'Encrypted Storage at Rest', 'PITR on Amazon RDS', 'Health & Metrics Telemetry'],
+    tierByPlan: { starter: '1 vCPU · 1 GB', growth: '2 vCPU · 2 GB', professional: '4 vCPU · 4 GB', business: '6 vCPU · 8 GB' } as Record<PlanKey, string>,
+    highlights: ['Dedicated Persistent Volumes', 'Scoped Database Users', 'Compressed pg_dump Backups', 'Live CPU & RAM Telemetry'],
     href: '/products/postgresql',
   },
   {
     id: 'mysql',
     name: 'Managed MySQL',
-    provider: 'Amazon RDS',
+    provider: 'Database Orbit Cloud',
     icon: Cpu,
     versions: ['MySQL 8.0', 'MySQL 8.4'],
-    tierByPlan: { starter: 'db.t4g.micro', growth: 'db.t4g.small', professional: 'db.m6g.large', business: 'db.m6g.xlarge' } as Record<PlanKey, string>,
-    highlights: ['Private VPC Placement', 'IAM Role Authentication', 'Manual & Auto Snapshots', 'Final Snapshot on Delete'],
+    tierByPlan: { starter: '1 vCPU · 1 GB', growth: '2 vCPU · 2 GB', professional: '4 vCPU · 4 GB', business: '6 vCPU · 8 GB' } as Record<PlanKey, string>,
+    highlights: ['Dedicated Port & Endpoint', 'Live Password Rotation', 'On-Demand mysqldump Snapshots', 'In-Place Restores'],
     href: '/products/database',
   },
   {
-    id: 'storage',
-    name: 'Object Storage',
-    provider: 'Cloudflare R2',
+    id: 'mongodb',
+    name: 'Managed MongoDB',
+    provider: 'Database Orbit Cloud',
+    icon: Server,
+    versions: ['MongoDB 7.0', 'MongoDB 8.0'],
+    tierByPlan: { starter: '1 vCPU · 1 GB', growth: '2 vCPU · 2 GB', professional: '4 vCPU · 4 GB', business: '6 vCPU · 8 GB' } as Record<PlanKey, string>,
+    highlights: ['Isolated Document Nodes', 'Authenticated Connection URIs', 'Database User Management', 'Compressed mongodump Archives'],
+    href: '/products/mongodb',
+  },
+  {
+    id: 'backend',
+    name: 'Developer API & Teams',
+    provider: 'Database Orbit Platform',
     icon: HardDrive,
-    versions: ['S3-Compatible API'],
-    tierByPlan: { starter: 'Standard R2', growth: 'Standard R2', professional: 'Standard R2', business: 'Standard R2' } as Record<PlanKey, string>,
-    highlights: ['Org-Prefixed Buckets', 'Presigned Upload/Download', 'Private Access Controls', 'Hourly Usage Metering'],
-    href: '/products/storage',
+    versions: ['REST API v1'],
+    tierByPlan: { starter: 'Standard', growth: 'Team RBAC', professional: 'Priority', business: 'Dedicated' } as Record<PlanKey, string>,
+    highlights: ['Scoped SHA-256 API Keys', 'TOTP 2FA & Audit Trail', 'Live Usage & Budgets', 'Instant USD PDF Invoices'],
+    href: '/products/backend',
   },
 ];
 
@@ -67,10 +67,10 @@ const HOSTING_STACKS = [
 export function ManagedHostingCards() {
   const [selectedPlan, setSelectedPlan] = useState<PlanKey>('growth');
   const [selectedVersion, setSelectedVersion] = useState<Record<string, string>>({
-    mongodb: 'MongoDB 8.0',
+    mongodb: 'MongoDB 7.0',
     postgresql: 'PostgreSQL 16',
     mysql: 'MySQL 8.0',
-    storage: 'S3-Compatible API',
+    backend: 'REST API v1',
   });
 
   const spec = PLAN_SPECS[selectedPlan];

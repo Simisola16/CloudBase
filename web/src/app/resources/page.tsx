@@ -5,12 +5,12 @@ import { Badge, Card, CardContent } from '@cloudbase/ui';
 import { PublicShell } from '../../components/public-shell';
 
 const CAPABILITY_ROWS = [
-  ['Database Provisioning', 'Yes (Atlas Clusters)', 'Yes (Platform Projects)', 'Yes (PG & MySQL)', 'N/A (Buckets)'],
-  ['Database Users API', 'Yes', 'Platform-managed', 'Engine-managed', 'N/A'],
-  ['Network Access List API', 'Yes (CIDR rules)', 'Platform-managed', 'VPC Security Groups', 'Private / Presigned URLs'],
-  ['Manual Snapshots API', 'Dedicated tiers (M10+)', 'Provider-managed', 'Yes (DB Snapshots)', 'N/A'],
-  ['Point-in-Time Recovery', 'Optional (Continuous)', 'Eligible plans only', 'Automated backups', 'N/A'],
-  ['Object Storage S3 API', 'No', 'Project Storage', 'No', 'Yes (Native S3)'],
+  ['Dedicated Volume & Port', 'Yes (PostgreSQL 16)', 'Yes (MySQL 8.0)', 'Yes (MongoDB 7)'],
+  ['Database Users & Rotation API', 'Yes (SQL Roles)', 'Yes (MySQL Users)', 'Yes (MongoDB Users)'],
+  ['Live CPU, RAM & Disk Telemetry', 'Yes', 'Yes', 'Yes'],
+  ['On-Demand Compressed Backups', 'Yes (pg_dump .gz)', 'Yes (mysqldump .gz)', 'Yes (mongodump .gz)'],
+  ['Verified In-Place Restore', 'Yes', 'Yes', 'Yes'],
+  ['Live Compute Resizing', 'Yes', 'Yes', 'Yes'],
 ];
 
 export default function ResourcesPage() {
@@ -58,10 +58,9 @@ export default function ResourcesPage() {
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-500 dark:border-[#24344B] dark:bg-[#0C1728] dark:text-[#A8B3C5]">
                 <tr>
                   <th className="px-4 py-3 font-medium">Capability</th>
-                  <th className="px-4 py-3 font-medium">MongoDB Atlas</th>
-                  <th className="px-4 py-3 font-medium">Supabase</th>
-                  <th className="px-4 py-3 font-medium">Amazon RDS</th>
-                  <th className="px-4 py-3 font-medium">Cloudflare R2</th>
+                  <th className="px-4 py-3 font-medium">PostgreSQL 16</th>
+                  <th className="px-4 py-3 font-medium">MySQL 8.0</th>
+                  <th className="px-4 py-3 font-medium">MongoDB 7</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-[#24344B]">

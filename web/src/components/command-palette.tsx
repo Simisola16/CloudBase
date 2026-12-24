@@ -55,9 +55,9 @@ export function CommandPalette({
     const core: CommandItem[] = [
       { id: 'home', label: 'Homepage', group: 'Navigate', keywords: 'home landing start', icon: Server, href: '/' },
       { id: 'products', label: 'Product Catalogue', group: 'Navigate', keywords: 'products database mongodb postgres storage', icon: Database, href: '/products' },
-      { id: 'mongodb', label: 'Database Orbit MongoDB (Atlas)', group: 'Products', keywords: 'mongodb atlas clusters nosql', icon: Server, href: '/products/mongodb' },
-      { id: 'postgres', label: 'Database Orbit PostgreSQL (Supabase & RDS)', group: 'Products', keywords: 'postgresql postgres supabase rds sql', icon: Database, href: '/products/postgresql' },
-      { id: 'storage', label: 'Database Orbit Object Storage (Cloudflare R2)', group: 'Products', keywords: 'r2 s3 buckets storage files', icon: HardDrive, href: '/products/storage' },
+      { id: 'mongodb', label: 'Database Orbit MongoDB', group: 'Products', keywords: 'mongodb clusters nosql document', icon: Server, href: '/products/mongodb' },
+      { id: 'postgres', label: 'Database Orbit PostgreSQL & MySQL', group: 'Products', keywords: 'postgresql postgres mysql sql', icon: Database, href: '/products/postgresql' },
+      { id: 'storage', label: 'Database Orbit Object Storage', group: 'Products', keywords: 's3 buckets storage files', icon: HardDrive, href: '/products/storage' },
       { id: 'enterprise', label: 'Enterprise Solutions', group: 'Products', keywords: 'enterprise governance dedicated sla', icon: Shield, href: '/solutions/enterprise' },
       { id: 'pricing', label: 'Pricing & USD Estimator', group: 'Navigate', keywords: 'pricing plans usd billing calculator', icon: CreditCard, href: '/pricing' },
       { id: 'status', label: 'System Status', group: 'Navigate', keywords: 'status health outage incidents', icon: Activity, href: '/status' },

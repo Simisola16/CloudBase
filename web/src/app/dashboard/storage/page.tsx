@@ -57,7 +57,7 @@ export default function StoragePage() {
     e.preventDefault();
     try {
       await apiRequest('/storage/buckets', { method: 'POST', body: { name, region, access: 'PRIVATE' } });
-      notify({ tone: 'success', title: 'Bucket created', description: `Bucket "${name}" provisioned on Cloudflare R2.` });
+      notify({ tone: 'success', title: 'Bucket created', description: `Bucket "${name}" created.` });
       setCreateOpen(false);
       setName('');
       load();
@@ -116,7 +116,7 @@ export default function StoragePage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Object Storage (Cloudflare R2)</h1>
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Object Storage</h1>
             <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
               Create organization-isolated S3-compatible buckets and issue short-lived presigned upload/download URLs.
             </p>
@@ -130,8 +130,8 @@ export default function StoragePage() {
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Cloudflare R2 is currently <strong>{summary.providerAvailability?.replace(/_/g, ' ')}</strong>. Configure R2
-              credentials in the Administrator Provider Credentials console to enable bucket operations.
+              Object storage is currently <strong>{summary.providerAvailability?.replace(/_/g, ' ')}</strong>. An administrator
+              must configure storage credentials to enable bucket operations.
             </span>
           </div>
         )}
@@ -148,7 +148,7 @@ export default function StoragePage() {
           rowKey={(r) => r.id}
           loading={loading}
           emptyTitle="No storage buckets yet"
-          emptyDescription="Create an R2 bucket to store application assets, backups or media."
+          emptyDescription="Create a bucket to store application assets, backups or media."
           emptyAction={<Button onClick={() => setCreateOpen(true)} disabled={summary && !summary.providerAvailable}><HardDrive className="h-4 w-4" /> Create Bucket</Button>}
         />
 
@@ -207,7 +207,7 @@ export default function StoragePage() {
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         title={`Delete bucket ${deleteTarget?.name ?? ''}`}
-        warning="Empty buckets will be permanently deleted at Cloudflare R2."
+        warning="Empty buckets will be permanently deleted."
         expectedValue={deleteTarget?.name ?? ''}
         onConfirm={async () => {
           await apiRequest(`/storage/buckets/${deleteTarget.id}`, { method: 'DELETE', body: { confirmName: deleteTarget.name } });

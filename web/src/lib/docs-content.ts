@@ -114,8 +114,8 @@ export const DOC_PAGES: DocPageData[] = [
       {
         heading: 'Control Plane vs External Data Plane',
         paragraphs: [
-          'Database Orbit separates infrastructure orchestration from database hosting. The Database Orbit control plane manages authentication, organization workspaces, RBAC, USD subscriptions and PDF invoicing, usage metering, idempotent provisioning jobs and audit logs.',
-          'External infrastructure providers (MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2) run the actual database instances, storage volumes, replication and provider-managed backups.',
+          'Database Orbit separates infrastructure orchestration from isolated database runtimes. The Database Orbit control plane manages authentication, organization workspaces, RBAC, USD subscriptions and PDF invoicing, usage metering, idempotent provisioning jobs and audit logs.',
+          'Dedicated Database Orbit Cloud nodes run isolated PostgreSQL 16, MySQL 8.0 and MongoDB 7 instances with persistent storage volumes, live telemetry and verified compressed backups.',
         ],
       },
       {
@@ -144,7 +144,7 @@ export const DOC_PAGES: DocPageData[] = [
         ],
       },
     ],
-    snippets: { title: 'Provision a Database', items: multiLangProvision('mongodb-atlas', 'production-database', 'us-east', 'growth') },
+    snippets: { title: 'Provision a Database', items: multiLangProvision('orbit-cloud', 'production-database', 'us-central', 'growth') },
   },
   {
     slug: 'authentication',
@@ -302,45 +302,45 @@ print_r($response["data"]);`,
   },
   {
     slug: 'mongodb-integration',
-    section: 'Providers',
-    title: 'MongoDB Integration',
-    summary: 'Provision and operate MongoDB Atlas clusters through the official Administration API v2.',
+    section: 'Engines',
+    title: 'MongoDB 7 Guide',
+    summary: 'Provision and operate isolated MongoDB 7 instances on Database Orbit Cloud.',
     body: [
       {
-        heading: 'Service Account Architecture',
+        heading: 'Dedicated MongoDB 7 Architecture',
         paragraphs: [
-          'Database Orbit authenticates to MongoDB Atlas using OAuth 2.0 Service Account credentials stored encrypted via AES-256-GCM. Each Database Orbit organization maps to an isolated Atlas Project (group).',
-          'Dedicated tiers (M10 and above) support cloud backup snapshots and automated restores. Database users and CIDR network access lists are managed directly via /v1/databases/:id/users and /v1/databases/:id/network-access.',
+          'Database Orbit provisions isolated MongoDB 7 instances with dedicated persistent volumes, per-tier CPU/RAM limits, and encrypted admin credentials stored via AES-256-GCM.',
+          'Manage additional database users, rotate passwords live, monitor container telemetry, and trigger compressed mongodump backups and restores via the console or /v1/databases endpoints.',
         ],
       },
     ],
-    snippets: { title: 'Create a MongoDB Atlas Cluster', items: multiLangProvision('mongodb-atlas', 'orders-mongodb', 'us-east', 'growth') },
+    snippets: { title: 'Create a MongoDB 7 Deployment', items: multiLangProvision('orbit-cloud', 'orders-mongodb', 'us-central', 'growth') },
   },
   {
     slug: 'postgresql-integration',
-    section: 'Providers',
-    title: 'PostgreSQL Integration',
-    summary: 'Managed PostgreSQL via Supabase projects and Amazon RDS instances.',
+    section: 'Engines',
+    title: 'PostgreSQL & MySQL Guide',
+    summary: 'Managed PostgreSQL 16 and MySQL 8.0 instances on Database Orbit Cloud.',
     body: [
       {
-        heading: 'Supabase vs Amazon RDS Semantics',
+        heading: 'PostgreSQL 16 & MySQL 8.0',
         paragraphs: [
-          'Supabase provisions PostgreSQL as a platform-managed project (including REST API, Auth and Realtime endpoints). Amazon RDS provisions standalone encrypted PostgreSQL or MySQL instances with VPC security groups, DB snapshots and point-in-time recovery.',
+          'Launch dedicated PostgreSQL 16 or MySQL 8.0 instances with engine readiness verification, scoped database users, live CPU/RAM/disk metrics, and compressed pg_dump / mysqldump snapshots.',
         ],
       },
     ],
-    snippets: { title: 'Create a PostgreSQL Deployment', items: multiLangProvision('supabase', 'core-postgres', 'us-east', 'growth') },
+    snippets: { title: 'Create a PostgreSQL Deployment', items: multiLangProvision('orbit-cloud', 'core-postgres', 'us-central', 'growth') },
   },
   {
     slug: 'storage-integration',
-    section: 'Providers',
+    section: 'Storage',
     title: 'Storage Integration',
-    summary: 'S3-compatible object storage backed by Cloudflare R2 with presigned access URLs.',
+    summary: 'S3-compatible object storage with presigned access URLs.',
     body: [
       {
         heading: 'Bucket Isolation & Presigned URLs',
         paragraphs: [
-          'Database Orbit prefixes every bucket at the provider with an organization identifier to guarantee namespace isolation. Clients request short-lived presigned PUT/GET URLs (capped at 1 hour) without ever receiving R2 account credentials.',
+          'Database Orbit prefixes every bucket with an organization identifier to guarantee namespace isolation. Clients request short-lived presigned PUT/GET URLs (capped at 1 hour) without ever receiving raw storage credentials.',
         ],
       },
     ],

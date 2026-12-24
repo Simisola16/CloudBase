@@ -34,7 +34,7 @@ interface ChatMessage {
 const INITIAL_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
-  text: 'Welcome to **Database Orbit AI Assistant**. I am trained on Database Orbit’s MongoDB Atlas, Supabase, Amazon RDS and Cloudflare R2 integrations, USD pricing plans, REST API endpoints, RBAC security and deployment workflows.\n\nWhat can I help you build or configure?',
+  text: 'Welcome to **Database Orbit AI Assistant**. I can help you deploy and manage **PostgreSQL 16**, **MySQL 8.0**, and **MongoDB 7** instances on Database Orbit Cloud, configure backups, use the REST API, and manage USD billing.\n\nWhat can I help you build or configure?',
   followUps: ASSISTANT_STARTER_PROMPTS.slice(0, 4),
 };
 
@@ -345,7 +345,7 @@ export function ChatAssistant({ openExternal, onOpenChange }: { openExternal?: b
               name="cloudbase-ai-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about MongoDB, PostgreSQL, R2, pricing, API…"
+              placeholder="Ask about PostgreSQL, MySQL, MongoDB, pricing, API…"
               className="flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#3978F6] focus:outline-none dark:border-[#24344B] dark:bg-[#08111F] dark:text-white"
             />
             <button

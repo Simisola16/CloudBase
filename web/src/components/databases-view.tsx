@@ -88,7 +88,7 @@ export function DatabasesView({
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
   const [connectTarget, setConnectTarget] = useState<DatabaseRow | null>(null);
 
-  const [providerCode, setProviderCode] = useState(providerFilter ?? 'databasemart-vps');
+  const [providerCode, setProviderCode] = useState(providerFilter ?? 'orbit-cloud');
   const [engine, setEngine] = useState(engineFilter ?? 'POSTGRESQL');
   const [region, setRegion] = useState('us-central');
   const [name, setName] = useState('');
@@ -109,20 +109,17 @@ export function DatabasesView({
       ]);
       setRows(dbs);
       const allDbProvs = provs.filter((p) => p.kind === 'DATABASE');
+      const primaryProvs = allDbProvs.filter((p) => p.code === 'orbit-cloud');
       const visibleProvs = providerFilter
         ? allDbProvs.filter((p) => p.code === providerFilter)
-        : allDbProvs.filter((p) => p.isEnabled || p.availability === 'AVAILABLE');
-      const finalProvs =
-        visibleProvs.length > 0
-          ? visibleProvs
-          : allDbProvs.filter((p) => p.code === 'databasemart-vps').length > 0
-            ? allDbProvs.filter((p) => p.code === 'databasemart-vps')
-            : allDbProvs;
-      setProviders(finalProvs);
+        : primaryProvs.length > 0
+          ? primaryProvs
+          : allDbProvs.filter((p) => p.isEnabled || p.availability === 'AVAILABLE');
+      setProviders(visibleProvs);
       const initial =
-        finalProvs.find((p) => p.code === (providerFilter ?? providerCode)) ??
-        finalProvs.find((p) => p.code === 'databasemart-vps') ??
-        finalProvs[0];
+        visibleProvs.find((p) => p.code === (providerFilter ?? providerCode)) ??
+        visibleProvs.find((p) => p.code === 'orbit-cloud') ??
+        visibleProvs[0];
       if (initial) {
         setProviderCode(initial.code);
         const preferredEngine = engineFilter && initial.engines.includes(engineFilter) ? engineFilter : initial.engines[0];
@@ -326,7 +323,7 @@ export function DatabasesView({
           {/* Step Indicator */}
           <div className="grid grid-cols-3 gap-2 text-[11px]">
             {[
-              [1, 'Provider & Engine'],
+              [1, 'Engine'],
               [2, 'Region & Specs'],
               [3, 'Review & Deploy'],
             ].map(([n, label]) => {
@@ -354,47 +351,77 @@ export function DatabasesView({
 
           {wizardStep === 1 && (
             <div className="space-y-4">
-              <div
-                className={`grid gap-2.5 ${
-                  providers.length === 1 ? 'grid-cols-1' : providers.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'
-                }`}
-              >
-                {providers.map((p) => {
-                  const sel = p.code === providerCode;
-                  return (
-                    <button
-                      key={p.code}
-                      type="button"
-                      onClick={() => {
-                        setProviderCode(p.code);
-                        const preferred = engineFilter && p.engines.includes(engineFilter) ? engineFilter : p.engines[0];
-                        setEngine(preferred ?? 'POSTGRESQL');
-                        setRegion(p.regions[0]?.code ?? 'us-central');
-                      }}
-                      className={`min-w-0 overflow-hidden rounded-lg border p-3.5 text-left transition-colors ${
-                        sel ? 'border-[#3978F6] bg-[#3978F6]/10' : 'border-slate-200 dark:border-[#24344B]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="truncate text-xs font-semibold text-slate-900 dark:text-white">{p.name}</div>
-                        <StatusBadge
-                          status={p.availability}
-                          label={p.availability === 'AWAITING_CREDENTIALS' ? 'Awaiting Keys' : undefined}
-                        />
-                      </div>
-                      <div className="mt-1 truncate font-mono text-[10px] text-slate-500">{p.engines.join(' · ')}</div>
-                    </button>
-                  );
-                })}
-              </div>
+              {providers.length > 1 ? (
+                <div className={`grid gap-2.5 ${providers.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+                  {providers.map((p) => {
+                    const sel = p.code === providerCode;
+                    return (
+                      <button
+                        key={p.code}
+                        type="button"
+                        onClick={() => {
+                          setProviderCode(p.code);
+                          const preferred = engineFilter && p.engines.includes(engineFilter) ? engineFilter : p.engines[0];
+                          setEngine(preferred ?? 'POSTGRESQL');
+                          setRegion(p.regions[0]?.code ?? 'us-central');
+                        }}
+                        className={`min-w-0 overflow-hidden rounded-lg border p-3.5 text-left transition-colors ${
+                          sel ? 'border-[#3978F6] bg-[#3978F6]/10' : 'border-slate-200 dark:border-[#24344B]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="truncate text-xs font-semibold text-slate-900 dark:text-white">{p.name}</div>
+                          <StatusBadge
+                            status={p.availability}
+                            label={p.availability === 'AWAITING_CREDENTIALS' ? 'Awaiting Setup' : undefined}
+                          />
+                        </div>
+                        <div className="mt-1 truncate font-mono text-[10px] text-slate-500">{p.engines.join(' · ')}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : selectedProvider ? (
+                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs dark:border-[#24344B] dark:bg-[#08111F]">
+                  <div>
+                    <div className="font-semibold text-slate-900 dark:text-white">{selectedProvider.name}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">Dedicated isolated cloud database node</div>
+                  </div>
+                  <StatusBadge
+                    status={selectedProvider.availability}
+                    label={selectedProvider.availability === 'AWAITING_CREDENTIALS' ? 'Awaiting Setup' : undefined}
+                  />
+                </div>
+              ) : null}
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">Database Engine</label>
-                <Select value={engine} onChange={(e) => setEngine(e.target.value)}>
-                  {(selectedProvider?.engines ?? ['POSTGRESQL', 'MYSQL', 'MONGODB']).map((eng) => (
-                    <option key={eng} value={eng}>{eng}</option>
-                  ))}
-                </Select>
+                <label className="mb-2 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">Select Database Engine</label>
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  {(selectedProvider?.engines ?? ['POSTGRESQL', 'MYSQL', 'MONGODB']).map((eng) => {
+                    const sel = eng === engine;
+                    const meta: Record<string, { label: string; version: string }> = {
+                      POSTGRESQL: { label: 'PostgreSQL', version: 'v16 · Relational SQL' },
+                      MYSQL: { label: 'MySQL', version: 'v8.0 · Relational SQL' },
+                      MONGODB: { label: 'MongoDB', version: 'v7 · Document NoSQL' },
+                    };
+                    const info = meta[eng] ?? { label: eng, version: 'Managed Engine' };
+                    return (
+                      <button
+                        key={eng}
+                        type="button"
+                        onClick={() => setEngine(eng)}
+                        className={`rounded-lg border p-3.5 text-left transition-colors ${
+                          sel
+                            ? 'border-[#3978F6] bg-[#3978F6]/10'
+                            : 'border-slate-200 hover:border-[#3978F6]/50 dark:border-[#24344B]'
+                        }`}
+                      >
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white">{info.label}</div>
+                        <div className="mt-1 font-mono text-[10px] text-slate-500 dark:text-[#A8B3C5]">{info.version}</div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
