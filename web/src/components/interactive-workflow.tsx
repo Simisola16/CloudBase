@@ -146,19 +146,19 @@ const CONSOLE_VIEWS = [
       'Never trust client redirects. Every subscription charge, PDF invoice, payment retry and refund is confirmed server-side via signed webhooks, then recorded in an internal USD ledger.',
     bullets: ['Retail USD plans decoupled from provider-specific tiers', 'Estimated mid-period usage kept separate from finalized bills', 'Admin margin visibility comparing retail revenue vs. provider costs'],
     rows: [
-      ['SUBSCRIPTION_CHARGE', 'Growth Plan (Monthly)', '$99.00', 'Finalized', 'PAID'],
-      ['USAGE_CHARGE', 'Storage & Transfer Overage', '$14.40', 'Estimated', 'PENDING'],
-      ['PROVIDER_COST', 'Reconciled Provider Allocation', '$57.00', 'Internal', 'RECONCILED'],
+      ['SUBSCRIPTION_CHARGE', 'Growth Plan (Monthly)', '$39.00', 'Finalized', 'PAID'],
+      ['USAGE_CHARGE', 'Storage & Transfer Overage', '$4.80', 'Estimated', 'PENDING'],
+      ['PROVIDER_COST', 'Reconciled Node Allocation', '$7.50', 'Internal', 'RECONCILED'],
     ],
   },
   {
     id: 'backups',
     label: 'Backups & Recovery',
     icon: History,
-    headline: 'Provider-Confirmed Snapshots & Honest PITR',
+    headline: 'Provider-Confirmed Snapshots & Rapid Restore',
     description:
-      'Track manual and scheduled snapshots alongside full restoration history. Point-in-time recovery is surfaced exclusively on providers and tiers that genuinely support it.',
-    bullets: ['Backups never marked COMPLETED prior to provider confirmation', 'Automatic final snapshot protection on RDS deletion', 'Documented shared responsibility between Database Orbit & providers'],
+      'Track manual and scheduled snapshots alongside full restoration history across Database Orbit Cloud USA nodes.',
+    bullets: ['Backups never marked COMPLETED prior to provider confirmation', 'Compressed pg_dump, mysqldump & mongodump archives', 'Bi-weekly host-level snapshots plus on-demand point restores'],
     rows: [
       ['bk_pg_daily01', 'PostgreSQL 16 (pg_dump)', 'Compressed Snapshot', '14d retention', 'COMPLETED'],
       ['bk_my_daily02', 'MySQL 8.0 (mysqldump)', 'Compressed Snapshot', '14d retention', 'COMPLETED'],

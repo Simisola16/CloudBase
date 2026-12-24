@@ -25,10 +25,10 @@ interface CalcPlan {
 }
 
 const DEFAULT_RATES: Record<string, { storagePerGbCents: number; transferPerGbCents: number }> = {
-  starter: { storagePerGbCents: 30, transferPerGbCents: 9 },
-  growth: { storagePerGbCents: 25, transferPerGbCents: 8 },
-  professional: { storagePerGbCents: 20, transferPerGbCents: 7 },
-  business: { storagePerGbCents: 15, transferPerGbCents: 6 },
+  starter: { storagePerGbCents: 25, transferPerGbCents: 5 },
+  growth: { storagePerGbCents: 20, transferPerGbCents: 4 },
+  professional: { storagePerGbCents: 18, transferPerGbCents: 3 },
+  business: { storagePerGbCents: 15, transferPerGbCents: 2 },
 };
 
 export function PricingCalculator({
@@ -38,13 +38,18 @@ export function PricingCalculator({
   plans: CalcPlan[];
   interval: 'MONTHLY' | 'ANNUAL';
 }) {
-  const [instances, setInstances] = useState(3);
-  const [storageGb, setStorageGb] = useState(60);
+  const [instances, setInstances] = useState(2);
+  const [storageGb, setStorageGb] = useState(50);
   const [transferGb, setTransferGb] = useState(500);
+
+  const maxStandardInstances = useMemo(() => {
+    const standard = plans.filter((p) => !p.isCustomPricing && p.monthlyPriceCents !== null);
+    return standard.reduce((max, p) => Math.max(max, p.entitlements.maxDatabaseInstances ?? 0), 12);
+  }, [plans]);
 
   const estimate = useMemo(() => {
     const standard = plans.filter((p) => !p.isCustomPricing && p.monthlyPriceCents !== null);
-    if (instances > 25) {
+    if (instances > maxStandardInstances) {
       return { custom: true as const, plan: plans.find((p) => p.isCustomPricing) ?? null };
     }
 
@@ -151,7 +156,7 @@ export function PricingCalculator({
               <Badge tone="blue">Recommended Tier</Badge>
               <div className="text-2xl font-semibold text-slate-900 dark:text-white">Enterprise (Custom USD)</div>
               <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-                Workloads above 25 database instances receive dedicated provider capacity planning and custom agreements.
+                Workloads above {maxStandardInstances} database instances receive dedicated USA server node capacity and custom agreements.
               </p>
               <Link href="/contact-sales" className="inline-block pt-2">
                 <Button>Contact Enterprise Sales</Button>

@@ -210,10 +210,10 @@ res = requests.post(
                 Retail plan
               </label>
               <Select id="pg-plan" value={plan} onChange={(e) => setPlan(e.target.value as any)} className="h-8 py-1 text-xs">
-                <option value="starter">Starter ($29/mo)</option>
-                <option value="growth">Growth ($99/mo)</option>
-                <option value="professional">Professional ($249/mo)</option>
-                <option value="business">Business ($599/mo)</option>
+                <option value="starter">Starter ($15/mo)</option>
+                <option value="growth">Growth ($39/mo)</option>
+                <option value="professional">Professional ($89/mo)</option>
+                <option value="business">Business ($179/mo)</option>
               </Select>
             </div>
           </div>

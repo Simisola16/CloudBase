@@ -11,10 +11,10 @@ const PLAN_SPECS: Record<
   PlanKey,
   { name: string; price: string; instances: string; storage: string; transfer: string; backups: string }
 > = {
-  starter: { name: 'Starter', price: '$29', instances: '1 instance', storage: '10 GB', transfer: '100 GB', backups: 'Daily (where supported)' },
-  growth: { name: 'Growth', price: '$99', instances: 'Up to 3', storage: '50 GB', transfer: '500 GB', backups: 'Automated' },
-  professional: { name: 'Professional', price: '$249', instances: 'Up to 10', storage: '200 GB', transfer: '2 TB', backups: 'Advanced + HA' },
-  business: { name: 'Business', price: '$599', instances: 'Up to 25', storage: '500 GB', transfer: '5 TB', backups: 'Enhanced Policies' },
+  starter: { name: 'Starter', price: '$15', instances: '1 instance', storage: '15 GB', transfer: '500 GB', backups: 'Bi-weekly + On-Demand' },
+  growth: { name: 'Growth', price: '$39', instances: 'Up to 3', storage: '50 GB', transfer: '1.5 TB', backups: 'Automated' },
+  professional: { name: 'Professional', price: '$89', instances: 'Up to 6', storage: '120 GB', transfer: '3 TB', backups: 'Advanced + Restore' },
+  business: { name: 'Business', price: '$179', instances: 'Up to 12', storage: '250 GB', transfer: '5 TB', backups: 'Enhanced Policies' },
 };
 
 const HOSTING_STACKS = [

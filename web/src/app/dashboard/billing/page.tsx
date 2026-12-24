@@ -534,7 +534,9 @@ export default function BillingPage() {
                         onClick={() => startCheckout(tp, planInterval)}
                       >
                         <CreditCard className="h-3.5 w-3.5" />
-                        {isCurrent ? 'Active Plan' : isDaily ? 'Subscribe ($1/day)' : 'Subscribe ($2/week)'}
+                        {isCurrent
+                          ? 'Active Plan'
+                          : `Subscribe (${formatUsd(priceCents, { showCents: true })}/${isDaily ? 'day' : 'week'})`}
                       </Button>
                     </CardContent>
                   </Card>
@@ -565,9 +567,9 @@ export default function BillingPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {plans
-              .filter((p) => !p.isCustomPricing)
+              .filter((p) => !p.isCustomPricing && p.monthlyPriceCents !== null && p.dailyPriceCents == null && p.weeklyPriceCents == null)
               .map((p) => {
                 const isCurrent =
                   subData?.subscription?.status === 'ACTIVE' &&

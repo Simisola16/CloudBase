@@ -14,6 +14,8 @@ interface PublicPlan {
   name: string;
   description: string | null;
   monthlyPriceCents: number | null;
+  dailyPriceCents?: number | null;
+  weeklyPriceCents?: number | null;
   annualPriceCents: number | null;
   annualDiscountPercent: number;
   isCustomPricing: boolean;
@@ -30,67 +32,91 @@ const FALLBACK_PLANS: PublicPlan[] = [
   {
     code: 'starter',
     name: 'Starter',
-    description: 'For individual developers and small projects.',
-    monthlyPriceCents: 2900,
-    annualPriceCents: annualPriceCents(2900, 17),
+    description: 'For solo developers, side projects, and lightweight production apps on Database Orbit Cloud (USA).',
+    monthlyPriceCents: 1500,
+    annualPriceCents: annualPriceCents(1500, 17),
     annualDiscountPercent: 17,
     isCustomPricing: false,
     entitlements: {
       maxDatabaseInstances: 1,
-      includedStorageGb: 10,
-      includedTransferGb: 100,
-      features: ['1 database instance', '10 GB included storage', '100 GB included transfer', 'Daily backups where supported', 'Basic monitoring', 'Community support'],
+      includedStorageGb: 15,
+      includedTransferGb: 500,
+      features: [
+        '1 managed database (PostgreSQL 16, MySQL 8.0 or MongoDB 7)',
+        '1 vCPU · 1 GB dedicated RAM allocation',
+        '15 GB SSD storage · 500 GB transfer (500 Mbps USA node)',
+        'Automated bi-weekly snapshots & on-demand backups',
+        'Live CPU/RAM telemetry & instant USD PDF invoices',
+      ],
     },
   },
   {
     code: 'growth',
     name: 'Growth',
-    description: 'For teams running production workloads.',
-    monthlyPriceCents: 9900,
-    annualPriceCents: annualPriceCents(9900, 17),
+    description: 'For startups and growing apps running multiple production databases with team access.',
+    monthlyPriceCents: 3900,
+    annualPriceCents: annualPriceCents(3900, 17),
     annualDiscountPercent: 17,
     isCustomPricing: false,
     entitlements: {
       maxDatabaseInstances: 3,
       includedStorageGb: 50,
-      includedTransferGb: 500,
-      features: ['Up to 3 database instances', '50 GB included storage', '500 GB included transfer', 'Automated backups', 'Advanced monitoring', 'Scaling options', 'Team collaboration', 'Priority email support'],
+      includedTransferGb: 1536,
+      features: [
+        'Up to 3 managed databases (PostgreSQL, MySQL or MongoDB)',
+        '2 vCPU · 2 GB dedicated RAM per database',
+        '50 GB SSD storage · 1.5 TB transfer (500 Mbps USA node)',
+        'Automated backups & 1-click point-in-time restore',
+        'Advanced monitoring, team collaboration & priority email support',
+      ],
     },
   },
   {
     code: 'professional',
     name: 'Professional',
-    description: 'For growing products requiring high-availability options.',
-    monthlyPriceCents: 24900,
-    annualPriceCents: annualPriceCents(24900, 17),
+    description: 'For scaling SaaS products needing higher compute, generous SSD storage, and priority engineering support.',
+    monthlyPriceCents: 8900,
+    annualPriceCents: annualPriceCents(8900, 17),
     annualDiscountPercent: 17,
     isCustomPricing: false,
     entitlements: {
-      maxDatabaseInstances: 10,
-      includedStorageGb: 200,
-      includedTransferGb: 2048,
-      features: ['Up to 10 database instances', '200 GB included storage', '2 TB included transfer', 'Advanced backup management', 'High availability options', 'Advanced analytics', 'Team access management', 'Priority technical support'],
+      maxDatabaseInstances: 6,
+      includedStorageGb: 120,
+      includedTransferGb: 3072,
+      features: [
+        'Up to 6 managed databases (PostgreSQL, MySQL or MongoDB)',
+        '4 vCPU · 4 GB dedicated RAM per database',
+        '120 GB SSD storage · 3 TB transfer (500 Mbps USA node)',
+        'Advanced backup retention & rapid restore workflows',
+        'Scoped DB users, RBAC team governance & priority technical support',
+      ],
     },
   },
   {
     code: 'business',
     name: 'Business',
-    description: 'For organizations requiring enhanced governance and dedicated support.',
-    monthlyPriceCents: 59900,
-    annualPriceCents: annualPriceCents(59900, 17),
+    description: 'For high-throughput production teams requiring heavy memory allocation and dedicated support.',
+    monthlyPriceCents: 17900,
+    annualPriceCents: annualPriceCents(17900, 17),
     annualDiscountPercent: 17,
     isCustomPricing: false,
     entitlements: {
-      maxDatabaseInstances: 25,
-      includedStorageGb: 500,
+      maxDatabaseInstances: 12,
+      includedStorageGb: 250,
       includedTransferGb: 5120,
-      features: ['Up to 25 database instances', '500 GB included storage', '5 TB included transfer', 'Advanced monitoring', 'Dedicated support channel', 'Advanced access control', 'Enhanced backup policies', 'Custom deployment options'],
+      features: [
+        'Up to 12 managed databases (PostgreSQL, MySQL or MongoDB)',
+        '6 vCPU · 8 GB dedicated RAM per database',
+        '250 GB SSD storage · 5 TB transfer (500 Mbps USA node)',
+        'Enhanced backup policies & priority disaster recovery',
+        'Dedicated support channel, audit logs & custom deployment options',
+      ],
     },
   },
   {
     code: 'enterprise',
     name: 'Enterprise',
-    description: 'Custom resource allocation and dedicated infrastructure options.',
+    description: 'Dedicated USA server nodes (16+ CPU cores, 32+ GB RAM, 400+ GB SSD, unmetered bandwidth) and custom agreements.',
     monthlyPriceCents: null,
     annualPriceCents: null,
     annualDiscountPercent: 0,
@@ -99,7 +125,13 @@ const FALLBACK_PLANS: PublicPlan[] = [
       maxDatabaseInstances: null,
       includedStorageGb: null,
       includedTransferGb: null,
-      features: ['Custom resource allocation', 'Dedicated infrastructure options', 'Advanced security', 'Custom deployment architecture', 'Enterprise support', 'Custom service agreements', 'Account management'],
+      features: [
+        'Dedicated USA compute node (16+ vCPU, 32+ GB RAM, 400+ GB SSD)',
+        'Dedicated IPv4 & 500 Mbps unmetered network throughput',
+        'Custom resource allocation & isolated deployment architecture',
+        'Custom backup schedule, SLA & enterprise security reviews',
+        'Direct account management & custom USD billing terms',
+      ],
     },
   },
 ];
@@ -186,15 +218,28 @@ export default function PricingPage() {
             ))}
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-5">
+          <div
+            className={`grid gap-5 md:grid-cols-2 ${
+              plans.length <= 3 ? 'lg:grid-cols-3' : plans.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-5'
+            }`}
+          >
             {plans.map((plan) => {
               const highlight = plan.code === 'growth';
+              const isDaily = plan.dailyPriceCents != null;
+              const isWeekly = !isDaily && plan.weeklyPriceCents != null;
               const displayCents =
-                plan.isCustomPricing || plan.monthlyPriceCents === null
+                plan.isCustomPricing
                   ? null
-                  : interval === 'ANNUAL' && plan.annualPriceCents !== null
-                    ? Math.round(plan.annualPriceCents / 12)
-                    : plan.monthlyPriceCents;
+                  : isDaily
+                    ? plan.dailyPriceCents!
+                    : isWeekly
+                      ? plan.weeklyPriceCents!
+                      : plan.monthlyPriceCents === null
+                        ? null
+                        : interval === 'ANNUAL' && plan.annualPriceCents !== null
+                          ? Math.round(plan.annualPriceCents / 12)
+                          : plan.monthlyPriceCents;
+              const unitLabel = isDaily ? '/day' : isWeekly ? '/week' : '/month';
 
               return (
                 <Card
@@ -213,16 +258,16 @@ export default function PricingPage() {
                         {displayCents !== null ? (
                           <div className="flex items-baseline gap-1">
                             <span className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                              {formatUsd(displayCents, { showCents: false })}
+                              {formatUsd(displayCents, { showCents: isDaily || isWeekly })}
                             </span>
-                            <span className="text-xs text-slate-500 dark:text-[#A8B3C5]">/month</span>
+                            <span className="text-xs text-slate-500 dark:text-[#A8B3C5]">{unitLabel}</span>
                           </div>
                         ) : (
                           <div className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
                             Custom
                           </div>
                         )}
-                        {interval === 'ANNUAL' && plan.annualPriceCents !== null && (
+                        {!isDaily && !isWeekly && interval === 'ANNUAL' && plan.annualPriceCents !== null && plan.annualDiscountPercent > 0 && (
                           <p className="mt-1 text-[11px] text-emerald-600 dark:text-emerald-400">
                             Billed {formatUsd(plan.annualPriceCents, { showCents: false })}/year ({plan.annualDiscountPercent}% off)
                           </p>
