@@ -47,10 +47,6 @@ export default function SupportPage() {
     }
   };
 
-  useEffect(() => {
-    if (activeOrg) load();
-  }, [activeOrg?.id]);
-
   const openTicket = async (id: string) => {
     try {
       setSelected(await apiRequest(`/support/tickets/${id}`));
@@ -58,6 +54,28 @@ export default function SupportPage() {
       notify({ tone: 'error', title: 'Could not open ticket', description: (err as Error).message });
     }
   };
+
+  useEffect(() => {
+    if (!activeOrg) return;
+    load();
+    const params = new URLSearchParams(window.location.search);
+    const ticketId = params.get('ticket');
+    if (ticketId) {
+      void openTicket(ticketId);
+    }
+  }, [activeOrg?.id]);
+
+  useEffect(() => {
+    const onNotifNav = (e: Event) => {
+      const href = (e as CustomEvent<{ href?: string }>).detail?.href ?? '';
+      if (!href.startsWith('/dashboard/support')) return;
+      const query = href.split('?')[1] ?? '';
+      const ticketId = new URLSearchParams(query).get('ticket');
+      if (ticketId) void openTicket(ticketId);
+    };
+    window.addEventListener('cb:notif-nav', onNotifNav);
+    return () => window.removeEventListener('cb:notif-nav', onNotifNav);
+  }, []);
 
   const createTicket = async (e: React.FormEvent) => {
     e.preventDefault();

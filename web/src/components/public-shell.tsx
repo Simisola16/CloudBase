@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Button, CloudbaseLogo } from '@cloudbase/ui';
 import { useAuth, useCommandPalette, useTheme } from './providers';
+import { NotificationBell, useNotifications } from './notification-bell';
 
 const PRODUCT_LINKS = [
   { href: '/products/database', label: 'Database Orbit Managed Databases', desc: 'Dedicated PostgreSQL, MySQL & MongoDB hosting', icon: Database },
@@ -41,6 +42,7 @@ export function PublicNavbar() {
   const { theme, toggleTheme } = useTheme();
   const { openCommandPalette } = useCommandPalette();
   const { user } = useAuth();
+  const { unreadCount } = useNotifications();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<'products' | 'developers' | null>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -217,9 +219,12 @@ export function PublicNavbar() {
           </button>
 
           {user ? (
-            <Link href="/dashboard">
-              <Button size="md">Open Console</Button>
-            </Link>
+            <>
+              <NotificationBell />
+              <Link href="/dashboard">
+                <Button size="md">Open Console</Button>
+              </Link>
+            </>
           ) : (
             <>
               <Link href="/auth/sign-in">
@@ -235,6 +240,7 @@ export function PublicNavbar() {
         </div>
 
         <div className="flex items-center gap-2 md:hidden">
+          {user && <NotificationBell />}
           <button
             type="button"
             onClick={openCommandPalette}
@@ -300,12 +306,27 @@ export function PublicNavbar() {
             ))}
           </div>
           <div className="flex flex-col gap-2 border-t border-slate-200 pt-3 dark:border-[#24344B]">
-            <Link href="/auth/sign-in" onClick={() => setMobileOpen(false)}>
-              <Button variant="outline" className="w-full">Sign In</Button>
-            </Link>
-            <Link href="/auth/sign-up" onClick={() => setMobileOpen(false)}>
-              <Button className="w-full">Get Started</Button>
-            </Link>
+            {user ? (
+              <>
+                <Link href="/dashboard/notifications" onClick={() => setMobileOpen(false)}>
+                  <Button variant="outline" className="w-full">
+                    Notifications{unreadCount > 0 ? ` (${unreadCount} unread)` : ''}
+                  </Button>
+                </Link>
+                <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
+                  <Button className="w-full">Open Console</Button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/auth/sign-in" onClick={() => setMobileOpen(false)}>
+                  <Button variant="outline" className="w-full">Sign In</Button>
+                </Link>
+                <Link href="/auth/sign-up" onClick={() => setMobileOpen(false)}>
+                  <Button className="w-full">Get Started</Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

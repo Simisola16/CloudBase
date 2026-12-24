@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button, CloudbaseLogo } from '@cloudbase/ui';
 import { useAuth, useTheme } from './providers';
+import { NotificationBell, PageNotificationStrip, useNotifications } from './notification-bell';
 
 const ADMIN_NAV = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
@@ -65,11 +66,20 @@ export function useAdminAccess() {
   return { user, loading, isAdmin };
 }
 
-function AdminNavItems({ pathname, onSelect }: { pathname: string; onSelect?: () => void }) {
+function AdminNavItems({
+  pathname,
+  adminUnreadCount,
+  onSelect,
+}: {
+  pathname: string;
+  adminUnreadCount: number;
+  onSelect?: () => void;
+}) {
   return (
     <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3" aria-label="Administrator navigation">
       {ADMIN_NAV.map((item) => {
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const badgeCount = item.href === '/admin/support' ? adminUnreadCount : 0;
         return (
           <Link
             key={item.href}
@@ -82,7 +92,12 @@ function AdminNavItems({ pathname, onSelect }: { pathname: string; onSelect?: ()
             }`}
           >
             <item.icon className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{item.label}</span>
+            <span className="flex-1 truncate">{item.label}</span>
+            {badgeCount > 0 && (
+              <span className="rounded-full bg-amber-500 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                {badgeCount > 99 ? '99+' : badgeCount}
+              </span>
+            )}
           </Link>
         );
       })}
@@ -95,6 +110,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, logout, loading } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { adminUnreadCount } = useNotifications();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const authorized = Boolean(user && (STAFF_ROLES as readonly string[]).includes(user.role));
@@ -155,7 +171,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <Link href="/admin"><CloudbaseLogo size="sm" /></Link>
           <Badge tone="amber">ADMIN</Badge>
         </div>
-        <AdminNavItems pathname={pathname} />
+        <AdminNavItems pathname={pathname} adminUnreadCount={adminUnreadCount} />
         <div className="border-t border-slate-200 p-3 space-y-2 dark:border-[#24344B]">
           <div className="px-2 text-[11px]">
             <div className="font-semibold text-slate-900 dark:text-white truncate">{user.name}</div>
@@ -186,16 +202,22 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </span>
             <Badge tone="amber">INTERNAL ONLY</Badge>
           </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="rounded-md border border-slate-200 p-1.5 text-slate-600 dark:border-[#24344B] dark:text-[#A8B3C5]"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className="rounded-md border border-slate-200 p-1.5 text-slate-600 dark:border-[#24344B] dark:text-[#A8B3C5]"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          <PageNotificationStrip scope="admin" />
+          {children}
+        </main>
       </div>
 
       {mobileOpen && (
@@ -208,7 +230,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <AdminNavItems pathname={pathname} onSelect={() => setMobileOpen(false)} />
+            <AdminNavItems pathname={pathname} adminUnreadCount={adminUnreadCount} onSelect={() => setMobileOpen(false)} />
           </div>
         </div>
       )}

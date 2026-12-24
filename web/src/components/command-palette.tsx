@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation';
 import {
   Activity,
+  Bell,
   BookOpen,
   CreditCard,
   Database,
@@ -67,6 +68,7 @@ export function CommandPalette({
       { id: 'dash-billing', label: 'Billing & Subscriptions', group: 'Console', keywords: 'card checkout plans billing usd daily weekly auto-pay', icon: CreditCard, href: '/dashboard/billing' },
       { id: 'dash-payment-settings', label: 'Payment Settings & Saved Cards', group: 'Console', keywords: 'payment settings cards add card auto-pay billing email', icon: CreditCard, href: '/dashboard/payment-settings' },
       { id: 'dash-invoices', label: 'Invoices & PDF Receipts', group: 'Console', keywords: 'invoices pdf receipts email billing usd', icon: FileText, href: '/dashboard/invoices' },
+      { id: 'dash-notifications', label: 'Notifications', group: 'Console', keywords: 'notifications alerts bell inbox messages', icon: Bell, href: '/dashboard/notifications' },
       ...(isAdmin
         ? [{ id: 'admin', label: 'Private Admin Portal', group: 'Internal', keywords: 'admin providers credentials pricing', icon: Shield, href: '/admin' }]
         : []),

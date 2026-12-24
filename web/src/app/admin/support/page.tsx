@@ -39,33 +39,6 @@ export default function AdminSupportPage() {
   const [leadReply, setLeadReply] = useState('');
   const [sendingLeadReply, setSendingLeadReply] = useState(false);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('tab') === 'leads') {
-      setTab('leads');
-    }
-  }, []);
-
-  const load = async () => {
-    if (!isAdmin) return;
-    try {
-      const [t, l] = await Promise.all([
-        apiRequest<any[]>('/admin/support/tickets'),
-        apiRequest<any[]>('/admin/leads'),
-      ]);
-      setTickets(t);
-      setLeads(l);
-    } catch (err) {
-      notify({ tone: 'error', title: 'Failed to load support queue', description: (err as Error).message });
-    }
-  };
-
-  useEffect(() => {
-    if (!isAdmin) return;
-    void load();
-  }, [isAdmin]);
-
   const openTicket = async (id: string) => {
     try {
       setSelectedTicket(await apiRequest(`/admin/support/tickets/${id}`));
@@ -84,6 +57,53 @@ export default function AdminSupportPage() {
       notify({ tone: 'error', title: 'Could not open inquiry', description: (err as Error).message });
     }
   };
+
+  const applyDeepLink = (search: string) => {
+    const params = new URLSearchParams(search);
+    if (params.get('tab') === 'leads' || params.get('lead')) {
+      setTab('leads');
+    } else if (params.get('ticket')) {
+      setTab('tickets');
+    }
+    const leadId = params.get('lead');
+    const ticketId = params.get('ticket');
+    if (leadId) void openLead(leadId);
+    if (ticketId) void openTicket(ticketId);
+  };
+
+  const load = async () => {
+    if (!isAdmin) return;
+    try {
+      const [t, l] = await Promise.all([
+        apiRequest<any[]>('/admin/support/tickets'),
+        apiRequest<any[]>('/admin/leads'),
+      ]);
+      setTickets(t);
+      setLeads(l);
+    } catch (err) {
+      notify({ tone: 'error', title: 'Failed to load support queue', description: (err as Error).message });
+    }
+  };
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    void load();
+    if (typeof window !== 'undefined') {
+      applyDeepLink(window.location.search);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const onNotifNav = (e: Event) => {
+      const href = (e as CustomEvent<{ href?: string }>).detail?.href ?? '';
+      if (!href.startsWith('/admin/support')) return;
+      const query = href.split('?')[1] ?? '';
+      applyDeepLink(query);
+    };
+    window.addEventListener('cb:notif-nav', onNotifNav);
+    return () => window.removeEventListener('cb:notif-nav', onNotifNav);
+  }, [isAdmin]);
 
   const sendTicketMessage = async (e: React.FormEvent) => {
     e.preventDefault();

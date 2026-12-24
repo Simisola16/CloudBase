@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -32,6 +32,7 @@ import {
 import { Button, CloudbaseLogo, Select } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { useAuth, useCommandPalette, useTheme } from './providers';
+import { NotificationBell, PageNotificationStrip, useNotifications } from './notification-bell';
 import { apiRequest } from '../lib/api-client';
 
 const NAV_ITEMS = [
@@ -49,22 +50,26 @@ const NAV_ITEMS = [
   { href: '/dashboard/invoices', label: 'Invoices', icon: FileText },
   { href: '/dashboard/team', label: 'Team', icon: Users },
   { href: '/dashboard/support', label: 'Support', icon: LifeBuoy },
+  { href: '/dashboard/notifications', label: 'Notifications', icon: Bell },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ];
 
 function DashboardNavList({
   pathname,
   isAdmin,
+  unreadCount,
   onSelect,
 }: {
   pathname: string;
   isAdmin: boolean;
+  unreadCount: number;
   onSelect?: () => void;
 }) {
   return (
     <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3" aria-label="Dashboard navigation">
       {NAV_ITEMS.map((item) => {
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const badgeCount = item.href === '/dashboard/notifications' ? unreadCount : 0;
         return (
           <Link
             key={item.href}
@@ -78,7 +83,12 @@ function DashboardNavList({
           >
             {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-[#3978F6]" />}
             <item.icon className="h-4 w-4 shrink-0" />
-            <span>{item.label}</span>
+            <span className="flex-1 truncate">{item.label}</span>
+            {badgeCount > 0 && (
+              <span className="rounded-full bg-[#3978F6] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                {badgeCount > 99 ? '99+' : badgeCount}
+              </span>
+            )}
           </Link>
         );
       })}
@@ -104,21 +114,18 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, organizations, activeOrg, selectOrg, logout, loading } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { openCommandPalette } = useCommandPalette();
+  const { unreadCount } = useNotifications();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [notifications, setNotifications] = useState<any[]>([]);
   const [pendingCustomPlan, setPendingCustomPlan] = useState<{
     planName: string;
     customPriceCents: number;
     interval: string;
   } | null>(null);
-  const notifRef = useRef<HTMLDivElement>(null);
 
   const isAdmin = Boolean(user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role));
 
   useEffect(() => {
     if (!user || !activeOrg) return;
-    apiRequest<any[]>('/notifications').then(setNotifications).catch(() => {});
     apiRequest<{
       subscription?: {
         status: string;
@@ -142,25 +149,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       .catch(() => setPendingCustomPlan(null));
   }, [user?.id, activeOrg?.id, pathname]);
 
-  // Close notifications popover on outside click or Escape
-  useEffect(() => {
-    if (!notifOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setNotifOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setNotifOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [notifOpen]);
-
   // Close mobile drawer on Escape and prevent background scroll
   useEffect(() => {
     if (!mobileOpen) return;
@@ -175,8 +163,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [mobileOpen]);
-
-  const unreadCount = notifications.filter((n) => !n.readAt).length;
 
   const handleLogout = async () => {
     await logout();
@@ -232,7 +218,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </Select>
         </div>
 
-        <DashboardNavList pathname={pathname} isAdmin={isAdmin} />
+        <DashboardNavList pathname={pathname} isAdmin={isAdmin} unreadCount={unreadCount} />
 
         <div className="border-t border-slate-200 p-3 dark:border-[#24344B]">
           <div className="mb-2 truncate px-2 text-xs">
@@ -281,54 +267,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <kbd className="rounded border border-slate-300 bg-white px-1 font-mono text-[10px] dark:border-[#24344B] dark:bg-[#08111F]">Ctrl K</kbd>
             </button>
 
-            <div ref={notifRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setNotifOpen((v) => !v)}
-                aria-label="Notifications"
-                aria-expanded={notifOpen}
-                aria-haspopup="true"
-                className="relative rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 dark:border-[#24344B] dark:text-[#A8B3C5] dark:hover:bg-[#101D30]"
-              >
-                <Bell className="h-4 w-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#3978F6] text-[9px] font-bold text-white">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-              {notifOpen && (
-                <div className="absolute right-0 top-full mt-2 w-80 rounded-lg border border-slate-200 bg-white p-3 shadow-xl dark:border-[#24344B] dark:bg-[#101D30]">
-                  <div className="mb-2 flex items-center justify-between text-xs font-semibold">
-                    <span>Notifications</span>
-                    {unreadCount > 0 && (
-                      <button
-                        type="button"
-                        className="text-[11px] text-[#3978F6] hover:underline"
-                        onClick={async () => {
-                          await apiRequest('/notifications/read-all', { method: 'POST' }).catch(() => {});
-                          setNotifications((prev) => prev.map((n) => ({ ...n, readAt: new Date().toISOString() })));
-                        }}
-                      >
-                        Mark all read
-                      </button>
-                    )}
-                  </div>
-                  <div className="max-h-64 space-y-2 overflow-y-auto text-xs">
-                    {notifications.length === 0 ? (
-                      <p className="py-4 text-center text-slate-500">No notifications yet.</p>
-                    ) : (
-                      notifications.slice(0, 8).map((n) => (
-                        <div key={n.id} className="rounded border border-slate-200 p-2 dark:border-[#24344B]">
-                          <div className="font-medium text-slate-900 dark:text-white">{n.title}</div>
-                          {n.body && <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#A8B3C5]">{n.body}</p>}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+            <NotificationBell />
 
             <button
               type="button"
@@ -362,7 +301,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          <PageNotificationStrip
+            scope="client"
+            excludeTypes={pendingCustomPlan && pathname !== '/dashboard/billing' ? ['billing.custom_plan_assigned'] : undefined}
+          />
+          {children}
+        </main>
       </div>
 
       {mobileOpen && (
@@ -382,7 +327,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 ))}
               </Select>
             </div>
-            <DashboardNavList pathname={pathname} isAdmin={isAdmin} onSelect={() => setMobileOpen(false)} />
+            <DashboardNavList pathname={pathname} isAdmin={isAdmin} unreadCount={unreadCount} onSelect={() => setMobileOpen(false)} />
             <div className="border-t border-slate-200 p-3 dark:border-[#24344B]">
               <Button variant="outline" size="sm" className="w-full" onClick={handleLogout}>
                 <LogOut className="h-3.5 w-3.5" /> Sign Out

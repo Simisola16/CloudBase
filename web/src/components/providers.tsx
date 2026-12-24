@@ -14,6 +14,7 @@ import {
 import { CommandPalette } from './command-palette';
 import { ChatAssistant } from './chat-assistant';
 import { PresenceTracker } from './presence-tracker';
+import { NotificationsProvider } from './notification-bell';
 
 type Theme = 'dark' | 'light';
 
@@ -254,18 +255,20 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <ThemeContext.Provider value={themeValue}>
       <CommandPaletteContext.Provider value={commandValue}>
         <AuthContext.Provider value={authValue}>
-          <ToastProvider>
-            {children}
-            <CommandPalette
-              open={commandOpen}
-              onClose={closeCommandPalette}
-              theme={theme}
-              toggleTheme={toggleTheme}
-              isAdmin={Boolean(user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role))}
-            />
-            <ChatAssistant openExternal={chatOpen} onOpenChange={setChatOpen} />
-            <PresenceTracker />
-          </ToastProvider>
+          <NotificationsProvider>
+            <ToastProvider>
+              {children}
+              <CommandPalette
+                open={commandOpen}
+                onClose={closeCommandPalette}
+                theme={theme}
+                toggleTheme={toggleTheme}
+                isAdmin={Boolean(user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role))}
+              />
+              <ChatAssistant openExternal={chatOpen} onOpenChange={setChatOpen} />
+              <PresenceTracker />
+            </ToastProvider>
+          </NotificationsProvider>
         </AuthContext.Provider>
       </CommandPaletteContext.Provider>
     </ThemeContext.Provider>
