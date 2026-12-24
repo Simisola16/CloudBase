@@ -5,21 +5,14 @@ import { usePathname } from 'next/navigation';
 import { apiRequest } from '../lib/api-client';
 import { useAuth } from './providers';
 
-interface GpsCoords {
-  latitude: number;
-  longitude: number;
-  accuracyMeters: number;
-}
-
 /**
- * Sends authenticated real-time presence & location heartbeats every 15s and on route changes.
- * Uses browser Geolocation API when granted, cleanly falling back to server-side IP / edge geolocation.
+ * Sends authenticated real-time presence heartbeats every 15s and on route changes.
+ * Uses server-side IP / edge headers and browser timezone silently without requesting any browser permissions.
  */
 export function PresenceTracker() {
   const { user } = useAuth();
   const pathname = usePathname();
   const pathRef = useRef(pathname);
-  const gpsRef = useRef<GpsCoords | null>(null);
   const lastSentAtRef = useRef<number>(0);
 
   pathRef.current = pathname;
@@ -32,7 +25,6 @@ export function PresenceTracker() {
 
     const timezone =
       typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined;
-    const gps = gpsRef.current;
 
     try {
       await apiRequest('/presence/heartbeat', {
@@ -41,14 +33,7 @@ export function PresenceTracker() {
         body: {
           path: pathRef.current || '/',
           timezone,
-          ...(gps
-            ? {
-                latitude: gps.latitude,
-                longitude: gps.longitude,
-                accuracyMeters: gps.accuracyMeters,
-                source: 'BROWSER_GPS',
-              }
-            : { source: 'TIMEZONE_FALLBACK' }),
+          source: 'TIMEZONE_FALLBACK',
         },
       });
     } catch {
@@ -57,36 +42,10 @@ export function PresenceTracker() {
   };
 
   useEffect(() => {
-    if (!user) {
-      gpsRef.current = null;
-      return;
-    }
+    if (!user) return;
 
     // Immediate heartbeat on sign-in
     void sendHeartbeat(true);
-
-    // Optional browser high-accuracy geolocation watch
-    let watchId: number | null = null;
-    if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
-      try {
-        watchId = navigator.geolocation.watchPosition(
-          (pos) => {
-            gpsRef.current = {
-              latitude: pos.coords.latitude,
-              longitude: pos.coords.longitude,
-              accuracyMeters: pos.coords.accuracy,
-            };
-            void sendHeartbeat(true);
-          },
-          () => {
-            // Permission denied or unavailable — backend resolves via Edge headers / IP geolocation
-          },
-          { enableHighAccuracy: false, maximumAge: 60_000, timeout: 10_000 },
-        );
-      } catch {
-        // Ignore geolocation initialization errors
-      }
-    }
 
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -104,9 +63,6 @@ export function PresenceTracker() {
     return () => {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
-      if (watchId !== null && typeof navigator !== 'undefined' && 'geolocation' in navigator) {
-        navigator.geolocation.clearWatch(watchId);
-      }
     };
   }, [user?.id]);
 
