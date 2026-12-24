@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, Info } from 'lucide-react';
+import { ArrowRight, Check, Cloud, Info } from 'lucide-react';
 import { Badge, Button, Card, CardContent, Skeleton } from '@cloudbase/ui';
 import { annualPriceCents, formatGb, formatUsd } from '@cloudbase/shared';
 import { PublicShell } from '../../components/public-shell';
@@ -295,6 +295,30 @@ export default function PricingPage() {
             })}
           </div>
         )}
+
+        {/* VPS Hosting Banner */}
+        <Card className="border-[#3978F6]/30 bg-[#3978F6]/[0.04] dark:bg-[#3978F6]/[0.08]">
+          <CardContent className="flex flex-col justify-between gap-4 py-5 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#3978F6]/15 text-[#3978F6] dark:text-[#55A6FF]">
+                <Cloud className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Need a full Linux or Windows VPS?
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-[#A8B3C5]">
+                  Deploy dedicated NVMe SSD cloud servers with full root or RDP Administrator access in minutes.
+                </p>
+              </div>
+            </div>
+            <Link href="/vps" className="shrink-0">
+              <Button variant="outline" size="sm">
+                Explore Database Orbit VPS Hosting <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
 
         {/* Interactive USD Workload Estimator */}
         {!loading && plans.length > 0 && (

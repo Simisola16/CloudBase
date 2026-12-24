@@ -13,6 +13,7 @@ import {
   FileText,
   LifeBuoy,
   Mail,
+  Server,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -108,6 +109,78 @@ export function resolveNotificationAction(n: NotificationItem): NotificationActi
       'blue',
       LifeBuoy,
     );
+  }
+  if (type === 'vps.provisioned') {
+    const vpsId = typeof meta.vpsId === 'string' ? meta.vpsId : null;
+    return build(
+      explicitHref ?? (vpsId ? `/dashboard/vps/${vpsId}` : '/dashboard/vps'),
+      'Open Server',
+      'green',
+      Server,
+    );
+  }
+  if (type === 'vps.provision_failed') {
+    const vpsId = typeof meta.vpsId === 'string' ? meta.vpsId : null;
+    return build(
+      explicitHref ?? (vpsId ? `/dashboard/vps/${vpsId}` : '/dashboard/vps'),
+      'Inspect Server',
+      'red',
+      AlertTriangle,
+    );
+  }
+  if (type === 'vps.payment_failed') {
+    const vpsId = typeof meta.vpsId === 'string' ? meta.vpsId : null;
+    return build(
+      explicitHref ?? (vpsId ? `/dashboard/vps/${vpsId}` : '/dashboard/vps'),
+      'Update Billing',
+      'red',
+      AlertTriangle,
+    );
+  }
+  if (type === 'vps.suspended') {
+    const vpsId = typeof meta.vpsId === 'string' ? meta.vpsId : null;
+    return build(
+      explicitHref ?? (vpsId ? `/dashboard/vps/${vpsId}` : '/dashboard/vps'),
+      'Resolve Suspension',
+      'red',
+      AlertTriangle,
+    );
+  }
+  if (type === 'vps.renewed') {
+    const vpsId = typeof meta.vpsId === 'string' ? meta.vpsId : null;
+    return build(
+      explicitHref ?? (vpsId ? `/dashboard/vps/${vpsId}` : '/dashboard/vps'),
+      'View Server',
+      'green',
+      Server,
+    );
+  }
+  if (type === 'vps.canceled' || type === 'vps.terminated') {
+    const vpsId = typeof meta.vpsId === 'string' ? meta.vpsId : null;
+    return build(
+      explicitHref ?? (vpsId ? `/dashboard/vps/${vpsId}` : '/dashboard/vps'),
+      'View Server',
+      'slate',
+      Server,
+    );
+  }
+  if (type.startsWith('vps.')) {
+    const vpsId = typeof meta.vpsId === 'string' ? meta.vpsId : null;
+    return build(
+      explicitHref ?? (vpsId ? `/dashboard/vps/${vpsId}` : '/dashboard/vps'),
+      'Open Server',
+      'blue',
+      Server,
+    );
+  }
+  if (type === 'admin.vps.order') {
+    return build(explicitHref ?? '/admin/vps', 'View VPS Order', 'blue', Server);
+  }
+  if (type === 'admin.vps.failed') {
+    return build(explicitHref ?? '/admin/vps', 'Inspect VPS Failure', 'red', AlertTriangle);
+  }
+  if (type.startsWith('admin.vps.')) {
+    return build(explicitHref ?? '/admin/vps', 'Open VPS Admin', 'amber', Server);
   }
   if (type.startsWith('admin.lead.')) {
     const leadId = typeof meta.leadId === 'string' ? meta.leadId : null;

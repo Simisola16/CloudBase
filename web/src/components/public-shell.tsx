@@ -6,6 +6,7 @@ import {
   Activity,
   BookOpen,
   ChevronDown,
+  Cloud,
   Code2,
   Cpu,
   Database,
@@ -24,6 +25,7 @@ import { useAuth, useCommandPalette, useTheme } from './providers';
 import { NotificationBell, useNotifications } from './notification-bell';
 
 const PRODUCT_LINKS = [
+  { href: '/vps', label: 'Database Orbit VPS Hosting', desc: 'Linux & Windows cloud servers, deployed in minutes', icon: Cloud },
   { href: '/products/database', label: 'Database Orbit Managed Databases', desc: 'Dedicated PostgreSQL, MySQL & MongoDB hosting', icon: Database },
   { href: '/products/mongodb', label: 'Database Orbit MongoDB', desc: 'Managed MongoDB 7 document databases', icon: Server },
   { href: '/products/postgresql', label: 'Database Orbit PostgreSQL', desc: 'Managed PostgreSQL 16 & MySQL 8.0 servers', icon: Cpu },
@@ -287,6 +289,7 @@ export function PublicNavbar() {
           </div>
           <div className="border-t border-slate-200 pt-3 space-y-1 dark:border-[#24344B]">
             {[
+              ['/vps', 'VPS Hosting'],
               ['/solutions/enterprise', 'Enterprise Solutions'],
               ['/pricing', 'Pricing'],
               ['/docs', 'Documentation'],
@@ -350,6 +353,7 @@ export function PublicFooter() {
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">Products</h4>
             <ul className="mt-3 space-y-2 text-xs text-slate-600 dark:text-[#A8B3C5]">
+              <li><Link href="/vps" className="hover:text-[#3978F6]">VPS Hosting</Link></li>
               <li><Link href="/products/database" className="hover:text-[#3978F6]">Database Hosting</Link></li>
               <li><Link href="/products/mongodb" className="hover:text-[#3978F6]">Managed MongoDB</Link></li>
               <li><Link href="/products/postgresql" className="hover:text-[#3978F6]">PostgreSQL Hosting</Link></li>

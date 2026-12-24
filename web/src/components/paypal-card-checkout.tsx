@@ -5,6 +5,7 @@ import { AlertCircle, Check, CreditCard, Lock, Mail, RefreshCw, ShieldCheck, X }
 import { Badge, Button, CloudbaseLogo } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { apiRequest } from '../lib/api-client';
+import type { VpsCheckoutResultDto, VpsInstanceDto } from '../lib/vps-types';
 
 export type PayPalSdkIntent = 'capture' | 'authorize' | 'subscription' | 'vault';
 
@@ -31,6 +32,7 @@ export interface CheckoutPlanSelection {
   description?: string | null;
   features?: string[];
   autoRenewRecommended?: boolean;
+  vps?: { id: string };
 }
 
 export interface DefaultCardSummary {
@@ -59,6 +61,7 @@ interface PayPalCardCheckoutModalProps {
     cardBrand?: string | null;
     cardLastDigits?: string | null;
     autoRenew?: boolean;
+    vps?: VpsInstanceDto;
   }) => void;
 }
 
@@ -191,7 +194,7 @@ export function PayPalCardCheckoutModal({
   useEffect(() => {
     if (!open || !plan) return;
     setUseSavedCard(Boolean(defaultPaymentMethod?.autoChargeReady));
-  }, [open, plan?.code, plan?.interval, defaultPaymentMethod?.autoChargeReady]);
+  }, [open, plan?.code, plan?.interval, plan?.vps?.id, defaultPaymentMethod?.autoChargeReady]);
 
   useEffect(() => {
     if (!open) return;
@@ -219,14 +222,17 @@ export function PayPalCardCheckoutModal({
     setSubmitPhase('');
     setFieldsMounted(false);
     setUseFallbackCardBtn(Boolean(window.__cbPayPalCardFieldsIneligible?.[clientId]));
-  }, [open, plan?.code, plan?.interval, clientId]);
+  }, [open, plan?.code, plan?.interval, plan?.vps?.id, clientId]);
 
   // Effect 1: Ensure preloaded SDK script is ready for the active intent (capture vs subscription)
   useEffect(() => {
     if (!open || !plan || !clientId) return;
     let cancelled = false;
+    const isVpsOrder = Boolean(plan.vps?.id);
     const targetIntent: PayPalSdkIntent =
-      useFallbackCardBtn || window.__cbPayPalCardFieldsIneligible?.[clientId] ? 'subscription' : 'capture';
+      !isVpsOrder && (useFallbackCardBtn || window.__cbPayPalCardFieldsIneligible?.[clientId])
+        ? 'subscription'
+        : 'capture';
 
     if (
       window.__cbPayPalScriptCache?.clientId === clientId &&
@@ -253,7 +259,7 @@ export function PayPalCardCheckoutModal({
     return () => {
       cancelled = true;
     };
-  }, [open, plan?.code, plan?.interval, clientId, mode, useFallbackCardBtn]);
+  }, [open, plan?.code, plan?.interval, plan?.vps?.id, clientId, mode, useFallbackCardBtn]);
 
   // Effect 2: Mount CardFields OR native Recurring Card Subscription button cleanly after container commits
   useEffect(() => {
@@ -264,34 +270,60 @@ export function PayPalCardCheckoutModal({
     cardFieldsInstanceRef.current = null;
     setFieldsMounted(false);
 
+    const isVpsOrder = Boolean(plan.vps?.id);
+    const vpsId = plan.vps?.id;
+
     const createServerOrder = async (): Promise<string> => {
       setError(null);
       setSubmitPhase('Securing payment session…');
-      const res = await apiRequest<{ orderId: string }>('/billing/paypal/orders', {
-        method: 'POST',
-        body: { planCode: plan.code, interval: plan.interval },
-      });
+      const res =
+        isVpsOrder && vpsId
+          ? await apiRequest<{ orderId: string }>(`/vps/${encodeURIComponent(vpsId)}/paypal-order`, {
+              method: 'POST',
+            })
+          : await apiRequest<{ orderId: string }>('/billing/paypal/orders', {
+              method: 'POST',
+              body: { planCode: plan.code, interval: plan.interval },
+            });
       setSubmitPhase('Authorizing card…');
       return res.orderId;
     };
 
     const captureServerOrder = async (orderId: string) => {
       setSubmitting(true);
-      setSubmitPhase('Confirming & issuing PDF invoice…');
+      setSubmitPhase(isVpsOrder ? 'Confirming payment & deploying server…' : 'Confirming & issuing PDF invoice…');
       setError(null);
       try {
-        const result = await apiRequest<{
-          verified: boolean;
-          orderId: string;
-          captureId: string;
-          amountCents: number;
-          cardBrand?: string | null;
-          cardLastDigits?: string | null;
-        }>(`/billing/paypal/orders/${encodeURIComponent(orderId)}/capture`, {
-          method: 'POST',
-        });
-        if (!cancelled) {
-          onSuccessRef.current(result);
+        if (isVpsOrder) {
+          const result = await apiRequest<VpsCheckoutResultDto>(
+            `/vps/paypal/orders/${encodeURIComponent(orderId)}/capture`,
+            { method: 'POST' },
+          );
+          if (!cancelled) {
+            onSuccessRef.current({
+              orderId: result.orderId,
+              captureId: result.captureId ?? result.orderId,
+              amountCents: result.amountCents,
+              cardBrand: result.cardBrand,
+              cardLastDigits: result.cardLastDigits,
+              autoRenew: result.autoRenew,
+              vps: result.vps,
+            });
+          }
+        } else {
+          const result = await apiRequest<{
+            verified: boolean;
+            orderId: string;
+            captureId: string;
+            amountCents: number;
+            cardBrand?: string | null;
+            cardLastDigits?: string | null;
+          }>(`/billing/paypal/orders/${encodeURIComponent(orderId)}/capture`, {
+            method: 'POST',
+          });
+          if (!cancelled) {
+            onSuccessRef.current(result);
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -387,13 +419,62 @@ export function PayPalCardCheckoutModal({
           });
       } else {
         // Live account without ACDC (branded: true): flip to useFallbackCardBtn so Effect 1
-        // loads intent=subscription&vault=true and inlineCardFallbackRef commits before mounting Buttons
+        // loads the fallback intent and inlineCardFallbackRef commits before mounting Buttons
         window.__cbPayPalCardFieldsIneligible = { ...(window.__cbPayPalCardFieldsIneligible ?? {}), [clientId]: true };
         window.clearTimeout(revealSafetyTimer);
-        setSdkReady(false);
+        if (!isVpsOrder) {
+          setSdkReady(false);
+        }
         setUseFallbackCardBtn(true);
       }
     } else if (
+      isVpsOrder &&
+      window.__cbPayPalScriptCache?.intent === 'capture' &&
+      typeof paypal.Buttons === 'function' &&
+      inlineCardFallbackRef.current
+    ) {
+      inlineCardFallbackRef.current.innerHTML = '';
+
+      const opts = {
+        style: { layout: 'vertical', color: 'black', shape: 'rect', height: 48 },
+        createOrder: createServerOrder,
+        onApprove: async (data: { orderID: string }) => {
+          await captureServerOrder(data.orderID);
+        },
+        onCancel: () => {
+          if (!cancelled) {
+            setSubmitting(false);
+            setSubmitPhase('');
+          }
+        },
+        onError: (err: any) => {
+          if (!cancelled) {
+            setSubmitting(false);
+            setSubmitPhase('');
+            setError(err?.message || 'Unable to initialize card checkout.');
+          }
+        },
+      };
+
+      const cardBtn = paypal.Buttons({ ...opts, fundingSource: paypal.FUNDING?.CARD });
+      const targetBtn = cardBtn.isEligible() ? cardBtn : paypal.Buttons(opts);
+      if (targetBtn.isEligible()) {
+        mountedComponents.push(targetBtn);
+        Promise.resolve(targetBtn.render(inlineCardFallbackRef.current))
+          .then(() => {
+            window.clearTimeout(revealSafetyTimer);
+            if (!cancelled) setFieldsMounted(true);
+          })
+          .catch(() => {
+            window.clearTimeout(revealSafetyTimer);
+            if (!cancelled) setFieldsMounted(true);
+          });
+      } else {
+        window.clearTimeout(revealSafetyTimer);
+        setFieldsMounted(true);
+      }
+    } else if (
+      !isVpsOrder &&
       window.__cbPayPalScriptCache?.intent === 'subscription' &&
       typeof paypal.Buttons === 'function' &&
       inlineCardFallbackRef.current
@@ -484,8 +565,12 @@ export function PayPalCardCheckoutModal({
         window.clearTimeout(revealSafetyTimer);
         setFieldsMounted(true);
       }
-    } else if (useFallbackCardBtn && window.__cbPayPalScriptCache?.intent !== 'subscription') {
-      // Waiting for Effect 1 to finish loading intent=subscription&vault=true
+    } else if (
+      useFallbackCardBtn &&
+      ((isVpsOrder && window.__cbPayPalScriptCache?.intent !== 'capture') ||
+        (!isVpsOrder && window.__cbPayPalScriptCache?.intent !== 'subscription'))
+    ) {
+      // Waiting for Effect 1 to finish loading the fallback SDK intent
       window.clearTimeout(revealSafetyTimer);
     } else {
       window.clearTimeout(revealSafetyTimer);
@@ -511,7 +596,7 @@ export function PayPalCardCheckoutModal({
       if (cvvRef.current) cvvRef.current.innerHTML = '';
       if (inlineCardFallbackRef.current) inlineCardFallbackRef.current.innerHTML = '';
     };
-  }, [open, sdkReady, useSavedCard, useFallbackCardBtn, clientId, mode, plan?.code, plan?.interval]);
+  }, [open, sdkReady, useSavedCard, useFallbackCardBtn, clientId, mode, plan?.code, plan?.interval, plan?.vps?.id]);
 
   const handleSavedCardAutoPay = async () => {
     if (!plan || submitting || !defaultPaymentMethod?.autoChargeReady) return;
@@ -519,20 +604,29 @@ export function PayPalCardCheckoutModal({
     setSubmitPhase('Processing card payment…');
     setError(null);
     try {
-      const res = await apiRequest<{
-        verified?: boolean;
-        requiresAction?: boolean;
-        payerActionUrl?: string;
-        orderId: string;
-        captureId?: string;
-        amountCents: number;
-        cardBrand?: string | null;
-        cardLastDigits?: string | null;
-        autoRenew?: boolean;
-      }>('/billing/charge-saved-card', {
-        method: 'POST',
-        body: { planCode: plan.code, interval: plan.interval, paymentMethodId: defaultPaymentMethod.id },
-      });
+      const res = plan.vps?.id
+        ? await apiRequest<VpsCheckoutResultDto>(
+            `/vps/${encodeURIComponent(plan.vps.id)}/charge-saved-card`,
+            {
+              method: 'POST',
+              body: { paymentMethodId: defaultPaymentMethod.id },
+            },
+          )
+        : await apiRequest<{
+            verified?: boolean;
+            requiresAction?: boolean;
+            payerActionUrl?: string;
+            orderId: string;
+            captureId?: string;
+            amountCents: number;
+            cardBrand?: string | null;
+            cardLastDigits?: string | null;
+            autoRenew?: boolean;
+            vps?: VpsInstanceDto;
+          }>('/billing/charge-saved-card', {
+            method: 'POST',
+            body: { planCode: plan.code, interval: plan.interval, paymentMethodId: defaultPaymentMethod.id },
+          });
       if (res.requiresAction && res.payerActionUrl) {
         setSubmitPhase('Redirecting to bank 3D Secure verification…');
         window.location.href = res.payerActionUrl;
@@ -545,6 +639,7 @@ export function PayPalCardCheckoutModal({
         cardBrand: res.cardBrand,
         cardLastDigits: res.cardLastDigits,
         autoRenew: res.autoRenew,
+        vps: res.vps,
       });
     } catch (err) {
       setError((err as Error).message || 'Could not charge saved card.');
@@ -589,30 +684,40 @@ export function PayPalCardCheckoutModal({
         : plan.interval === 'ANNUAL'
           ? 'year'
           : 'month';
+  const isVps = Boolean(plan.vps?.id);
   const showFieldShimmer = !useSavedCard && (!sdkReady || !fieldsMounted);
   const rawFeatures =
     plan.features && plan.features.length > 0
-      ? plan.features
-          .filter((f) => !/auto-?pay|auto-?renew|billed automatically/i.test(f))
-          .map((f) => f.replace(/^Automatic\s+(daily|weekly)\s+/i, 'Instant '))
-          .slice(0, 5)
+      ? isVps
+        ? plan.features.slice(0, 6)
+        : plan.features
+            .filter((f) => !/auto-?pay|auto-?renew|billed automatically/i.test(f))
+            .map((f) => f.replace(/^Automatic\s+(daily|weekly)\s+/i, 'Instant '))
+            .slice(0, 5)
       : [];
   const displayFeatures =
     rawFeatures.length > 0
       ? rawFeatures
-      : [
-          'Managed cloud database provisioning',
-          'Automated backups & monitoring',
-          'Instant PDF invoice & ledger receipt',
-          'Cancel or switch plans anytime',
-        ];
+      : isVps
+        ? [
+            'Dedicated cloud virtual server',
+            'Automated provisioning within minutes',
+            'Full root / Administrator access',
+            'Instant PDF invoice & ledger receipt',
+          ]
+        : [
+            'Managed cloud database provisioning',
+            'Automated backups & monitoring',
+            'Instant PDF invoice & ledger receipt',
+            'Cancel or switch plans anytime',
+          ];
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label={`Subscribe to Database Orbit ${plan.name}`}
+      aria-label={isVps ? `Deploy ${cleanPlanName}` : `Subscribe to Database Orbit ${plan.name}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
@@ -630,17 +735,17 @@ export function PayPalCardCheckoutModal({
 
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-[#A8B3C5]">Subscribe to</span>
+                <span className="text-xs font-medium text-[#A8B3C5]">{isVps ? 'Order' : 'Subscribe to'}</span>
                 <Badge tone="blue">{intervalBadge}</Badge>
               </div>
               <h2 className="text-xl font-semibold tracking-tight text-white">
-                Database Orbit {cleanPlanName}
+                {isVps ? `Deploy ${cleanPlanName}` : `Database Orbit ${cleanPlanName}`}
               </h2>
               <div className="flex items-baseline gap-1.5 pt-1">
                 <span className="text-3xl font-bold tracking-tight text-white">{formattedAmount}</span>
                 <span className="text-xs text-[#A8B3C5]">/ {intervalUnitText}</span>
               </div>
-              {plan.interval === 'ANNUAL' && plan.annualDiscountPercent ? (
+              {!isVps && plan.interval === 'ANNUAL' && plan.annualDiscountPercent ? (
                 <p className="text-[11px] font-medium text-emerald-400">
                   Includes {plan.annualDiscountPercent}% annual savings
                 </p>
@@ -650,7 +755,7 @@ export function PayPalCardCheckoutModal({
             {/* Included Plan Highlights */}
             <div className="space-y-2.5 border-t border-[#1D2D44] pt-5">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6E819C]">
-                Included in {cleanPlanName}
+                {isVps ? 'Order summary' : `Included in ${cleanPlanName}`}
               </div>
               <ul className="space-y-2 text-xs text-slate-200">
                 {displayFeatures.map((feat) => (
