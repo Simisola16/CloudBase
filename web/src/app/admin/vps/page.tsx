@@ -7,6 +7,7 @@ import {
   Cpu,
   Edit3,
   ExternalLink,
+  EyeOff,
   Globe,
   HardDrive,
   Lock,
@@ -51,8 +52,10 @@ import { formatUsd } from '@cloudbase/shared';
 import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { ApiClientError, apiRequest } from '../../../lib/api-client';
 import {
+  CONTABO_PACKAGE_PRESETS,
   VPS_STATUS_LABEL,
   VPS_STATUS_TONE,
+  findContaboPreset,
   formatBandwidth,
   formatRam,
   formatStorage,
@@ -77,11 +80,16 @@ interface VpsPlanInput {
   code: string;
   name: string;
   description?: string;
-  vultrPlanId: string;
+  contaboProductId: string;
   vcpu: number;
   ramMb: number;
   diskGb: number;
   bandwidthGb: number;
+  allocatedVcpu?: number | null;
+  allocatedRamMb?: number | null;
+  allocatedDiskGb?: number | null;
+  allocatedBandwidthGb?: number | null;
+  allocationNote?: string | null;
   monthlyPriceCents: number;
   windowsMonthlyPriceCents?: number | null;
   estimatedCostCents: number;
@@ -98,11 +106,16 @@ interface VpsPlanFormState {
   codeManuallyEdited: boolean;
   name: string;
   description: string;
-  vultrPlanId: string;
+  contaboProductId: string;
   vcpu: string;
   ramGb: string;
   diskGb: string;
   bandwidthGb: string;
+  allocatedVcpu: string;
+  allocatedRamGb: string;
+  allocatedDiskGb: string;
+  allocatedBandwidthGb: string;
+  allocationNote: string;
   monthlyPriceUsd: string;
   estimatedCostUsd: string;
   offerWindows: boolean;
@@ -176,20 +189,25 @@ function defaultCreatePlanForm(nextSortOrder: number): VpsPlanFormState {
     code: '',
     codeManuallyEdited: false,
     name: '',
-    description: 'High-performance NVMe SSD cloud VPS with dedicated IPv4 and full root/Administrator access.',
-    vultrPlanId: 'vc2-2c-4gb',
-    vcpu: '2',
-    ramGb: '4',
+    description: 'High-performance SSD cloud VPS with dedicated IPv4 and full root/Administrator access.',
+    contaboProductId: 'V153',
+    vcpu: '4',
+    ramGb: '8',
     diskGb: '80',
-    bandwidthGb: '3000',
-    monthlyPriceUsd: '29',
-    estimatedCostUsd: '18',
+    bandwidthGb: '200',
+    allocatedVcpu: '4',
+    allocatedRamGb: '8',
+    allocatedDiskGb: '100',
+    allocatedBandwidthGb: '200',
+    allocationNote: '',
+    monthlyPriceUsd: '22',
+    estimatedCostUsd: '9',
     offerWindows: true,
-    windowsMonthlyPriceUsd: '75',
-    estimatedWindowsCostUsd: '50',
+    windowsMonthlyPriceUsd: '45',
+    estimatedWindowsCostUsd: '30',
     highlightsText: [
-      '2 vCPU · 4 GB RAM · 80 GB NVMe SSD',
-      '3 TB monthly bandwidth · Dedicated IPv4',
+      '4 CPU Cores · 8 GB RAM · 80 GB SSD',
+      '200 Mbps Unmetered Network · Dedicated IPv4',
       'Full SSH root / Windows RDP Administrator access',
       'Self-service power controls & instant USD PDF invoices',
     ].join('\n'),
@@ -202,17 +220,41 @@ function defaultCreatePlanForm(nextSortOrder: number): VpsPlanFormState {
 function formFromAdminPlan(plan: VpsAdminPlanDto): VpsPlanFormState {
   const ramGbNum = Math.round((plan.ramMb / 1024) * 100) / 100;
   const offerWindows = plan.windowsMonthlyPriceCents != null;
+  const effectiveUpstreamId = (plan.contaboProductId || 'V153').trim().toUpperCase();
+  const preset = findContaboPreset(effectiveUpstreamId);
+  const allocRamMb = plan.allocatedRamMb ?? preset?.ramMb ?? null;
+  const allocRamGbNum = allocRamMb != null ? Math.round((allocRamMb / 1024) * 100) / 100 : null;
   return {
     mode: 'edit',
     code: plan.code,
     codeManuallyEdited: true,
     name: plan.name,
     description: plan.description ?? '',
-    vultrPlanId: plan.vultrPlanId,
+    contaboProductId: effectiveUpstreamId,
     vcpu: String(plan.vcpu),
     ramGb: String(ramGbNum),
     diskGb: String(plan.diskGb),
     bandwidthGb: String(plan.bandwidthGb),
+    allocatedVcpu:
+      plan.allocatedVcpu != null
+        ? String(plan.allocatedVcpu)
+        : preset
+          ? String(preset.vcpu)
+          : '',
+    allocatedRamGb: allocRamGbNum != null ? String(allocRamGbNum) : '',
+    allocatedDiskGb:
+      plan.allocatedDiskGb != null
+        ? String(plan.allocatedDiskGb)
+        : preset
+          ? String(preset.diskGb)
+          : '',
+    allocatedBandwidthGb:
+      plan.allocatedBandwidthGb != null
+        ? String(plan.allocatedBandwidthGb)
+        : preset
+          ? String(preset.bandwidthGb)
+          : '',
+    allocationNote: plan.allocationNote ?? '',
     monthlyPriceUsd: String(plan.monthlyPriceCents / 100),
     estimatedCostUsd: String(plan.estimatedCostCents / 100),
     offerWindows,
@@ -428,11 +470,11 @@ export default function AdminVpsPage() {
       notify({ tone: 'error', title: 'Plan name required', description: 'Enter at least 2 characters.' });
       return;
     }
-    if (!planForm.vultrPlanId.trim()) {
+    if (!planForm.contaboProductId.trim()) {
       notify({
         tone: 'error',
-        title: 'Provider plan ID required',
-        description: 'Enter the upstream plan slug (e.g. vc2-2c-4gb).',
+        title: 'Contabo Product ID required',
+        description: 'Select a Contabo package preset or enter a Contabo Product ID (e.g. V153–V158).',
       });
       return;
     }
@@ -501,15 +543,31 @@ export default function AdminVpsPage() {
       .map((line) => line.trim())
       .filter(Boolean);
 
+    const parseOptionalNum = (raw: string): number | null => {
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      const n = Number(trimmed);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    };
+    const allocVcpuVal = parseOptionalNum(planForm.allocatedVcpu);
+    const allocRamGbVal = parseOptionalNum(planForm.allocatedRamGb);
+    const allocDiskVal = parseOptionalNum(planForm.allocatedDiskGb);
+    const allocBwVal = parseOptionalNum(planForm.allocatedBandwidthGb);
+
     const payload: VpsPlanInput = {
       code: cleanCode,
       name: planForm.name.trim(),
       description: planForm.description.trim() || undefined,
-      vultrPlanId: planForm.vultrPlanId.trim(),
+      contaboProductId: planForm.contaboProductId.trim().toUpperCase(),
       vcpu,
       ramMb: Math.round(ramGb * 1024),
       diskGb,
       bandwidthGb,
+      allocatedVcpu: allocVcpuVal != null ? Math.round(allocVcpuVal) : null,
+      allocatedRamMb: allocRamGbVal != null ? Math.round(allocRamGbVal * 1024) : null,
+      allocatedDiskGb: allocDiskVal != null ? Math.round(allocDiskVal) : null,
+      allocatedBandwidthGb: allocBwVal != null ? Math.round(allocBwVal) : null,
+      allocationNote: planForm.allocationNote.trim() || null,
       monthlyPriceCents: Math.round(monthlyUsd * 100),
       windowsMonthlyPriceCents,
       estimatedCostCents: Math.round(estCostUsd * 100),
@@ -596,30 +654,30 @@ export default function AdminVpsPage() {
   const handleTestConnection = async () => {
     setTestingConnection(true);
     try {
-      const vultrHealth = await apiRequest<VpsAdminOverviewDto['vultr']>(
+      const contaboHealth = await apiRequest<VpsAdminOverviewDto['contabo']>(
         '/admin/vps/test-connection',
         { method: 'POST' },
       );
-      setOverview((prev) => (prev ? { ...prev, vultr: vultrHealth } : prev));
-      if (vultrHealth.status === 'HEALTHY') {
+      setOverview((prev) => (prev ? { ...prev, contabo: contaboHealth } : prev));
+      if (contaboHealth.status === 'HEALTHY') {
         notify({
           tone: 'success',
-          title: 'Infrastructure connection healthy',
-          description: vultrHealth.accountName
-            ? `Connected as ${vultrHealth.accountName}.`
-            : 'API credentials verified successfully.',
+          title: 'Contabo connection healthy',
+          description: contaboHealth.accountName
+            ? `Connected as ${contaboHealth.accountName}.`
+            : 'Contabo API credentials verified successfully.',
         });
-      } else if (vultrHealth.status === 'UNCONFIGURED') {
+      } else if (contaboHealth.status === 'UNCONFIGURED') {
         notify({
           tone: 'info',
-          title: 'API key not configured',
-          description: 'Add VULTR_API_KEY in Render and redeploy to activate VPS provisioning.',
+          title: 'Contabo API not configured',
+          description: 'Add your Contabo API credentials in /opt/database-orbit/.env and restart the API.',
         });
       } else {
         notify({
           tone: 'error',
           title: 'Connection check failed',
-          description: vultrHealth.error || 'Upstream API returned an error.',
+          description: contaboHealth.error || 'Contabo API returned an error.',
         });
       }
     } catch (err) {
@@ -677,9 +735,9 @@ export default function AdminVpsPage() {
           <div className="font-mono text-[11px] text-slate-500 dark:text-[#A8B3C5]">{r.hostname}</div>
           <div
             className="mt-0.5 max-w-[180px] truncate font-mono text-[10px] text-slate-500 dark:text-[#7E90AC]"
-            title={r.vultrInstanceId ?? 'Unassigned'}
+            title={r.contaboInstanceId ?? 'Unassigned'}
           >
-            Node ID: {r.vultrInstanceId ? r.vultrInstanceId : 'unassigned'}
+            Node ID: {r.contaboInstanceId ? r.contaboInstanceId : 'unassigned'}
           </div>
         </div>
       ),
@@ -891,7 +949,7 @@ export default function AdminVpsPage() {
     },
   ];
 
-  const vultrHealth = overview?.vultr;
+  const contaboHealth = overview?.contabo;
 
   return (
     <AdminShell>
@@ -901,21 +959,21 @@ export default function AdminVpsPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">VPS Servers</h1>
-              {vultrHealth && (
+              {contaboHealth && (
                 <Badge
                   tone={
-                    vultrHealth.status === 'HEALTHY'
+                    contaboHealth.status === 'HEALTHY'
                       ? 'green'
-                      : vultrHealth.status === 'UNCONFIGURED'
+                      : contaboHealth.status === 'UNCONFIGURED'
                         ? 'amber'
                         : 'red'
                   }
                 >
-                  {vultrHealth.status === 'HEALTHY'
-                    ? 'Infra Connected'
-                    : vultrHealth.status === 'UNCONFIGURED'
-                      ? 'Infra Unconfigured'
-                      : 'Infra Error'}
+                  {contaboHealth.status === 'HEALTHY'
+                    ? 'Contabo Connected'
+                    : contaboHealth.status === 'UNCONFIGURED'
+                      ? 'Contabo Unconfigured'
+                      : 'Contabo Error'}
                 </Badge>
               )}
             </div>
@@ -1147,7 +1205,7 @@ export default function AdminVpsPage() {
                   r.region.name,
                   r.region.code,
                   r.mainIp ?? '',
-                  r.vultrInstanceId ?? '',
+                  r.contaboInstanceId ?? '',
                   r.status,
                   VPS_STATUS_LABEL[r.status],
                 ]
@@ -1203,6 +1261,17 @@ export default function AdminVpsPage() {
                     plan.estimatedWindowsCostCents,
                   );
                   const hasLiveInstances = plan.liveInstanceCount > 0;
+                  const resolvedPid = (plan.contaboProductId || '').toUpperCase();
+                  const contaboPreset = findContaboPreset(resolvedPid);
+                  const hasCustomAlloc =
+                    plan.allocatedVcpu != null ||
+                    plan.allocatedRamMb != null ||
+                    plan.allocatedDiskGb != null ||
+                    plan.allocatedBandwidthGb != null;
+                  const allocVcpu = plan.allocatedVcpu ?? contaboPreset?.vcpu ?? null;
+                  const allocRamMb = plan.allocatedRamMb ?? contaboPreset?.ramMb ?? null;
+                  const allocDiskGb = plan.allocatedDiskGb ?? contaboPreset?.diskGb ?? null;
+                  const allocBwGb = plan.allocatedBandwidthGb ?? contaboPreset?.bandwidthGb ?? null;
 
                   return (
                     <Card key={plan.code} className={!plan.isActive ? 'opacity-75' : ''}>
@@ -1214,8 +1283,9 @@ export default function AdminVpsPage() {
                               <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:bg-[#16263E] dark:text-[#A8B3C5]">
                                 {plan.code}
                               </span>
-                              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 dark:bg-[#08111F] dark:text-[#7E90AC]">
-                                {plan.vultrPlanId}
+                              <span className="rounded bg-[#3978F6]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#3978F6] dark:text-[#55A6FF]">
+                                {resolvedPid}
+                                {contaboPreset ? ` · ${contaboPreset.label}` : ''}
                               </span>
                               <Badge tone={plan.isPublic ? 'blue' : 'neutral'}>
                                 {plan.isPublic ? (
@@ -1241,15 +1311,46 @@ export default function AdminVpsPage() {
                           </p>
                         )}
 
-                        {/* Hardware Specs */}
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px] text-slate-700 dark:border-[#24344B] dark:bg-[#08111F] dark:text-slate-300">
-                          <span className="inline-flex items-center gap-1 font-medium">
-                            <Cpu className="h-3 w-3 text-[#3978F6]" />
-                            {plan.vcpu} vCPU
-                          </span>
-                          <span>{formatRam(plan.ramMb)} RAM</span>
-                          <span>{formatStorage(plan.diskGb)} SSD</span>
-                          <span>{formatBandwidth(plan.bandwidthGb)}</span>
+                        {/* Customer Storefront Specs */}
+                        <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-[#24344B] dark:bg-[#08111F]">
+                          <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#7E90AC]">
+                            Storefront Display (Client-Facing)
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-700 dark:text-slate-200">
+                            <span className="inline-flex items-center gap-1 font-medium">
+                              <Cpu className="h-3 w-3 text-[#3978F6]" />
+                              {plan.vcpu} vCPU
+                            </span>
+                            <span>{formatRam(plan.ramMb)} RAM</span>
+                            <span>{formatStorage(plan.diskGb)} SSD</span>
+                            <span>{formatBandwidth(plan.bandwidthGb)}</span>
+                          </div>
+                        </div>
+
+                        {/* Admin-Only Upstream Allocation Specs */}
+                        <div className="rounded-lg border border-[#3978F6]/25 bg-[#3978F6]/[0.04] px-3 py-2 dark:border-[#55A6FF]/25 dark:bg-[#3978F6]/[0.08]">
+                          <div className="mb-1 flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#3978F6] dark:text-[#55A6FF]">
+                              <EyeOff className="h-3 w-3" /> Admin Allocation (Hidden from Clients)
+                            </span>
+                            <span className="rounded bg-[#3978F6]/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[#3978F6] dark:text-[#7CB8FF]">
+                              {hasCustomAlloc ? 'Custom' : 'Preset'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-slate-800 dark:text-slate-200">
+                            <span className="font-mono text-[#3978F6] dark:text-[#55A6FF]">
+                              {resolvedPid}
+                            </span>
+                            {allocVcpu != null && <span>{allocVcpu} vCPU</span>}
+                            {allocRamMb != null && <span>{formatRam(allocRamMb)} RAM</span>}
+                            {allocDiskGb != null && <span>{formatStorage(allocDiskGb)} SSD</span>}
+                            {allocBwGb != null && <span>{formatBandwidth(allocBwGb)}</span>}
+                          </div>
+                          {plan.allocationNote && (
+                            <p className="mt-1 text-[10px] text-slate-600 dark:text-[#A8B3C5]">
+                              Note: {plan.allocationNote}
+                            </p>
+                          )}
                         </div>
 
                         {/* Retail vs Cost & Margin */}
@@ -1357,32 +1458,32 @@ export default function AdminVpsPage() {
             <Card className="lg:col-span-6">
               <CardHeader className="flex flex-row items-start justify-between gap-4">
                 <div>
-                  <CardTitle>Upstream VPS Infrastructure Health</CardTitle>
+                  <CardTitle>Contabo Infrastructure Health</CardTitle>
                   <CardDescription>
-                    Live OAuth2 / API status for your connected upstream compute backend (Contabo primary, Vultr optional).
+                    Live OAuth2 &amp; Compute API status for your connected Contabo VPS backend.
                   </CardDescription>
                 </div>
-                {vultrHealth && (
+                {contaboHealth && (
                   <Badge
                     tone={
-                      vultrHealth.status === 'HEALTHY'
+                      contaboHealth.status === 'HEALTHY'
                         ? 'green'
-                        : vultrHealth.status === 'UNCONFIGURED'
+                        : contaboHealth.status === 'UNCONFIGURED'
                           ? 'amber'
                           : 'red'
                     }
                   >
-                    {vultrHealth.status === 'HEALTHY' ? (
+                    {contaboHealth.status === 'HEALTHY' ? (
                       <Wifi className="h-3 w-3" />
                     ) : (
                       <WifiOff className="h-3 w-3" />
                     )}
-                    {vultrHealth.status}
+                    {contaboHealth.status}
                   </Badge>
                 )}
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
-                {!vultrHealth ? (
+                {!contaboHealth ? (
                   <div className="space-y-3">
                     <Skeleton className="h-14 w-full" />
                     <Skeleton className="h-14 w-full" />
@@ -1395,8 +1496,8 @@ export default function AdminVpsPage() {
                           Account Balance
                         </div>
                         <div className="mt-1 font-mono text-lg font-semibold text-slate-900 dark:text-white">
-                          {vultrHealth.balanceCents != null
-                            ? formatUsd(vultrHealth.balanceCents, { showCents: true })
+                          {contaboHealth.balanceCents != null
+                            ? formatUsd(contaboHealth.balanceCents, { showCents: true })
                             : '—'}
                         </div>
                       </div>
@@ -1405,8 +1506,8 @@ export default function AdminVpsPage() {
                           Pending Charges
                         </div>
                         <div className="mt-1 font-mono text-lg font-semibold text-slate-900 dark:text-white">
-                          {vultrHealth.pendingChargesCents != null
-                            ? formatUsd(vultrHealth.pendingChargesCents, { showCents: true })
+                          {contaboHealth.pendingChargesCents != null
+                            ? formatUsd(contaboHealth.pendingChargesCents, { showCents: true })
                             : '—'}
                         </div>
                       </div>
@@ -1416,31 +1517,31 @@ export default function AdminVpsPage() {
                       <div className="flex items-center justify-between px-3 py-2.5">
                         <span className="text-slate-500 dark:text-[#A8B3C5]">API Key Configured</span>
                         <span className="font-medium text-slate-900 dark:text-white">
-                          {vultrHealth.configured ? 'Yes (stored securely in environment)' : 'Not configured'}
+                          {contaboHealth.configured ? 'Yes (stored securely in environment)' : 'Not configured'}
                         </span>
                       </div>
-                      {vultrHealth.accountName && (
+                      {contaboHealth.accountName && (
                         <div className="flex items-center justify-between px-3 py-2.5">
                           <span className="text-slate-500 dark:text-[#A8B3C5]">Account Name</span>
                           <span className="font-medium text-slate-900 dark:text-white">
-                            {vultrHealth.accountName}
+                            {contaboHealth.accountName}
                           </span>
                         </div>
                       )}
                       <div className="flex items-center justify-between px-3 py-2.5">
                         <span className="text-slate-500 dark:text-[#A8B3C5]">Last Checked</span>
                         <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
-                          {formatDateTime(vultrHealth.checkedAt)}
+                          {formatDateTime(contaboHealth.checkedAt)}
                         </span>
                       </div>
                     </div>
 
-                    {vultrHealth.error && (
+                    {contaboHealth.error && (
                       <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                         <div className="min-w-0">
                           <div className="font-semibold">Connection Error</div>
-                          <p className="mt-0.5 break-words text-[11px]">{vultrHealth.error}</p>
+                          <p className="mt-0.5 break-words text-[11px]">{contaboHealth.error}</p>
                         </div>
                       </div>
                     )}
@@ -1464,7 +1565,7 @@ export default function AdminVpsPage() {
               <CardHeader>
                 <CardTitle>Contabo REST API Setup Guide</CardTitle>
                 <CardDescription>
-                  Complete these three steps to enable automated Linux &amp; Windows VPS provisioning on Contabo (or optionally set <code className="font-mono">VULTR_API_KEY</code> instead).
+                  Complete these three steps to enable automated Linux &amp; Windows VPS provisioning on Contabo.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
@@ -1515,21 +1616,23 @@ export default function AdminVpsPage() {
                     </span>
                     <div className="space-y-1">
                       <div className="font-semibold text-slate-900 dark:text-white">
-                        Add 4 Environment Variables in Render &amp; Redeploy
+                        Configure Environment Variables on Your VPS Backend
                       </div>
                       <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-                        Open your Database Orbit API service in Render → <strong>Environment</strong> and add:{' '}
+                        Store{' '}
                         <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">CONTABO_CLIENT_ID</code>,{' '}
                         <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">CONTABO_CLIENT_SECRET</code>,{' '}
                         <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">CONTABO_API_USER</code>, and{' '}
-                        <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">CONTABO_API_PASSWORD</code>. Save &amp; redeploy, then click <strong>Test Connection</strong> to confirm{' '}
+                        <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">CONTABO_API_PASSWORD</code> in{' '}
+                        <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">/opt/database-orbit/.env</code>, restart the API container, and click{' '}
+                        <strong>Test Connection</strong> to confirm{' '}
                         <span className="font-semibold text-emerald-600 dark:text-emerald-400">HEALTHY</span>.
                       </p>
                     </div>
                   </li>
                 </ol>
 
-                {vultrHealth?.status === 'HEALTHY' && (
+                {contaboHealth?.status === 'HEALTHY' && (
                   <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
                     <CheckCircle2 className="h-4 w-4 shrink-0" />
                     <span>
@@ -1606,17 +1709,15 @@ export default function AdminVpsPage() {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2">
               <label className="mb-1 block font-medium text-slate-700 dark:text-slate-300">
-                Upstream Plan ID * <span className="font-normal text-slate-400">(e.g. vc2-2c-4gb)</span>
+                Short Description <span className="font-normal text-slate-400">(shown to customers)</span>
               </label>
               <Input
-                required
-                placeholder="vc2-2c-4gb"
-                className="font-mono"
-                value={planForm.vultrPlanId}
-                onChange={(e) => setPlanForm((prev) => ({ ...prev, vultrPlanId: e.target.value }))}
+                placeholder="Best for web apps, APIs, and production workloads..."
+                value={planForm.description}
+                onChange={(e) => setPlanForm((prev) => ({ ...prev, description: e.target.value }))}
               />
             </div>
             <div>
@@ -1631,20 +1732,16 @@ export default function AdminVpsPage() {
             </div>
           </div>
 
-          <div>
-            <label className="mb-1 block font-medium text-slate-700 dark:text-slate-300">
-              Short Description
-            </label>
-            <Input
-              placeholder="Best for web apps, APIs, and production workloads..."
-              value={planForm.description}
-              onChange={(e) => setPlanForm((prev) => ({ ...prev, description: e.target.value }))}
-            />
-          </div>
-
-          {/* Hardware Specs */}
+          {/* Customer-Facing Storefront Specs */}
           <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-3 dark:border-[#24344B] dark:bg-[#08111F]">
-            <div className="font-semibold text-slate-900 dark:text-white">Hardware Specifications</div>
+            <div>
+              <div className="font-semibold text-slate-900 dark:text-white">
+                Customer Storefront Specs (Shown on /vps &amp; Pricing)
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                These are the specs displayed to clients on the website and checkout page.
+              </p>
+            </div>
             <div className="grid gap-3 sm:grid-cols-4">
               <div>
                 <label className="mb-1 block text-slate-600 dark:text-[#A8B3C5]">vCPU *</label>
@@ -1680,7 +1777,7 @@ export default function AdminVpsPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-slate-600 dark:text-[#A8B3C5]">Bandwidth (GB) *</label>
+                <label className="mb-1 block text-slate-600 dark:text-[#A8B3C5]">Bandwidth (Mbps/GB) *</label>
                 <Input
                   required
                   type="number"
@@ -1690,6 +1787,128 @@ export default function AdminVpsPage() {
                   onChange={(e) => setPlanForm((prev) => ({ ...prev, bandwidthGb: e.target.value }))}
                 />
               </div>
+            </div>
+          </div>
+
+          {/* Admin-Only Contabo Upstream Allocation Specs */}
+          <div className="rounded-lg border border-[#3978F6]/30 bg-[#3978F6]/[0.04] p-3.5 space-y-3 dark:border-[#55A6FF]/30 dark:bg-[#3978F6]/[0.08]">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div className="inline-flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
+                  <EyeOff className="h-3.5 w-3.5 text-[#3978F6] dark:text-[#55A6FF]" />
+                  Admin Upstream Allocation (Contabo — Hidden from Customers)
+                </div>
+                <p className="mt-0.5 text-[11px] text-slate-600 dark:text-[#A8B3C5]">
+                  Choose the exact Contabo package provisioned on checkout and record the allocated hardware specs for Admin view only. Editing this never changes what clients see on the storefront or pricing page.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                  Contabo Package Preset
+                </label>
+                <Select
+                  value={
+                    findContaboPreset(planForm.contaboProductId)
+                      ? planForm.contaboProductId.trim().toUpperCase()
+                      : 'CUSTOM'
+                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'CUSTOM') return;
+                    const preset = findContaboPreset(val);
+                    if (preset) {
+                      setPlanForm((prev) => ({
+                        ...prev,
+                        contaboProductId: preset.productId,
+                        allocatedVcpu: String(preset.vcpu),
+                        allocatedRamGb: String(Math.round((preset.ramMb / 1024) * 100) / 100),
+                        allocatedDiskGb: String(preset.diskGb),
+                        allocatedBandwidthGb: String(preset.bandwidthGb),
+                      }));
+                    }
+                  }}
+                >
+                  {CONTABO_PACKAGE_PRESETS.map((p) => (
+                    <option key={p.productId} value={p.productId}>
+                      {p.productId} — {p.label} ({p.vcpu} vCPU · {p.ramMb / 1024} GB RAM · {p.diskGb} GB SSD)
+                    </option>
+                  ))}
+                  <option value="CUSTOM">Custom Product ID…</option>
+                </Select>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                  Contabo Product ID *
+                </label>
+                <Input
+                  required
+                  placeholder="e.g. V153, V154, V155, V156, V157, V158"
+                  className="font-mono"
+                  value={planForm.contaboProductId}
+                  onChange={(e) => setPlanForm((prev) => ({ ...prev, contaboProductId: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-slate-600 dark:text-[#A8B3C5]">Allocated vCPU</label>
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="4"
+                  value={planForm.allocatedVcpu}
+                  onChange={(e) => setPlanForm((prev) => ({ ...prev, allocatedVcpu: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-slate-600 dark:text-[#A8B3C5]">Allocated RAM (GB)</label>
+                <Input
+                  type="number"
+                  min="0.5"
+                  step="0.5"
+                  placeholder="8"
+                  value={planForm.allocatedRamGb}
+                  onChange={(e) => setPlanForm((prev) => ({ ...prev, allocatedRamGb: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-slate-600 dark:text-[#A8B3C5]">Allocated Disk (GB)</label>
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="100"
+                  value={planForm.allocatedDiskGb}
+                  onChange={(e) => setPlanForm((prev) => ({ ...prev, allocatedDiskGb: e.target.value }))}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-slate-600 dark:text-[#A8B3C5]">Allocated Speed (Mbps/GB)</label>
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="200"
+                  value={planForm.allocatedBandwidthGb}
+                  onChange={(e) => setPlanForm((prev) => ({ ...prev, allocatedBandwidthGb: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-slate-600 dark:text-[#A8B3C5]">
+                Internal Allocation Note <span className="font-normal text-slate-400">(optional, admin-only)</span>
+              </label>
+              <Input
+                placeholder="e.g. Provisions Contabo Cloud VPS 8 (V155) in EU/US-east"
+                value={planForm.allocationNote}
+                onChange={(e) => setPlanForm((prev) => ({ ...prev, allocationNote: e.target.value }))}
+              />
             </div>
           </div>
 
