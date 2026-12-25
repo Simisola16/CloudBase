@@ -52,10 +52,8 @@ import { formatUsd } from '@cloudbase/shared';
 import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { ApiClientError, apiRequest } from '../../../lib/api-client';
 import {
-  CONTABO_PACKAGE_PRESETS,
   VPS_STATUS_LABEL,
   VPS_STATUS_TONE,
-  findContaboPreset,
   formatBandwidth,
   formatRam,
   formatStorage,
@@ -65,6 +63,12 @@ import {
   type VpsAdminPlanDto,
   type VpsStatus,
 } from '../../../lib/vps-types';
+import {
+  CONTABO_PACKAGE_PRESETS,
+  centsToUsdInput,
+  findContaboPreset,
+  recommendContaboPresetForSpecs,
+} from '../../../lib/admin-contabo-catalog';
 
 type AdminTab = 'servers' | 'plans' | 'infrastructure';
 type AdminVpsAction =
@@ -201,10 +205,10 @@ function defaultCreatePlanForm(nextSortOrder: number): VpsPlanFormState {
     allocatedBandwidthGb: '200',
     allocationNote: '',
     monthlyPriceUsd: '22',
-    estimatedCostUsd: '9',
+    estimatedCostUsd: '8.93',
     offerWindows: true,
     windowsMonthlyPriceUsd: '45',
-    estimatedWindowsCostUsd: '30',
+    estimatedWindowsCostUsd: '18.53',
     highlightsText: [
       '4 CPU Cores · 8 GB RAM · 80 GB SSD',
       '200 Mbps Unmetered Network · Dedicated IPv4',
@@ -710,6 +714,34 @@ export default function AdminVpsPage() {
       : null;
     return calcMarginPct(retail, cost);
   }, [planForm.offerWindows, planForm.windowsMonthlyPriceUsd, planForm.estimatedWindowsCostUsd]);
+
+  const selectedContaboPreset = useMemo(
+    () => findContaboPreset(planForm.contaboProductId),
+    [planForm.contaboProductId],
+  );
+
+  const recommendedContaboPreset = useMemo(
+    () =>
+      recommendContaboPresetForSpecs({
+        vcpu: Number(planForm.allocatedVcpu) || Number(planForm.vcpu),
+        ramGb: Number(planForm.allocatedRamGb) || Number(planForm.ramGb),
+        diskGb: Number(planForm.allocatedDiskGb) || Number(planForm.diskGb),
+      }),
+    [
+      planForm.allocatedVcpu,
+      planForm.allocatedRamGb,
+      planForm.allocatedDiskGb,
+      planForm.vcpu,
+      planForm.ramGb,
+      planForm.diskGb,
+    ],
+  );
+
+  const activeCostPreset = selectedContaboPreset ?? recommendedContaboPreset;
+  const modalLinuxRetailCents = Math.round((Number(planForm.monthlyPriceUsd) || 0) * 100);
+  const modalWindowsRetailCents = Math.round((Number(planForm.windowsMonthlyPriceUsd) || 0) * 100);
+  const modalLinuxNetEuCents = modalLinuxRetailCents - activeCostPreset.linuxEuMonthlyCents;
+  const modalWindowsNetEuCents = modalWindowsRetailCents - activeCostPreset.windowsEuMonthlyCents;
 
   const serverColumns: Column<VpsAdminInstanceDto>[] = [
     {
@@ -1351,6 +1383,34 @@ export default function AdminVpsPage() {
                               Note: {plan.allocationNote}
                             </p>
                           )}
+                          {contaboPreset && (
+                            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[#3978F6]/15 pt-1.5 text-[10px]">
+                              <span className="text-slate-600 dark:text-[#A8B3C5]">
+                                Contabo Cost:{' '}
+                                <strong className="font-mono text-slate-900 dark:text-white">
+                                  {formatUsd(contaboPreset.linuxEuMonthlyCents, { showCents: true })}
+                                </strong>{' '}
+                                Linux ·{' '}
+                                <strong className="font-mono text-slate-900 dark:text-white">
+                                  {formatUsd(contaboPreset.windowsEuMonthlyCents, { showCents: true })}
+                                </strong>{' '}
+                                Win
+                              </span>
+                              <span
+                                className={`font-mono font-semibold ${
+                                  plan.monthlyPriceCents - contaboPreset.linuxEuMonthlyCents >= 0
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-red-600 dark:text-red-400'
+                                }`}
+                              >
+                                Linux Net:{' '}
+                                {plan.monthlyPriceCents - contaboPreset.linuxEuMonthlyCents >= 0 ? '+' : ''}
+                                {formatUsd(plan.monthlyPriceCents - contaboPreset.linuxEuMonthlyCents, {
+                                  showCents: true,
+                                })}
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         {/* Retail vs Cost & Margin */}
@@ -1827,13 +1887,17 @@ export default function AdminVpsPage() {
                         allocatedRamGb: String(Math.round((preset.ramMb / 1024) * 100) / 100),
                         allocatedDiskGb: String(preset.diskGb),
                         allocatedBandwidthGb: String(preset.bandwidthGb),
+                        estimatedCostUsd: centsToUsdInput(preset.linuxEuMonthlyCents),
+                        estimatedWindowsCostUsd: centsToUsdInput(preset.windowsEuMonthlyCents),
                       }));
                     }
                   }}
                 >
                   {CONTABO_PACKAGE_PRESETS.map((p) => (
                     <option key={p.productId} value={p.productId}>
-                      {p.productId} — {p.label} ({p.vcpu} vCPU · {p.ramMb / 1024} GB RAM · {p.diskGb} GB SSD)
+                      {p.productId} — {p.label} ({p.vcpu} vCPU · {p.ramMb / 1024} GB · {p.diskGb} GB SSD) · Contabo{' '}
+                      {formatUsd(p.linuxEuMonthlyCents, { showCents: true })}/mo Linux ·{' '}
+                      {formatUsd(p.windowsEuMonthlyCents, { showCents: true })}/mo Win
                     </option>
                   ))}
                   <option value="CUSTOM">Custom Product ID…</option>
@@ -1909,6 +1973,94 @@ export default function AdminVpsPage() {
                 value={planForm.allocationNote}
                 onChange={(e) => setPlanForm((prev) => ({ ...prev, allocationNote: e.target.value }))}
               />
+            </div>
+
+            {/* Live Contabo Wholesale Cost & Profit Preview */}
+            <div className="rounded-lg border border-slate-200 bg-white/85 p-3 space-y-2.5 dark:border-[#24344B] dark:bg-[#08111F]/90">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[11px] font-semibold text-slate-900 dark:text-white">
+                  Estimated Contabo Wholesale Cost —{' '}
+                  <span className="font-mono text-[#3978F6] dark:text-[#55A6FF]">
+                    {activeCostPreset.productId} ({activeCostPreset.label})
+                  </span>
+                </div>
+                {recommendedContaboPreset.productId !== activeCostPreset.productId && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPlanForm((prev) => ({
+                        ...prev,
+                        contaboProductId: recommendedContaboPreset.productId,
+                        allocatedVcpu: String(recommendedContaboPreset.vcpu),
+                        allocatedRamGb: String(Math.round((recommendedContaboPreset.ramMb / 1024) * 100) / 100),
+                        allocatedDiskGb: String(recommendedContaboPreset.diskGb),
+                        allocatedBandwidthGb: String(recommendedContaboPreset.bandwidthGb),
+                        estimatedCostUsd: centsToUsdInput(recommendedContaboPreset.linuxEuMonthlyCents),
+                        estimatedWindowsCostUsd: centsToUsdInput(recommendedContaboPreset.windowsEuMonthlyCents),
+                      }))
+                    }
+                    className="rounded border border-[#3978F6]/40 bg-[#3978F6]/10 px-2 py-0.5 text-[10px] font-semibold text-[#3978F6] hover:bg-[#3978F6]/20 dark:text-[#7CB8FF]"
+                  >
+                    Match specs → {recommendedContaboPreset.productId} ({recommendedContaboPreset.label})
+                  </button>
+                )}
+              </div>
+
+              <div className="grid gap-2.5 sm:grid-cols-2 text-[11px]">
+                <div className="rounded border border-slate-200 bg-slate-50/80 p-2.5 dark:border-[#24344B] dark:bg-[#0D1A2D]">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-[#7E90AC]">
+                    Contabo Linux Cost
+                  </div>
+                  <div className="mt-1 font-mono font-semibold text-slate-900 dark:text-white">
+                    {formatUsd(activeCostPreset.linuxEuMonthlyCents, { showCents: true })}/mo{' '}
+                    <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(EU)</span>
+                    {' · '}
+                    {formatUsd(activeCostPreset.linuxUsMonthlyCents, { showCents: true })}/mo{' '}
+                    <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(US)</span>
+                  </div>
+                  <div
+                    className={`mt-1 text-[10px] font-semibold ${
+                      modalLinuxNetEuCents >= 0
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-red-600 dark:text-red-400'
+                    }`}
+                  >
+                    {modalLinuxNetEuCents >= 0
+                      ? `Est. Profit: +${formatUsd(modalLinuxNetEuCents, { showCents: true })}/mo (EU)`
+                      : `Warning: Retail price is ${formatUsd(Math.abs(modalLinuxNetEuCents), { showCents: true })}/mo below Contabo cost`}
+                  </div>
+                </div>
+
+                <div className="rounded border border-slate-200 bg-slate-50/80 p-2.5 dark:border-[#24344B] dark:bg-[#0D1A2D]">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-[#7E90AC]">
+                    Contabo Windows Cost (+{formatUsd(activeCostPreset.windowsLicenseAddonCents, { showCents: true })} license)
+                  </div>
+                  <div className="mt-1 font-mono font-semibold text-slate-900 dark:text-white">
+                    {formatUsd(activeCostPreset.windowsEuMonthlyCents, { showCents: true })}/mo{' '}
+                    <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(EU)</span>
+                    {' · '}
+                    {formatUsd(activeCostPreset.windowsUsMonthlyCents, { showCents: true })}/mo{' '}
+                    <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(US)</span>
+                  </div>
+                  {planForm.offerWindows ? (
+                    <div
+                      className={`mt-1 text-[10px] font-semibold ${
+                        modalWindowsNetEuCents >= 0
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-red-600 dark:text-red-400'
+                      }`}
+                    >
+                      {modalWindowsNetEuCents >= 0
+                        ? `Est. Profit: +${formatUsd(modalWindowsNetEuCents, { showCents: true })}/mo (EU)`
+                        : `Warning: Windows retail price is ${formatUsd(Math.abs(modalWindowsNetEuCents), { showCents: true })}/mo below Contabo Windows cost`}
+                    </div>
+                  ) : (
+                    <div className="mt-1 text-[10px] text-slate-500 dark:text-[#A8B3C5]">
+                      Windows disabled on this plan
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 

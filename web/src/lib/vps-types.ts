@@ -115,33 +115,9 @@ export interface VpsAdminInstanceDto extends VpsInstanceDto {
   provisionAttempts: number;
 }
 
-export interface ContaboPackagePreset {
-  productId: string;
-  label: string;
-  vcpu: number;
-  ramMb: number;
-  diskGb: number;
-  bandwidthGb: number;
-}
-
-export const CONTABO_PACKAGE_PRESETS: ContaboPackagePreset[] = [
-  { productId: 'V153', label: 'Cloud VPS 4', vcpu: 4, ramMb: 8192, diskGb: 100, bandwidthGb: 200 },
-  { productId: 'V154', label: 'Cloud VPS 6', vcpu: 6, ramMb: 12288, diskGb: 200, bandwidthGb: 300 },
-  { productId: 'V155', label: 'Cloud VPS 8', vcpu: 8, ramMb: 24576, diskGb: 300, bandwidthGb: 500 },
-  { productId: 'V156', label: 'Cloud VPS 12', vcpu: 12, ramMb: 49152, diskGb: 400, bandwidthGb: 750 },
-  { productId: 'V157', label: 'Cloud VPS 16', vcpu: 16, ramMb: 65536, diskGb: 500, bandwidthGb: 900 },
-  { productId: 'V158', label: 'Cloud VPS 18', vcpu: 18, ramMb: 98304, diskGb: 600, bandwidthGb: 1000 },
-];
-
-export function findContaboPreset(productIdOrSlug: string | null | undefined): ContaboPackagePreset | undefined {
-  if (!productIdOrSlug) return undefined;
-  const upper = productIdOrSlug.trim().toUpperCase();
-  return CONTABO_PACKAGE_PRESETS.find((p) => p.productId === upper);
-}
-
 export interface VpsAdminPlanDto extends VpsPlanDto {
   id: string;
-  /** Contabo Cloud VPS productId (e.g. V153–V158). Admin-only. */
+  /** Upstream product ID (admin-only). */
   contaboProductId: string;
   /** Admin-only allocated upstream specs (never shown on customer storefront/pricing). */
   allocatedVcpu?: number | null;
