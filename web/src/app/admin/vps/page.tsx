@@ -53,6 +53,7 @@ import { ApiClientError, apiRequest } from '../../../lib/api-client';
 import {
   VPS_STATUS_LABEL,
   VPS_STATUS_TONE,
+  formatBandwidth,
   formatRam,
   formatStorage,
   planSpecLine,
@@ -1248,7 +1249,7 @@ export default function AdminVpsPage() {
                           </span>
                           <span>{formatRam(plan.ramMb)} RAM</span>
                           <span>{formatStorage(plan.diskGb)} SSD</span>
-                          <span>{formatStorage(plan.bandwidthGb)} BW</span>
+                          <span>{formatBandwidth(plan.bandwidthGb)}</span>
                         </div>
 
                         {/* Retail vs Cost & Margin */}

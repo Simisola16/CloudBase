@@ -155,11 +155,21 @@ export function formatRam(ramMb: number): string {
 }
 
 export function formatStorage(gb: number): string {
-  return gb >= 1000 ? `${Math.round((gb / 1000) * 10) / 10} TB` : `${gb} GB`;
+  return `${gb.toLocaleString('en-US')} GB`;
+}
+
+/**
+ * Formats VPS network bandwidth cleanly:
+ * - Values <= 1000 represent port speed in Mbps (e.g. 200 Mbps, 500 Mbps, 900 Mbps).
+ * - Larger values represent monthly transfer caps in GB/TB.
+ */
+export function formatBandwidth(value: number): string {
+  if (value <= 1000) return `${value} Mbps`;
+  return value >= 1000 ? `${Math.round((value / 1000) * 10) / 10} TB/mo` : `${value} GB/mo`;
 }
 
 export function planSpecLine(p: { vcpu: number; ramMb: number; diskGb: number }): string {
-  return `${p.vcpu} vCPU · ${formatRam(p.ramMb)} RAM · ${formatStorage(p.diskGb)} SSD`;
+  return `${p.vcpu} CPU Cores · ${formatRam(p.ramMb)} RAM · ${formatStorage(p.diskGb)} SSD`;
 }
 
 export const VPS_STATUS_LABEL: Record<VpsStatus, string> = {

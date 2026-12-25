@@ -42,6 +42,7 @@ import {
 import { useAuth } from '../../../../components/providers';
 import { apiRequest } from '../../../../lib/api-client';
 import {
+  formatBandwidth,
   formatRam,
   formatStorage,
   planSpecLine,
@@ -280,7 +281,7 @@ export default function DeployVpsPage() {
       description: `${order.os.name} in ${order.region.name}`,
       features: [
         planSpecLine(order.plan),
-        `${formatStorage(order.plan.bandwidthGb)} monthly bandwidth`,
+        `${formatBandwidth(order.plan.bandwidthGb)} bandwidth`,
         `OS: ${order.os.name}${order.os.family === 'WINDOWS' ? ' (Windows license included)' : ''}`,
         `Region: ${order.region.name}`,
         `Access: ${order.os.family === 'WINDOWS' ? `RDP (port ${order.connectPort})` : `SSH (port ${order.connectPort})`}`,
@@ -603,7 +604,7 @@ export default function DeployVpsPage() {
                               <div className="flex items-center gap-1.5">
                                 <Wifi className="h-3.5 w-3.5 text-[#3978F6]" />
                                 <span className="font-mono font-medium text-slate-900 dark:text-white">
-                                  {formatStorage(plan.bandwidthGb)} BW
+                                  {formatBandwidth(plan.bandwidthGb)}
                                 </span>
                               </div>
                             </div>
@@ -870,7 +871,7 @@ export default function DeployVpsPage() {
                         <div className="text-right">
                           <div className="font-semibold text-slate-900 dark:text-white">{selectedPlan.name}</div>
                           <div className="font-mono text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-                            {planSpecLine(selectedPlan)} · {formatStorage(selectedPlan.bandwidthGb)} BW
+                            {planSpecLine(selectedPlan)} · {formatBandwidth(selectedPlan.bandwidthGb)}
                           </div>
                         </div>
                       </div>

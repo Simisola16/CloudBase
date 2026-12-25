@@ -41,6 +41,7 @@ import { apiRequest } from '../../../lib/api-client';
 import {
   VPS_STATUS_LABEL,
   VPS_STATUS_TONE,
+  formatBandwidth,
   formatStorage,
   isVpsTransitioning,
   planSpecLine,
@@ -528,7 +529,7 @@ export default function VpsListPage() {
                               <span>·</span>
                               <span className="inline-flex items-center gap-1">
                                 <HardDrive className="h-3 w-3" />
-                                {formatStorage(s.plan.bandwidthGb)} BW
+                                {formatBandwidth(s.plan.bandwidthGb)}
                               </span>
                             </div>
                           </div>

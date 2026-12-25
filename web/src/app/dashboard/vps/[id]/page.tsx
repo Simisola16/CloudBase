@@ -60,6 +60,7 @@ import { apiRequest } from '../../../../lib/api-client';
 import {
   VPS_STATUS_LABEL,
   VPS_STATUS_TONE,
+  formatBandwidth,
   formatRam,
   formatStorage,
   isVpsTransitioning,
@@ -511,7 +512,7 @@ export default function VpsDetailPage() {
       description: `${vps.os.name} in ${vps.region.name}`,
       features: [
         planSpecLine(vps.plan),
-        `${formatStorage(vps.plan.bandwidthGb)} monthly bandwidth`,
+        `${formatBandwidth(vps.plan.bandwidthGb)} bandwidth`,
         `OS: ${vps.os.name}${vps.os.family === 'WINDOWS' ? ' (Windows license included)' : ''}`,
         `Region: ${vps.region.name}`,
         `Server: ${vps.label}`,
@@ -890,7 +891,7 @@ export default function VpsDetailPage() {
                     <Wifi className="h-3.5 w-3.5 text-[#3978F6]" /> Bandwidth
                   </div>
                   <div className="mt-1.5 font-mono text-lg font-semibold text-slate-900 dark:text-white">
-                    {formatStorage(vps.plan.bandwidthGb)}
+                    {formatBandwidth(vps.plan.bandwidthGb)}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">Monthly transfer</div>
                 </CardContent>
