@@ -1359,7 +1359,7 @@ export default function AdminVpsPage() {
                 <div>
                   <CardTitle>Upstream VPS Infrastructure Health</CardTitle>
                   <CardDescription>
-                    Live status and account telemetry for the connected Vultr compute backend.
+                    Live OAuth2 / API status for your connected upstream compute backend (Contabo primary, Vultr optional).
                   </CardDescription>
                 </div>
                 {vultrHealth && (
@@ -1462,9 +1462,9 @@ export default function AdminVpsPage() {
             {/* Step-by-Step Setup Guide Card */}
             <Card className="lg:col-span-6">
               <CardHeader>
-                <CardTitle>VPS Infrastructure Setup Guide</CardTitle>
+                <CardTitle>Contabo REST API Setup Guide</CardTitle>
                 <CardDescription>
-                  Complete these three steps to enable automated Linux &amp; Windows VPS provisioning on Database Orbit.
+                  Complete these three steps to enable automated Linux &amp; Windows VPS provisioning on Contabo (or optionally set <code className="font-mono">VULTR_API_KEY</code> instead).
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 text-xs">
@@ -1475,20 +1475,21 @@ export default function AdminVpsPage() {
                     </span>
                     <div className="space-y-1">
                       <div className="font-semibold text-slate-900 dark:text-white">
-                        Create a Vultr API Key
+                        Open Contabo Customer Control Panel → API Settings
                       </div>
                       <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-                        Sign in to the Vultr dashboard, open{' '}
+                        Sign in to{' '}
                         <a
-                          href="https://my.vultr.com/settings/#settingsapi"
+                          href="https://new.contabo.com/"
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]"
                         >
-                          Account → API Settings
+                          new.contabo.com
                           <ExternalLink className="h-3 w-3" />
-                        </a>
-                        , enable the API, and copy the generated Personal Access Token.
+                        </a>{' '}
+                        → <strong>Account → Security &amp; Access → API</strong>. Copy your <strong>Client ID</strong>,{' '}
+                        <strong>Client Secret</strong>, and <strong>API User</strong> (your account email).
                       </p>
                     </div>
                   </li>
@@ -1499,14 +1500,11 @@ export default function AdminVpsPage() {
                     </span>
                     <div className="space-y-1">
                       <div className="font-semibold text-slate-900 dark:text-white">
-                        Enable &ldquo;Allow all IPv4&rdquo; (<code className="font-mono">0.0.0.0/0</code>) in API Access Control
+                        Set Your Dedicated Contabo API Password
                       </div>
                       <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-                        In the Vultr <strong>API Access Control List</strong>, allow{' '}
-                        <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">
-                          0.0.0.0/0
-                        </code>{' '}
-                        (&ldquo;Allow all IPv4&rdquo;). This is required because Render assigns dynamic outbound IP addresses to backend containers.
+                        On the same Contabo API screen, click the button to generate or set your dedicated{' '}
+                        <strong>API Password</strong> (separate from your panel login password). Contabo uses OAuth2 with no IP allowlist restriction, so Render&apos;s dynamic IPs work out of the box.
                       </p>
                     </div>
                   </li>
@@ -1517,15 +1515,15 @@ export default function AdminVpsPage() {
                     </span>
                     <div className="space-y-1">
                       <div className="font-semibold text-slate-900 dark:text-white">
-                        Add <code className="font-mono">VULTR_API_KEY</code> in Render &amp; Redeploy
+                        Add 4 Environment Variables in Render &amp; Redeploy
                       </div>
                       <p className="text-[11px] leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-                        Open your Database Orbit API service in Render → <strong>Environment</strong>, add{' '}
-                        <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">
-                          VULTR_API_KEY
-                        </code>{' '}
-                        with your token, and trigger a redeploy. Once live, click <strong>Test Connection</strong> on the left to confirm a{' '}
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">HEALTHY</span> status.
+                        Open your Database Orbit API service in Render → <strong>Environment</strong> and add:{' '}
+                        <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">CONTABO_CLIENT_ID</code>,{' '}
+                        <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">CONTABO_CLIENT_SECRET</code>,{' '}
+                        <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">CONTABO_API_USER</code>, and{' '}
+                        <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">CONTABO_API_PASSWORD</code>. Save &amp; redeploy, then click <strong>Test Connection</strong> to confirm{' '}
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">HEALTHY</span>.
                       </p>
                     </div>
                   </li>
