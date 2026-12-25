@@ -110,6 +110,7 @@ interface VpsPlanFormState {
   codeManuallyEdited: boolean;
   name: string;
   description: string;
+  useCustomProductId: boolean;
   contaboProductId: string;
   vcpu: string;
   ramGb: string;
@@ -194,6 +195,7 @@ function defaultCreatePlanForm(nextSortOrder: number): VpsPlanFormState {
     codeManuallyEdited: false,
     name: '',
     description: 'High-performance SSD cloud VPS with dedicated IPv4 and full root/Administrator access.',
+    useCustomProductId: false,
     contaboProductId: 'V153',
     vcpu: '4',
     ramGb: '8',
@@ -234,6 +236,7 @@ function formFromAdminPlan(plan: VpsAdminPlanDto): VpsPlanFormState {
     codeManuallyEdited: true,
     name: plan.name,
     description: plan.description ?? '',
+    useCustomProductId: !preset,
     contaboProductId: effectiveUpstreamId,
     vcpu: String(plan.vcpu),
     ramGb: String(ramGbNum),
@@ -738,10 +741,17 @@ export default function AdminVpsPage() {
   );
 
   const activeCostPreset = selectedContaboPreset ?? recommendedContaboPreset;
+  const isCustomCostMode = planForm.useCustomProductId || !selectedContaboPreset;
+  const effectiveLinuxCostCents = isCustomCostMode
+    ? Math.round((Number(planForm.estimatedCostUsd) || 0) * 100)
+    : activeCostPreset.linuxEuMonthlyCents;
+  const effectiveWindowsCostCents = isCustomCostMode
+    ? Math.round((Number(planForm.estimatedWindowsCostUsd) || 0) * 100)
+    : activeCostPreset.windowsEuMonthlyCents;
   const modalLinuxRetailCents = Math.round((Number(planForm.monthlyPriceUsd) || 0) * 100);
   const modalWindowsRetailCents = Math.round((Number(planForm.windowsMonthlyPriceUsd) || 0) * 100);
-  const modalLinuxNetEuCents = modalLinuxRetailCents - activeCostPreset.linuxEuMonthlyCents;
-  const modalWindowsNetEuCents = modalWindowsRetailCents - activeCostPreset.windowsEuMonthlyCents;
+  const modalLinuxNetEuCents = modalLinuxRetailCents - effectiveLinuxCostCents;
+  const modalWindowsNetEuCents = modalWindowsRetailCents - effectiveWindowsCostCents;
 
   const serverColumns: Column<VpsAdminInstanceDto>[] = [
     {
@@ -1871,17 +1881,24 @@ export default function AdminVpsPage() {
                 </label>
                 <Select
                   value={
-                    findContaboPreset(planForm.contaboProductId)
+                    !planForm.useCustomProductId && findContaboPreset(planForm.contaboProductId)
                       ? planForm.contaboProductId.trim().toUpperCase()
                       : 'CUSTOM'
                   }
                   onChange={(e) => {
                     const val = e.target.value;
-                    if (val === 'CUSTOM') return;
+                    if (val === 'CUSTOM') {
+                      setPlanForm((prev) => ({
+                        ...prev,
+                        useCustomProductId: true,
+                      }));
+                      return;
+                    }
                     const preset = findContaboPreset(val);
                     if (preset) {
                       setPlanForm((prev) => ({
                         ...prev,
+                        useCustomProductId: false,
                         contaboProductId: preset.productId,
                         allocatedVcpu: String(preset.vcpu),
                         allocatedRamGb: String(Math.round((preset.ramMb / 1024) * 100) / 100),
@@ -1900,19 +1917,30 @@ export default function AdminVpsPage() {
                       {formatUsd(p.windowsEuMonthlyCents, { showCents: true })}/mo Win
                     </option>
                   ))}
-                  <option value="CUSTOM">Custom Product ID…</option>
+                  <option value="CUSTOM">Custom Contabo Product ID…</option>
                 </Select>
               </div>
               <div>
                 <label className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
-                  Contabo Product ID *
+                  Contabo Product ID *{' '}
+                  {planForm.useCustomProductId && (
+                    <span className="font-normal text-[#3978F6] dark:text-[#7CB8FF]">(Custom mode)</span>
+                  )}
                 </label>
                 <Input
                   required
-                  placeholder="e.g. V153, V154, V155, V156, V157, V158"
+                  placeholder="e.g. V91, V94, V153, V154, V155, V156, V157, V158"
                   className="font-mono"
                   value={planForm.contaboProductId}
-                  onChange={(e) => setPlanForm((prev) => ({ ...prev, contaboProductId: e.target.value }))}
+                  onChange={(e) => {
+                    const nextId = e.target.value.toUpperCase();
+                    const matched = findContaboPreset(nextId);
+                    setPlanForm((prev) => ({
+                      ...prev,
+                      contaboProductId: nextId,
+                      useCustomProductId: !matched ? true : prev.useCustomProductId,
+                    }));
+                  }}
                 />
               </div>
             </div>
@@ -1979,17 +2007,32 @@ export default function AdminVpsPage() {
             <div className="rounded-lg border border-slate-200 bg-white/85 p-3 space-y-2.5 dark:border-[#24344B] dark:bg-[#08111F]/90">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-[11px] font-semibold text-slate-900 dark:text-white">
-                  Estimated Contabo Wholesale Cost —{' '}
-                  <span className="font-mono text-[#3978F6] dark:text-[#55A6FF]">
-                    {activeCostPreset.productId} ({activeCostPreset.label})
-                  </span>
+                  {isCustomCostMode ? (
+                    <>
+                      Custom Contabo Product Cost —{' '}
+                      <span className="font-mono text-[#3978F6] dark:text-[#55A6FF]">
+                        {planForm.contaboProductId.trim().toUpperCase() || 'CUSTOM'}
+                      </span>{' '}
+                      <span className="font-normal text-[10px] text-slate-500 dark:text-[#A8B3C5]">
+                        (uses your Wholesale Cost fields below; closest preset: {recommendedContaboPreset.productId})
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Estimated Contabo Wholesale Cost —{' '}
+                      <span className="font-mono text-[#3978F6] dark:text-[#55A6FF]">
+                        {activeCostPreset.productId} ({activeCostPreset.label})
+                      </span>
+                    </>
+                  )}
                 </div>
-                {recommendedContaboPreset.productId !== activeCostPreset.productId && (
+                {(isCustomCostMode || recommendedContaboPreset.productId !== activeCostPreset.productId) && (
                   <button
                     type="button"
                     onClick={() =>
                       setPlanForm((prev) => ({
                         ...prev,
+                        useCustomProductId: false,
                         contaboProductId: recommendedContaboPreset.productId,
                         allocatedVcpu: String(recommendedContaboPreset.vcpu),
                         allocatedRamGb: String(Math.round((recommendedContaboPreset.ramMb / 1024) * 100) / 100),
@@ -2009,14 +2052,26 @@ export default function AdminVpsPage() {
               <div className="grid gap-2.5 sm:grid-cols-2 text-[11px]">
                 <div className="rounded border border-slate-200 bg-slate-50/80 p-2.5 dark:border-[#24344B] dark:bg-[#0D1A2D]">
                   <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-[#7E90AC]">
-                    Contabo Linux Cost
+                    {isCustomCostMode ? 'Custom Linux Wholesale Cost' : 'Contabo Linux Cost'}
                   </div>
                   <div className="mt-1 font-mono font-semibold text-slate-900 dark:text-white">
-                    {formatUsd(activeCostPreset.linuxEuMonthlyCents, { showCents: true })}/mo{' '}
-                    <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(EU)</span>
-                    {' · '}
-                    {formatUsd(activeCostPreset.linuxUsMonthlyCents, { showCents: true })}/mo{' '}
-                    <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(US)</span>
+                    {isCustomCostMode ? (
+                      <>
+                        {formatUsd(effectiveLinuxCostCents, { showCents: true })}/mo{' '}
+                        <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">
+                          (custom · ref {recommendedContaboPreset.productId}:{' '}
+                          {formatUsd(recommendedContaboPreset.linuxEuMonthlyCents, { showCents: true })})
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        {formatUsd(activeCostPreset.linuxEuMonthlyCents, { showCents: true })}/mo{' '}
+                        <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(EU)</span>
+                        {' · '}
+                        {formatUsd(activeCostPreset.linuxUsMonthlyCents, { showCents: true })}/mo{' '}
+                        <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(US)</span>
+                      </>
+                    )}
                   </div>
                   <div
                     className={`mt-1 text-[10px] font-semibold ${
@@ -2026,21 +2081,35 @@ export default function AdminVpsPage() {
                     }`}
                   >
                     {modalLinuxNetEuCents >= 0
-                      ? `Est. Profit: +${formatUsd(modalLinuxNetEuCents, { showCents: true })}/mo (EU)`
-                      : `Warning: Retail price is ${formatUsd(Math.abs(modalLinuxNetEuCents), { showCents: true })}/mo below Contabo cost`}
+                      ? `Est. Profit: +${formatUsd(modalLinuxNetEuCents, { showCents: true })}/mo`
+                      : `Warning: Retail price is ${formatUsd(Math.abs(modalLinuxNetEuCents), { showCents: true })}/mo below wholesale cost`}
                   </div>
                 </div>
 
                 <div className="rounded border border-slate-200 bg-slate-50/80 p-2.5 dark:border-[#24344B] dark:bg-[#0D1A2D]">
                   <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-[#7E90AC]">
-                    Contabo Windows Cost (+{formatUsd(activeCostPreset.windowsLicenseAddonCents, { showCents: true })} license)
+                    {isCustomCostMode
+                      ? 'Custom Windows Wholesale Cost'
+                      : `Contabo Windows Cost (+${formatUsd(activeCostPreset.windowsLicenseAddonCents, { showCents: true })} license)`}
                   </div>
                   <div className="mt-1 font-mono font-semibold text-slate-900 dark:text-white">
-                    {formatUsd(activeCostPreset.windowsEuMonthlyCents, { showCents: true })}/mo{' '}
-                    <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(EU)</span>
-                    {' · '}
-                    {formatUsd(activeCostPreset.windowsUsMonthlyCents, { showCents: true })}/mo{' '}
-                    <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(US)</span>
+                    {isCustomCostMode ? (
+                      <>
+                        {formatUsd(effectiveWindowsCostCents, { showCents: true })}/mo{' '}
+                        <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">
+                          (custom · ref {recommendedContaboPreset.productId}:{' '}
+                          {formatUsd(recommendedContaboPreset.windowsEuMonthlyCents, { showCents: true })})
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        {formatUsd(activeCostPreset.windowsEuMonthlyCents, { showCents: true })}/mo{' '}
+                        <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(EU)</span>
+                        {' · '}
+                        {formatUsd(activeCostPreset.windowsUsMonthlyCents, { showCents: true })}/mo{' '}
+                        <span className="font-sans text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">(US)</span>
+                      </>
+                    )}
                   </div>
                   {planForm.offerWindows ? (
                     <div
@@ -2051,8 +2120,8 @@ export default function AdminVpsPage() {
                       }`}
                     >
                       {modalWindowsNetEuCents >= 0
-                        ? `Est. Profit: +${formatUsd(modalWindowsNetEuCents, { showCents: true })}/mo (EU)`
-                        : `Warning: Windows retail price is ${formatUsd(Math.abs(modalWindowsNetEuCents), { showCents: true })}/mo below Contabo Windows cost`}
+                        ? `Est. Profit: +${formatUsd(modalWindowsNetEuCents, { showCents: true })}/mo`
+                        : `Warning: Windows retail price is ${formatUsd(Math.abs(modalWindowsNetEuCents), { showCents: true })}/mo below wholesale cost`}
                     </div>
                   ) : (
                     <div className="mt-1 text-[10px] text-slate-500 dark:text-[#A8B3C5]">
