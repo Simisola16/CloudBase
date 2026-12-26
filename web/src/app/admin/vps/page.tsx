@@ -64,6 +64,8 @@ import {
   type VpsStatus,
 } from '../../../lib/vps-types';
 import {
+  CONTABO_FAMILY_LABELS,
+  CONTABO_FAMILY_ORDER,
   CONTABO_PACKAGE_PRESETS,
   centsToUsdInput,
   findContaboPreset,
@@ -1385,7 +1387,11 @@ export default function AdminVpsPage() {
                             </span>
                             {allocVcpu != null && <span>{allocVcpu} vCPU</span>}
                             {allocRamMb != null && <span>{formatRam(allocRamMb)} RAM</span>}
-                            {allocDiskGb != null && <span>{formatStorage(allocDiskGb)} SSD</span>}
+                            {allocDiskGb != null && (
+                              <span>
+                                {formatStorage(allocDiskGb)} {contaboPreset?.storageType ?? 'SSD'}
+                              </span>
+                            )}
                             {allocBwGb != null && <span>{formatBandwidth(allocBwGb)}</span>}
                           </div>
                           {plan.allocationNote && (
@@ -1910,12 +1916,16 @@ export default function AdminVpsPage() {
                     }
                   }}
                 >
-                  {CONTABO_PACKAGE_PRESETS.map((p) => (
-                    <option key={p.productId} value={p.productId}>
-                      {p.productId} — {p.label} ({p.vcpu} vCPU · {p.ramMb / 1024} GB · {p.diskGb} GB SSD) · Contabo{' '}
-                      {formatUsd(p.linuxEuMonthlyCents, { showCents: true })}/mo Linux ·{' '}
-                      {formatUsd(p.windowsEuMonthlyCents, { showCents: true })}/mo Win
-                    </option>
+                  {CONTABO_FAMILY_ORDER.map((family) => (
+                    <optgroup key={family} label={CONTABO_FAMILY_LABELS[family]}>
+                      {CONTABO_PACKAGE_PRESETS.filter((p) => p.family === family).map((p) => (
+                        <option key={p.productId} value={p.productId}>
+                          {p.productId} — {p.label} ({p.vcpu} vCPU · {p.ramMb / 1024} GB RAM · {p.diskGb} GB {p.storageType}) ·{' '}
+                          {formatUsd(p.linuxEuMonthlyCents, { showCents: true })}/mo Linux ·{' '}
+                          {formatUsd(p.windowsEuMonthlyCents, { showCents: true })}/mo Win
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                   <option value="CUSTOM">Custom Contabo Product ID…</option>
                 </Select>
@@ -1929,7 +1939,7 @@ export default function AdminVpsPage() {
                 </label>
                 <Input
                   required
-                  placeholder="e.g. V91, V94, V153, V154, V155, V156, V157, V158"
+                  placeholder="e.g. V153–V164, V93–V105, V8–V16"
                   className="font-mono"
                   value={planForm.contaboProductId}
                   onChange={(e) => {
