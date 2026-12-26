@@ -6,10 +6,13 @@ import {
   apiRequest,
   getAccessToken,
   getActiveOrganizationId,
+  getImpersonationState,
   hasSessionHint,
   setAccessToken,
   setActiveOrganizationId,
   setHasSessionHint,
+  setImpersonationState,
+  type ImpersonationState,
 } from '../lib/api-client';
 import { CommandPalette } from './command-palette';
 import { ChatAssistant } from './chat-assistant';
@@ -72,9 +75,18 @@ interface AuthContextValue {
   organizations: OrgMembership[];
   activeOrg: OrgMembership | null;
   loading: boolean;
+  impersonation: ImpersonationState | null;
   selectOrg: (orgId: string) => void;
   refreshSession: () => Promise<void>;
   setSession: (accessToken: string, user: UserSummary) => Promise<void>;
+  startImpersonation: (params: {
+    accessToken: string;
+    user: UserSummary;
+    organizationId?: string | null;
+    impersonatedBy: { email: string; name: string };
+    returnPath?: string;
+  }) => Promise<void>;
+  exitImpersonation: () => Promise<string>;
   logout: () => Promise<void>;
 }
 
@@ -83,9 +95,12 @@ const AuthContext = createContext<AuthContextValue>({
   organizations: [],
   activeOrg: null,
   loading: true,
+  impersonation: null,
   selectOrg: () => {},
   refreshSession: async () => {},
   setSession: async () => {},
+  startImpersonation: async () => {},
+  exitImpersonation: async () => '/admin/locations',
   logout: async () => {},
 });
 
@@ -101,6 +116,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [organizations, setOrganizations] = useState<OrgMembership[]>([]);
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [impersonation, setImpersonation] = useState<ImpersonationState | null>(null);
 
   useEffect(() => {
     const stored = typeof window !== 'undefined' ? (window.localStorage.getItem('cb_theme') as Theme | null) : null;
@@ -156,6 +172,24 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshSession = useCallback(async () => {
+    const activeImp = getImpersonationState();
+    if (activeImp && getAccessToken()) {
+      setLoading(true);
+      try {
+        setImpersonation(activeImp);
+        await loadMe();
+        setHasSessionHint(true);
+        setLoading(false);
+        return;
+      } catch {
+        // Impersonation token expired — cleanly restore admin session below
+        setImpersonationState(null);
+        setImpersonation(null);
+        setAccessToken(activeImp.adminToken);
+        setActiveOrganizationId(activeImp.adminOrgId);
+      }
+    }
+
     // Avoid firing unauthenticated /auth/refresh (401 console noise) for visitors with no active session hint
     if (!hasSessionHint() && !getAccessToken()) {
       setUser(null);
@@ -199,6 +233,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   const setSession = useCallback(
     async (accessToken: string, loggedUser: UserSummary) => {
+      setImpersonationState(null);
+      setImpersonation(null);
       setAccessToken(accessToken);
       setHasSessionHint(true);
       setActiveOrganizationId(null);
@@ -213,24 +249,78 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     [loadMe],
   );
 
+  const startImpersonation = useCallback(
+    async (params: {
+      accessToken: string;
+      user: UserSummary;
+      organizationId?: string | null;
+      impersonatedBy: { email: string; name: string };
+      returnPath?: string;
+    }) => {
+      const existingImp = getImpersonationState();
+      const nextImp: ImpersonationState = {
+        adminToken: existingImp?.adminToken ?? getAccessToken(),
+        adminEmail: existingImp?.adminEmail ?? params.impersonatedBy.email,
+        adminName: existingImp?.adminName ?? params.impersonatedBy.name,
+        adminOrgId: existingImp?.adminOrgId ?? getActiveOrganizationId(),
+        targetUserId: params.user.id,
+        targetEmail: params.user.email,
+        targetName: params.user.name,
+        returnPath: existingImp?.returnPath ?? params.returnPath ?? '/admin/locations',
+        startedAt: new Date().toISOString(),
+      };
+      setImpersonationState(nextImp);
+      setImpersonation(nextImp);
+      setAccessToken(params.accessToken);
+      setHasSessionHint(true);
+      setActiveOrganizationId(params.organizationId ?? null);
+      setSelectedOrgId(params.organizationId ?? null);
+      setUser(params.user);
+      try {
+        await loadMe();
+      } catch {
+        // Keep basic target user state if org fetch fails transiently
+      }
+    },
+    [loadMe],
+  );
+
+  const exitImpersonation = useCallback(async (): Promise<string> => {
+    const currentImp = getImpersonationState();
+    const returnPath = currentImp?.returnPath || '/admin/locations';
+    setImpersonationState(null);
+    setImpersonation(null);
+    setAccessToken(currentImp?.adminToken ?? null);
+    setActiveOrganizationId(currentImp?.adminOrgId ?? null);
+    setSelectedOrgId(currentImp?.adminOrgId ?? null);
+    await refreshSession();
+    return returnPath;
+  }, [refreshSession]);
+
   const selectOrg = useCallback((orgId: string) => {
     setSelectedOrgId(orgId);
     setActiveOrganizationId(orgId);
   }, []);
 
   const logout = useCallback(async () => {
+    if (getImpersonationState()) {
+      await exitImpersonation();
+      return;
+    }
     try {
       await apiRequest('/auth/logout', { method: 'POST' });
     } catch {
       // Ignore network errors during logout
     }
+    setImpersonationState(null);
+    setImpersonation(null);
     setHasSessionHint(false);
     setAccessToken(null);
     setActiveOrganizationId(null);
     setUser(null);
     setOrganizations([]);
     setSelectedOrgId(null);
-  }, []);
+  }, [exitImpersonation]);
 
   const activeOrg = useMemo(
     () => organizations.find((o) => o.id === selectedOrgId) ?? organizations[0] ?? null,
@@ -247,8 +337,32 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     [openCommandPalette, openAssistant],
   );
   const authValue = useMemo(
-    () => ({ user, organizations, activeOrg, loading, selectOrg, refreshSession, setSession, logout }),
-    [user, organizations, activeOrg, loading, selectOrg, refreshSession, setSession, logout],
+    () => ({
+      user,
+      organizations,
+      activeOrg,
+      loading,
+      impersonation,
+      selectOrg,
+      refreshSession,
+      setSession,
+      startImpersonation,
+      exitImpersonation,
+      logout,
+    }),
+    [
+      user,
+      organizations,
+      activeOrg,
+      loading,
+      impersonation,
+      selectOrg,
+      refreshSession,
+      setSession,
+      startImpersonation,
+      exitImpersonation,
+      logout,
+    ],
   );
 
   return (

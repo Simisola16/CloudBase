@@ -111,11 +111,12 @@ function DashboardNavList({
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, organizations, activeOrg, selectOrg, logout, loading } = useAuth();
+  const { user, organizations, activeOrg, selectOrg, logout, loading, impersonation, exitImpersonation } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { openCommandPalette } = useCommandPalette();
   const { unreadCount } = useNotifications();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [returningToAdmin, setReturningToAdmin] = useState(false);
   const [pendingCustomPlan, setPendingCustomPlan] = useState<{
     planName: string;
     customPriceCents: number;
@@ -164,7 +165,21 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     };
   }, [mobileOpen]);
 
+  const handleReturnToAdmin = async () => {
+    setReturningToAdmin(true);
+    try {
+      const returnPath = await exitImpersonation();
+      router.push(returnPath || '/admin/locations');
+    } finally {
+      setReturningToAdmin(false);
+    }
+  };
+
   const handleLogout = async () => {
+    if (impersonation) {
+      await handleReturnToAdmin();
+      return;
+    }
     await logout();
     router.push('/auth/sign-in');
   };
@@ -225,8 +240,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <div className="font-medium text-slate-900 dark:text-white truncate">{user.name}</div>
             <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5] truncate">{user.email}</div>
           </div>
-          <Button variant="ghost" size="sm" className="w-full justify-start" onClick={handleLogout}>
-            <LogOut className="h-3.5 w-3.5" /> Sign Out
+          <Button variant="ghost" size="sm" className="w-full justify-start" loading={returningToAdmin} onClick={handleLogout}>
+            {impersonation ? (
+              <>
+                <Shield className="h-3.5 w-3.5 text-amber-500" /> Return to Admin
+              </>
+            ) : (
+              <>
+                <LogOut className="h-3.5 w-3.5" /> Sign Out
+              </>
+            )}
           </Button>
         </div>
       </aside>
@@ -280,6 +303,25 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
+        {impersonation && (
+          <div className="border-b border-amber-400/40 bg-amber-500/15 px-4 py-2 lg:px-6 dark:bg-amber-500/15">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-amber-950 dark:text-amber-200">
+                <Shield className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  <strong>Admin Impersonation Active:</strong> Viewing client dashboard as{' '}
+                  <strong>{impersonation.targetName}</strong> (
+                  <code className="font-mono">{impersonation.targetEmail}</code>) · Signed in by{' '}
+                  <span className="font-mono">{impersonation.adminEmail}</span>
+                </span>
+              </div>
+              <Button size="sm" variant="outline" loading={returningToAdmin} onClick={handleReturnToAdmin}>
+                Return to Admin →
+              </Button>
+            </div>
+          </div>
+        )}
+
         {pendingCustomPlan && pathname !== '/dashboard/billing' && (
           <div className="border-b border-[#3978F6]/30 bg-[#3978F6]/10 px-4 py-2.5 lg:px-6">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs">
@@ -329,8 +371,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </div>
             <DashboardNavList pathname={pathname} isAdmin={isAdmin} unreadCount={unreadCount} onSelect={() => setMobileOpen(false)} />
             <div className="border-t border-slate-200 p-3 dark:border-[#24344B]">
-              <Button variant="outline" size="sm" className="w-full" onClick={handleLogout}>
-                <LogOut className="h-3.5 w-3.5" /> Sign Out
+              <Button variant="outline" size="sm" className="w-full" loading={returningToAdmin} onClick={handleLogout}>
+                {impersonation ? (
+                  <>
+                    <Shield className="h-3.5 w-3.5 text-amber-500" /> Return to Admin
+                  </>
+                ) : (
+                  <>
+                    <LogOut className="h-3.5 w-3.5" /> Sign Out
+                  </>
+                )}
               </Button>
             </div>
           </div>

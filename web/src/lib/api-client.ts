@@ -15,8 +15,47 @@ export class ApiClientError extends Error {
 
 const SESSION_TOKEN_KEY = 'cb_tab_access_token';
 const SESSION_HINT_KEY = 'cb_has_session';
+const IMPERSONATION_KEY = 'cb_admin_impersonation';
 let inMemoryAccessToken: string | null = null;
 let activeOrgId: string | null = null;
+
+export interface ImpersonationState {
+  adminToken: string | null;
+  adminEmail: string;
+  adminName: string;
+  adminOrgId: string | null;
+  targetUserId: string;
+  targetEmail: string;
+  targetName: string;
+  returnPath: string;
+  startedAt: string;
+}
+
+export function getImpersonationState(): ImpersonationState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(IMPERSONATION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ImpersonationState;
+    return parsed && parsed.targetUserId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setImpersonationState(state: ImpersonationState | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (state) window.sessionStorage.setItem(IMPERSONATION_KEY, JSON.stringify(state));
+    else window.sessionStorage.removeItem(IMPERSONATION_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+export function isImpersonating(): boolean {
+  return Boolean(getImpersonationState());
+}
 
 export function setHasSessionHint(active: boolean) {
   if (typeof window !== 'undefined') {
@@ -123,7 +162,7 @@ export async function apiRequest<T = any>(path: string, options: RequestOptions 
     throw new ApiClientError('NETWORK_ERROR', 'Unable to connect to the Database Orbit API.', 0);
   }
 
-  if (res.status === 401 && !options.skipAuthRetry && !path.startsWith('/auth/')) {
+  if (res.status === 401 && !options.skipAuthRetry && !path.startsWith('/auth/') && !isImpersonating()) {
     try {
       const refreshRes = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
@@ -179,7 +218,7 @@ export async function apiDownloadBlob(
   if (org) headers['X-Organization-Id'] = org;
 
   const res = await fetch(url, { method: 'GET', headers, credentials: 'include' });
-  if (res.status === 401 && !options.skipAuthRetry) {
+  if (res.status === 401 && !options.skipAuthRetry && !isImpersonating()) {
     try {
       const refreshRes = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',

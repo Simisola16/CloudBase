@@ -10,7 +10,7 @@ import { useAuth } from './providers';
  * Uses server-side IP / edge headers and browser timezone silently without requesting any browser permissions.
  */
 export function PresenceTracker() {
-  const { user } = useAuth();
+  const { user, impersonation } = useAuth();
   const pathname = usePathname();
   const pathRef = useRef(pathname);
   const lastSentAtRef = useRef<number>(0);
@@ -18,7 +18,7 @@ export function PresenceTracker() {
   pathRef.current = pathname;
 
   const sendHeartbeat = async (force = false) => {
-    if (!user) return;
+    if (!user || impersonation) return;
     const now = Date.now();
     if (!force && now - lastSentAtRef.current < 4000) return;
     lastSentAtRef.current = now;
@@ -42,7 +42,7 @@ export function PresenceTracker() {
   };
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || impersonation) return;
 
     // Immediate heartbeat on sign-in
     void sendHeartbeat(true);
@@ -64,13 +64,13 @@ export function PresenceTracker() {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [user?.id]);
+  }, [user?.id, impersonation]);
 
   // Send immediate heartbeat whenever the client navigates to a new page
   useEffect(() => {
-    if (!user) return;
+    if (!user || impersonation) return;
     void sendHeartbeat(true);
-  }, [pathname, user?.id]);
+  }, [pathname, user?.id, impersonation]);
 
   return null;
 }

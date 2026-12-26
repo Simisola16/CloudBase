@@ -2,18 +2,23 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MapPin, RefreshCw } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { LogIn, MapPin, RefreshCw } from 'lucide-react';
 import { Badge, Button, DataTable, Input, Modal, StatusBadge, useToast, type Column } from '@cloudbase/ui';
 import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
+import { useAuth, type UserSummary } from '../../../components/providers';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminCustomersPage() {
+  const router = useRouter();
   const { notify } = useToast();
   const { isAdmin } = useAdminAccess();
+  const { user: currentUser, startImpersonation } = useAuth();
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [suspendTarget, setSuspendTarget] = useState<any>(null);
   const [reason, setReason] = useState('');
+  const [impersonatingId, setImpersonatingId] = useState<string | null>(null);
 
   const load = async () => {
     if (!isAdmin) return;
@@ -60,6 +65,48 @@ export default function AdminCustomersPage() {
     }
   };
 
+  const canImpersonate = (r: any) =>
+    Boolean(
+      currentUser &&
+        (currentUser.role === 'SUPER_ADMIN' || currentUser.role === 'PLATFORM_ADMIN') &&
+        r.id !== currentUser.id &&
+        r.role !== 'SUPER_ADMIN' &&
+        (currentUser.role === 'SUPER_ADMIN' || r.role !== 'PLATFORM_ADMIN') &&
+        r.status !== 'SUSPENDED',
+    );
+
+  const loginAsClient = async (r: any) => {
+    setImpersonatingId(r.id);
+    try {
+      const res = await apiRequest<{
+        accessToken: string;
+        organizationId: string | null;
+        user: UserSummary;
+        impersonatedBy: { id: string; email: string; name: string };
+      }>(`/admin/customers/${encodeURIComponent(r.id)}/impersonate`, {
+        method: 'POST',
+        organizationId: null,
+      });
+      await startImpersonation({
+        accessToken: res.accessToken,
+        user: res.user,
+        organizationId: res.organizationId,
+        impersonatedBy: res.impersonatedBy,
+        returnPath: '/admin/customers',
+      });
+      notify({
+        tone: 'success',
+        title: `Logged in as ${res.user.name}`,
+        description: 'Click Return to Admin in the top banner when done.',
+      });
+      router.push('/dashboard');
+    } catch (err) {
+      notify({ tone: 'error', title: 'Login as client failed', description: (err as Error).message });
+    } finally {
+      setImpersonatingId(null);
+    }
+  };
+
   const columns: Column<any>[] = [
     { key: 'name', header: 'Customer', sortable: true, sortValue: (r) => r.email, render: (r) => <div><div className="font-medium">{r.name}</div><div className="text-xs text-slate-500">{r.email}</div></div> },
     { key: 'role', header: 'Role', render: (r) => <span className="font-mono text-xs">{r.role}</span> },
@@ -103,12 +150,24 @@ export default function AdminCustomersPage() {
     {
       key: 'actions',
       header: '',
-      render: (r) =>
-        r.status === 'SUSPENDED' ? (
-          <Button variant="outline" size="sm" onClick={() => reactivate(r.id)}>Reactivate</Button>
-        ) : (
-          <Button variant="danger" size="sm" onClick={() => setSuspendTarget(r)}>Suspend</Button>
-        ),
+      render: (r) => (
+        <div className="flex items-center justify-end gap-1.5">
+          {canImpersonate(r) && (
+            <Button
+              size="sm"
+              loading={impersonatingId === r.id}
+              onClick={() => void loginAsClient(r)}
+            >
+              <LogIn className="h-3.5 w-3.5" /> Login as Client
+            </Button>
+          )}
+          {r.status === 'SUSPENDED' ? (
+            <Button variant="outline" size="sm" onClick={() => reactivate(r.id)}>Reactivate</Button>
+          ) : (
+            <Button variant="danger" size="sm" onClick={() => setSuspendTarget(r)}>Suspend</Button>
+          )}
+        </div>
+      ),
     },
   ];
 

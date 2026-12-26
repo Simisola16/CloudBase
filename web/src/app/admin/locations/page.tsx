@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Check,
   Clock,
@@ -12,6 +13,7 @@ import {
   Laptop,
   LayoutGrid,
   List,
+  LogIn,
   MapPin,
   Monitor,
   Navigation,
@@ -28,6 +30,7 @@ import {
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, Select, Skeleton, useToast } from '@cloudbase/ui';
 import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { LiveLocationsMap } from '../../../components/live-locations-map';
+import { useAuth, type UserSummary } from '../../../components/providers';
 import { API_BASE_URL, apiRequest, getAccessToken } from '../../../lib/api-client';
 
 interface LiveClientLocation {
@@ -161,12 +164,15 @@ function DeviceIcon({ device, className }: { device: 'Desktop' | 'Mobile' | 'Tab
 }
 
 export default function AdminLiveLocationsPage() {
+  const router = useRouter();
   const { isAdmin } = useAdminAccess();
+  const { user: currentUser, startImpersonation } = useAuth();
   const { notify } = useToast();
 
   const [snapshot, setSnapshot] = useState<LiveLocationsSnapshot | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [impersonatingUserId, setImpersonatingUserId] = useState<string | null>(null);
   const [streamState, setStreamState] = useState<'connecting' | 'live' | 'polling'>('connecting');
   const streamStateRef = useRef<'connecting' | 'live' | 'polling'>('connecting');
   streamStateRef.current = streamState;
@@ -361,6 +367,52 @@ export default function AdminLiveLocationsPage() {
     setFocusTrigger((n) => n + 1);
     if (scrollToMap && mapSectionRef.current) {
       mapSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const canLoginAsClient = (c: LiveClientLocation): boolean => {
+    if (!currentUser) return false;
+    if (currentUser.role !== 'SUPER_ADMIN' && currentUser.role !== 'PLATFORM_ADMIN') return false;
+    if (c.userId === currentUser.id) return false;
+    if (c.role === 'SUPER_ADMIN') return false;
+    if (currentUser.role !== 'SUPER_ADMIN' && c.role === 'PLATFORM_ADMIN') return false;
+    return c.accountStatus !== 'SUSPENDED';
+  };
+
+  const handleLoginAsClient = async (c: LiveClientLocation) => {
+    if (!canLoginAsClient(c)) return;
+    setImpersonatingUserId(c.userId);
+    try {
+      const res = await apiRequest<{
+        accessToken: string;
+        organizationId: string | null;
+        user: UserSummary;
+        impersonatedBy: { id: string; email: string; name: string };
+      }>(`/admin/customers/${encodeURIComponent(c.userId)}/impersonate`, {
+        method: 'POST',
+        organizationId: null,
+      });
+      await startImpersonation({
+        accessToken: res.accessToken,
+        user: res.user,
+        organizationId: res.organizationId,
+        impersonatedBy: res.impersonatedBy,
+        returnPath: '/admin/locations',
+      });
+      notify({
+        tone: 'success',
+        title: `Logged in as ${res.user.name}`,
+        description: 'Use the Return to Admin button at the top bar anytime.',
+      });
+      router.push('/dashboard');
+    } catch (err) {
+      notify({
+        tone: 'error',
+        title: 'Unable to log in as client',
+        description: (err as Error).message,
+      });
+    } finally {
+      setImpersonatingUserId(null);
     }
   };
 
@@ -619,31 +671,44 @@ export default function AdminLiveLocationsPage() {
                     </div>
                   </div>
 
-                  {/* Quick Map Actions */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      disabled={!selectedHasCoords}
-                      onClick={() => handleLocateClient(selected.userId, false)}
-                      className="w-full"
-                    >
-                      <Crosshair className="h-3.5 w-3.5" /> Focus on Map
-                    </Button>
-                    {selectedHasCoords ? (
-                      <a
-                        href={`https://www.google.com/maps?q=${selected.latitude},${selected.longitude}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 transition-colors hover:border-[#3978F6] hover:text-[#3978F6] dark:border-[#24344B] dark:bg-[#101D30] dark:text-slate-200 dark:hover:border-[#55A6FF] dark:hover:text-white"
+                  {/* Quick Actions */}
+                  <div className="space-y-2">
+                    {canLoginAsClient(selected) && (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        loading={impersonatingUserId === selected.userId}
+                        onClick={() => void handleLoginAsClient(selected)}
+                        className="w-full"
                       >
-                        Google Maps <ExternalLink className="h-3 w-3" />
-                      </a>
-                    ) : (
-                      <Button size="sm" variant="outline" disabled className="w-full">
-                        No GPS Pin
+                        <LogIn className="h-3.5 w-3.5" /> Login as Client
                       </Button>
                     )}
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!selectedHasCoords}
+                        onClick={() => handleLocateClient(selected.userId, false)}
+                        className="w-full"
+                      >
+                        <Crosshair className="h-3.5 w-3.5" /> Focus on Map
+                      </Button>
+                      {selectedHasCoords ? (
+                        <a
+                          href={`https://www.google.com/maps?q=${selected.latitude},${selected.longitude}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 transition-colors hover:border-[#3978F6] hover:text-[#3978F6] dark:border-[#24344B] dark:bg-[#101D30] dark:text-slate-200 dark:hover:border-[#55A6FF] dark:hover:text-white"
+                        >
+                          Google Maps <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <Button size="sm" variant="outline" disabled className="w-full">
+                          No GPS Pin
+                        </Button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Geographic Details */}
@@ -943,7 +1008,7 @@ export default function AdminLiveLocationsPage() {
                     <th className="px-4 py-3">Live Page</th>
                     <th className="px-4 py-3">IP &amp; Source</th>
                     <th className="px-4 py-3 text-right">Last Ping</th>
-                    <th className="px-4 py-3 text-right">Locate</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-[#1B2C44]">
@@ -1048,18 +1113,35 @@ export default function AdminLiveLocationsPage() {
                         </td>
 
                         <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            disabled={!hasCoords}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleLocateClient(c.userId, true);
-                            }}
-                            title={hasCoords ? 'Zoom to pin on map' : 'No coordinates available'}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:border-[#3978F6] hover:text-[#3978F6] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#24344B] dark:bg-[#0D1A2D] dark:text-slate-200 dark:hover:border-[#55A6FF] dark:hover:text-[#55A6FF]"
-                          >
-                            <Crosshair className="h-3 w-3" /> Pin
-                          </button>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {canLoginAsClient(c) && (
+                              <button
+                                type="button"
+                                disabled={impersonatingUserId === c.userId}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleLoginAsClient(c);
+                                }}
+                                title={`Log in as ${c.name}`}
+                                className="inline-flex items-center gap-1 rounded-md bg-[#3978F6] px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#2F68DB] disabled:opacity-50"
+                              >
+                                <LogIn className="h-3 w-3" />
+                                {impersonatingUserId === c.userId ? 'Signing in…' : 'Login as Client'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={!hasCoords}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleLocateClient(c.userId, true);
+                              }}
+                              title={hasCoords ? 'Zoom to pin on map' : 'No coordinates available'}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:border-[#3978F6] hover:text-[#3978F6] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#24344B] dark:bg-[#0D1A2D] dark:text-slate-200 dark:hover:border-[#55A6FF] dark:hover:text-[#55A6FF]"
+                            >
+                              <Crosshair className="h-3 w-3" /> Pin
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1138,21 +1220,37 @@ export default function AdminLiveLocationsPage() {
                             </span>
                             <span className="font-mono">{formatRelative(c.lastHeartbeatAt ?? c.lastSeenAt, nowMs)}</span>
                           </div>
-                          <div className="flex items-center justify-between gap-2 pt-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                             <span className="truncate font-mono text-[11px] text-slate-600 dark:text-[#A8B3C5]">
                               {c.ipAddress ?? '—'}
                             </span>
-                            <button
-                              type="button"
-                              disabled={!hasCoords}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleLocateClient(c.userId, true);
-                              }}
-                              className="inline-flex items-center gap-1 rounded-md bg-[#3978F6]/10 px-2 py-1 text-[11px] font-medium text-[#3978F6] hover:bg-[#3978F6]/20 disabled:opacity-40 dark:text-[#55A6FF]"
-                            >
-                              <Crosshair className="h-3 w-3" /> Locate
-                            </button>
+                            <div className="inline-flex items-center gap-1.5">
+                              {canLoginAsClient(c) && (
+                                <button
+                                  type="button"
+                                  disabled={impersonatingUserId === c.userId}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void handleLoginAsClient(c);
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-md bg-[#3978F6] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#2F68DB] disabled:opacity-50"
+                                >
+                                  <LogIn className="h-3 w-3" />
+                                  {impersonatingUserId === c.userId ? 'Opening…' : 'Login'}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                disabled={!hasCoords}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleLocateClient(c.userId, true);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-md bg-[#3978F6]/10 px-2 py-1 text-[11px] font-medium text-[#3978F6] hover:bg-[#3978F6]/20 disabled:opacity-40 dark:text-[#55A6FF]"
+                              >
+                                <Crosshair className="h-3 w-3" /> Locate
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
