@@ -2,11 +2,61 @@
 
 import React, { useEffect, useState } from 'react';
 import { Copy, KeyRound, Plus, ShieldAlert, Trash2 } from 'lucide-react';
-import { Badge, Button, DataTable, Input, Modal, StatusBadge, useToast, type Column } from '@cloudbase/ui';
-import { API_KEY_SCOPES } from '@cloudbase/shared';
+import { Badge, Button, Card, CardContent, DataTable, Input, Modal, StatusBadge, useToast, type Column } from '@cloudbase/ui';
 import { DashboardShell } from '../../../components/dashboard-shell';
 import { useAuth } from '../../../components/providers';
 import { apiRequest } from '../../../lib/api-client';
+
+interface VpsApiPermission {
+  scope: string;
+  label: string;
+  description: string;
+}
+
+const VPS_API_PERMISSIONS: VpsApiPermission[] = [
+  {
+    scope: 'databases:read',
+    label: 'Read Cloud Servers',
+    description: 'List Cloud VPS servers, live status, specs, and IP addresses.',
+  },
+  {
+    scope: 'databases:write',
+    label: 'Manage Power & Reinstall',
+    description: 'Start, stop, reboot, rename, toggle auto-renew, or reinstall OS.',
+  },
+  {
+    scope: 'backups:read',
+    label: 'Read Snapshots & Backups',
+    description: 'View server snapshots and backup history.',
+  },
+  {
+    scope: 'backups:write',
+    label: 'Manage Snapshots & Backups',
+    description: 'Create and restore server snapshots.',
+  },
+  {
+    scope: 'billing:read',
+    label: 'Read Billing & Invoices',
+    description: 'Fetch billing status, invoices, and PDF receipts.',
+  },
+];
+
+const SCOPE_LABELS: Record<string, string> = {
+  'databases:read': 'Read Cloud Servers',
+  'databases:write': 'Manage Power & Reinstall',
+  'databases:delete': 'Delete Servers',
+  'backups:read': 'Read Snapshots',
+  'backups:write': 'Manage Snapshots',
+  'billing:read': 'Read Billing & Invoices',
+  'storage:read': 'Read Storage',
+  'storage:write': 'Manage Storage',
+  'usage:read': 'Read Usage',
+  'providers:read': 'Read Regions & Catalog',
+};
+
+function formatScopeLabel(scope: string): string {
+  return SCOPE_LABELS[scope] ?? scope;
+}
 
 export default function ApiKeysPage() {
   const { activeOrg } = useAuth();
@@ -14,8 +64,9 @@ export default function ApiKeysPage() {
   const [keys, setKeys] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
-  const [scopes, setScopes] = useState<string[]>(['databases:read', 'providers:read']);
+  const [scopes, setScopes] = useState<string[]>(['databases:read']);
   const [createdSecret, setCreatedSecret] = useState<string | null>(null);
 
   const load = async () => {
@@ -30,7 +81,7 @@ export default function ApiKeysPage() {
   };
 
   useEffect(() => {
-    if (activeOrg) load();
+    if (activeOrg) void load();
   }, [activeOrg?.id]);
 
   const toggleScope = (scope: string) => {
@@ -39,14 +90,18 @@ export default function ApiKeysPage() {
 
   const createKey = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCreating(true);
     try {
       const res = await apiRequest<{ secret: string }>('/api-keys', { method: 'POST', body: { name, scopes } });
       setCreatedSecret(res.secret);
       setOpen(false);
       setName('');
-      load();
+      setScopes(['databases:read']);
+      void load();
     } catch (err) {
       notify({ tone: 'error', title: 'Could not generate API key', description: (err as Error).message });
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -54,18 +109,48 @@ export default function ApiKeysPage() {
     try {
       await apiRequest(`/api-keys/${id}`, { method: 'DELETE' });
       notify({ tone: 'success', title: 'API key revoked' });
-      load();
+      void load();
     } catch (err) {
       notify({ tone: 'error', title: 'Revoke failed', description: (err as Error).message });
     }
   };
 
   const columns: Column<any>[] = [
-    { key: 'name', header: 'Name', sortable: true, sortValue: (r) => r.name, render: (r) => <span className="font-medium">{r.name}</span> },
-    { key: 'prefix', header: 'Key Prefix', render: (r) => <code className="font-mono text-xs">{r.prefix}…</code> },
-    { key: 'scopes', header: 'Scopes', render: (r) => <div className="flex flex-wrap gap-1">{r.scopes.map((s: string) => <Badge key={s}>{s}</Badge>)}</div> },
-    { key: 'lastUsed', header: 'Last Used', render: (r) => (r.lastUsedAt ? new Date(r.lastUsedAt).toLocaleString() : 'Never') },
-    { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.revokedAt ? 'DISABLED' : 'ACTIVE'} label={r.revokedAt ? 'Revoked' : 'Active'} /> },
+    {
+      key: 'name',
+      header: 'Name',
+      sortable: true,
+      sortValue: (r) => r.name,
+      render: (r) => <span className="font-medium">{r.name}</span>,
+    },
+    {
+      key: 'prefix',
+      header: 'Key Prefix',
+      render: (r) => <code className="font-mono text-xs">{r.prefix}…</code>,
+    },
+    {
+      key: 'scopes',
+      header: 'Cloud VPS Permissions',
+      render: (r) => (
+        <div className="flex flex-wrap gap-1">
+          {(r.scopes ?? []).map((s: string) => (
+            <Badge key={s} tone="blue">
+              {formatScopeLabel(s)}
+            </Badge>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: 'lastUsed',
+      header: 'Last Used',
+      render: (r) => (r.lastUsedAt ? new Date(r.lastUsedAt).toLocaleString() : 'Never'),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (r) => <StatusBadge status={r.revokedAt ? 'DISABLED' : 'ACTIVE'} label={r.revokedAt ? 'Revoked' : 'Active'} />,
+    },
     {
       key: 'actions',
       header: '',
@@ -85,11 +170,23 @@ export default function ApiKeysPage() {
           <div>
             <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">API Keys</h1>
             <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-              Issue scoped organization API keys for automated infrastructure management. Secrets are shown once at creation.
+              Issue scoped workspace API keys to automate Cloud VPS power actions, snapshots, monitoring, and billing via the REST API.
             </p>
           </div>
-          <Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Generate API Key</Button>
+          <Button onClick={() => setOpen(true)}>
+            <Plus className="h-4 w-4" /> Generate API Key
+          </Button>
         </div>
+
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs text-slate-600 dark:text-[#A8B3C5]">
+            <span>
+              Pass your key in the <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">x-api-key</code> header when calling{' '}
+              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-900 dark:bg-[#16263E] dark:text-white">https://api.databaseorbit.com/v1/vps</code>.
+            </span>
+            <Badge tone="neutral">SHA-256 Hashed at Rest</Badge>
+          </CardContent>
+        </Card>
 
         <DataTable
           columns={columns}
@@ -97,31 +194,66 @@ export default function ApiKeysPage() {
           rowKey={(r) => r.id}
           loading={loading}
           emptyTitle="No API keys generated"
-          emptyDescription="Generate a scoped API key to authenticate against the Database Orbit Developer REST API."
-          emptyAction={<Button onClick={() => setOpen(true)}><KeyRound className="h-4 w-4" /> Generate API Key</Button>}
+          emptyDescription="Generate a scoped API key to automate your Cloud VPS servers and billing via the Database Orbit REST API."
+          emptyAction={
+            <Button onClick={() => setOpen(true)}>
+              <KeyRound className="h-4 w-4" /> Generate API Key
+            </Button>
+          }
         />
       </div>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Generate Scoped API Key">
+      <Modal
+        open={open}
+        onClose={() => !creating && setOpen(false)}
+        title="Generate Cloud VPS API Key"
+        description="Choose the exact permissions this key is allowed to use in your workspace."
+      >
         <form onSubmit={createKey} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">Key name</label>
-            <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="CI/CD Deployment Pipeline" />
+            <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">Key Name</label>
+            <Input
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. CI/CD Automation or Monitoring Script"
+            />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">Permission scopes</label>
-            <div className="grid grid-cols-2 gap-2">
-              {API_KEY_SCOPES.map((s) => (
-                <label key={s} className="flex items-center gap-2 rounded border border-slate-200 px-2.5 py-2 text-xs dark:border-[#24344B]">
-                  <input type="checkbox" checked={scopes.includes(s)} onChange={() => toggleScope(s)} />
-                  <span className="font-mono">{s}</span>
+            <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">
+              Cloud VPS Permissions
+            </label>
+            <div className="space-y-2">
+              {VPS_API_PERMISSIONS.map((perm) => (
+                <label
+                  key={perm.scope}
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs transition-colors ${
+                    scopes.includes(perm.scope)
+                      ? 'border-[#3978F6]/60 bg-[#3978F6]/[0.06]'
+                      : 'border-slate-200 hover:bg-slate-50 dark:border-[#24344B] dark:hover:bg-[#101D30]'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={scopes.includes(perm.scope)}
+                    onChange={() => toggleScope(perm.scope)}
+                  />
+                  <div>
+                    <div className="font-semibold text-slate-900 dark:text-white">{perm.label}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">{perm.description}</div>
+                  </div>
                 </label>
               ))}
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={scopes.length === 0}>Generate Key</Button>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={creating}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={creating} disabled={scopes.length === 0}>
+              Generate Key
+            </Button>
           </div>
         </form>
       </Modal>
