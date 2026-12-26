@@ -19,7 +19,7 @@ import {
 import { Badge, Button, Card, CardContent } from '@cloudbase/ui';
 import { PublicShell } from '../components/public-shell';
 import { HeroConsoleWorkbench } from '../components/hero-console-workbench';
-import { ManagedHostingCards } from '../components/managed-hosting-cards';
+import { VpsServerTiers } from '../components/vps-server-tiers';
 import { InteractivePlayground } from '../components/interactive-playground';
 import { OpenAssistantButton } from '../components/open-assistant-button';
 import {
@@ -162,28 +162,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Managed Hosting Launchpad (CloudClusters flat-tier clarity + Atlas provider cards) */}
+      {/* Predictable Cloud Server Tiers (Live Linux & Windows Cloud VPS Pricing) */}
       <section className="border-b border-slate-200 bg-[#F7F9FC] dark:border-[#24344B] dark:bg-[#08111F]">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#3978F6] dark:text-[#55A6FF]">
-                Managed Hosting Launchpad
-              </h2>
-              <p className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-                Deploy MongoDB, PostgreSQL, MySQL and R2 with flat USD tiers.
-              </p>
-              <p className="text-sm text-slate-600 dark:text-[#A8B3C5]">
-                Compare retail subscription tiers, engine versions and mapped provider hardware classes upfront before
-                launching a deployment.
-              </p>
-            </div>
-            <Link href="/pricing" className="text-xs font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]">
-              Compare full USD plans &amp; overages &rarr;
-            </Link>
-          </div>
-
-          <ManagedHostingCards />
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+          <VpsServerTiers />
         </div>
       </section>
 
