@@ -9,6 +9,7 @@ import { DashboardShell } from '../../components/dashboard-shell';
 import { UsageBarChart } from '../../components/usage-chart';
 import { useAuth } from '../../components/providers';
 import { apiRequest } from '../../lib/api-client';
+import type { VpsInstanceDto } from '../../lib/vps-types';
 
 interface OverviewPayload {
   activeDeployments: number;
@@ -39,6 +40,7 @@ interface OverviewPayload {
 export default function DashboardOverviewPage() {
   const { activeOrg, loading: authLoading } = useAuth();
   const [data, setData] = useState<OverviewPayload | null>(null);
+  const [vpsServers, setVpsServers] = useState<VpsInstanceDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,8 +48,12 @@ export default function DashboardOverviewPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiRequest<OverviewPayload>('/dashboard/overview');
+      const [res, servers] = await Promise.all([
+        apiRequest<OverviewPayload>('/dashboard/overview'),
+        apiRequest<VpsInstanceDto[]>('/vps').catch(() => [] as VpsInstanceDto[]),
+      ]);
       setData(res);
+      setVpsServers(Array.isArray(servers) ? servers : []);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -82,9 +88,9 @@ export default function DashboardOverviewPage() {
               Live summary of deployments, storage, subscription and billing for {activeOrg?.name}.
             </p>
           </div>
-          <Link href="/dashboard/databases">
+          <Link href="/dashboard/vps/new">
             <Button size="md">
-              <Plus className="h-4 w-4" /> New Deployment
+              <Plus className="h-4 w-4" /> Deploy Cloud VPS
             </Button>
           </Link>
         </div>
@@ -246,31 +252,39 @@ export default function DashboardOverviewPage() {
             <div className="grid gap-6 lg:grid-cols-12">
               <Card className="lg:col-span-7">
                 <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>Database Health</CardTitle>
-                  <Link href="/dashboard/databases" className="text-xs text-[#3978F6] hover:underline">
+                  <CardTitle className="flex items-center gap-2">
+                    <Server className="h-4 w-4 text-[#3978F6]" /> Cloud VPS Health
+                  </CardTitle>
+                  <Link href="/dashboard/vps" className="text-xs text-[#3978F6] hover:underline">
                     Manage all &rarr;
                   </Link>
                 </CardHeader>
                 <CardContent>
-                  {data.databaseHealth.length === 0 ? (
-                    <p className="text-xs text-slate-500 dark:text-[#A8B3C5]">
-                      No database deployments in this workspace yet.
-                    </p>
+                  {vpsServers.length === 0 ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-[#A8B3C5]">
+                      <span>No Cloud VPS servers deployed in this workspace yet.</span>
+                      <Link href="/dashboard/vps/new">
+                        <Button size="sm" variant="outline">
+                          <Plus className="h-3.5 w-3.5" /> Deploy Server
+                        </Button>
+                      </Link>
+                    </div>
                   ) : (
                     <div className="divide-y divide-slate-200 dark:divide-[#24344B]">
-                      {data.databaseHealth.map((db) => (
+                      {vpsServers.slice(0, 6).map((srv) => (
                         <Link
-                          key={db.id}
-                          href={`/dashboard/databases/${db.id}`}
+                          key={srv.id}
+                          href={`/dashboard/vps/${srv.id}`}
                           className="flex items-center justify-between py-3 text-xs hover:opacity-80"
                         >
                           <div>
-                            <div className="font-semibold text-slate-900 dark:text-white">{db.name}</div>
+                            <div className="font-semibold text-slate-900 dark:text-white">{srv.label}</div>
                             <div className="text-slate-500 dark:text-[#A8B3C5]">
-                              {db.provider} · {db.engine} · {db.region}
+                              {srv.plan.name} · {srv.os.name} · {srv.region.name}
+                              {srv.mainIp ? ` · ${srv.mainIp}` : ''}
                             </div>
                           </div>
-                          <StatusBadge status={db.status} />
+                          <StatusBadge status={srv.status} />
                         </Link>
                       ))}
                     </div>

@@ -72,28 +72,25 @@ export function resolveNotificationAction(n: NotificationItem): NotificationActi
     return build(explicitHref ?? '/dashboard/billing', 'Open Billing', 'blue', CreditCard);
   }
   if (type === 'provisioning.ready') {
-    const instanceId = typeof meta.instanceId === 'string' ? meta.instanceId : null;
     return build(
-      explicitHref ?? (instanceId ? `/dashboard/databases/${instanceId}` : '/dashboard/databases'),
-      'Open Database',
+      explicitHref ?? '/dashboard/vps',
+      'Open Servers',
       'green',
       Database,
     );
   }
   if (type === 'provisioning.failed') {
-    const instanceId = typeof meta.instanceId === 'string' ? meta.instanceId : null;
     return build(
-      explicitHref ?? (instanceId ? `/dashboard/databases/${instanceId}` : '/dashboard/databases'),
-      'Inspect Deployment',
+      explicitHref ?? '/dashboard/vps',
+      'Inspect Server',
       'red',
       AlertTriangle,
     );
   }
   if (type.startsWith('provisioning.')) {
-    const instanceId = typeof meta.instanceId === 'string' ? meta.instanceId : null;
     return build(
-      explicitHref ?? (instanceId ? `/dashboard/databases/${instanceId}` : '/dashboard/databases'),
-      'View Deployment',
+      explicitHref ?? '/dashboard/vps',
+      'View Servers',
       'blue',
       Database,
     );

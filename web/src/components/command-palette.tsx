@@ -65,7 +65,6 @@ export function CommandPalette({
       { id: 'vps-public', label: 'VPS Hosting (Public)', group: 'Navigate', keywords: 'vps virtual servers cloud hosting linux windows', icon: Server, href: '/vps' },
       { id: 'status', label: 'System Status', group: 'Navigate', keywords: 'status health outage incidents', icon: Activity, href: '/status' },
       { id: 'dash', label: 'Customer Console Overview', group: 'Console', keywords: 'dashboard console overview', icon: LayoutDashboard, href: '/dashboard' },
-      { id: 'dash-db', label: 'Manage Databases', group: 'Console', keywords: 'databases provision clusters', icon: Database, href: '/dashboard/databases' },
       { id: 'dash-vps', label: 'Virtual Servers (VPS)', group: 'Console', keywords: 'vps virtual servers compute linux windows ssh rdp', icon: Server, href: '/dashboard/vps' },
       { id: 'dash-vps-new', label: 'Deploy a Server', group: 'Console', keywords: 'deploy create new vps virtual server order', icon: Plus, href: '/dashboard/vps/new' },
       { id: 'dash-keys', label: 'API Keys', group: 'Console', keywords: 'api keys tokens scopes', icon: KeyRound, href: '/dashboard/api-keys' },

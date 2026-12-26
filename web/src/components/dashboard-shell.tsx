@@ -9,7 +9,6 @@ import {
   Bell,
   Building2,
   CreditCard,
-  Database,
   FileText,
   FolderGit2,
   HardDrive,
@@ -37,7 +36,6 @@ import { apiRequest } from '../lib/api-client';
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard, exact: true },
-  { href: '/dashboard/databases', label: 'Databases', icon: Database },
   { href: '/dashboard/vps', label: 'Servers (VPS)', icon: Server },
   { href: '/dashboard/projects', label: 'Projects', icon: FolderGit2 },
   { href: '/dashboard/storage', label: 'Storage', icon: HardDrive },
