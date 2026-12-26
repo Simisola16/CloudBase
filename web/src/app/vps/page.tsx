@@ -48,7 +48,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
     diskGb: 80,
     bandwidthGb: 200,
     monthlyPriceCents: 2200,
-    windowsMonthlyPriceCents: 2200,
+    windowsMonthlyPriceCents: 3900,
     highlights: [
       '4 CPU Cores · 8 GB RAM · 80 GB SSD',
       '200 Mbps Unmetered Network · Dedicated IPv4',
@@ -64,7 +64,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
     diskGb: 1200,
     bandwidthGb: 300,
     monthlyPriceCents: 6000,
-    windowsMonthlyPriceCents: 6000,
+    windowsMonthlyPriceCents: 8900,
     highlights: [
       '14 CPU Cores · 14 GB RAM · 1,200 GB SSD',
       '300 Mbps Unmetered Network · Dedicated IPv4',
@@ -80,7 +80,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
     diskGb: 1200,
     bandwidthGb: 500,
     monthlyPriceCents: 7200,
-    windowsMonthlyPriceCents: 7200,
+    windowsMonthlyPriceCents: 11900,
     highlights: [
       '16 CPU Cores · 40 GB RAM · 1,200 GB SSD',
       '500 Mbps Unmetered Network · Dedicated IPv4',
@@ -96,7 +96,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
     diskGb: 1800,
     bandwidthGb: 750,
     monthlyPriceCents: 8000,
-    windowsMonthlyPriceCents: 8000,
+    windowsMonthlyPriceCents: 14900,
     highlights: [
       '16 CPU Cores · 60 GB RAM · 1,800 GB SSD',
       '750 Mbps Unmetered Network · Dedicated IPv4',
@@ -112,7 +112,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
     diskGb: 1800,
     bandwidthGb: 900,
     monthlyPriceCents: 8700,
-    windowsMonthlyPriceCents: 8700,
+    windowsMonthlyPriceCents: 16500,
     highlights: [
       '16 CPU Cores · 64 GB RAM · 1,800 GB SSD',
       '900 Mbps Unmetered Network · Dedicated IPv4',
