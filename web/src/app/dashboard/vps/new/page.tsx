@@ -8,11 +8,16 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  CheckCircle2,
   Cpu,
   CreditCard,
+  Eye,
+  EyeOff,
   Globe,
   HardDrive,
+  KeyRound,
   Monitor,
+  RefreshCw,
   Server,
   ShieldCheck,
   Terminal,
@@ -64,6 +69,44 @@ interface BillingMetaResponse {
 
 type CreatedVpsOrder = VpsInstanceDto & { amountCents?: number };
 
+function generateClientStrongPassword(): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#%^&*-_+=';
+  const all = upper + lower + digits + symbols;
+  const arr = new Uint32Array(16);
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(arr);
+  } else {
+    for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 100000);
+  }
+  const chars = [
+    upper[arr[0] % upper.length],
+    lower[arr[1] % lower.length],
+    digits[arr[2] % digits.length],
+    symbols[arr[3] % symbols.length],
+  ];
+  for (let i = 4; i < 16; i++) chars.push(all[arr[i] % all.length]);
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = arr[i % arr.length] % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+function getPasswordChecks(pw: string, confirm: string) {
+  return {
+    minLen: pw.length >= 10 && pw.length <= 64,
+    upper: /[A-Z]/.test(pw),
+    lower: /[a-z]/.test(pw),
+    number: /\d/.test(pw),
+    symbol: /[^A-Za-z0-9]/.test(pw),
+    noSpaces: !/\s/.test(pw) && /^[\x21-\x7E]*$/.test(pw),
+    matches: pw.length > 0 && pw === confirm,
+  };
+}
+
 export default function DeployVpsPage() {
   const router = useRouter();
   const { activeOrg, user } = useAuth();
@@ -80,6 +123,10 @@ export default function DeployVpsPage() {
   const [selectedOsCode, setSelectedOsCode] = useState<string>('');
   const [selectedRegionCode, setSelectedRegionCode] = useState<string>('');
   const [serverLabel, setServerLabel] = useState<string>('');
+  const [adminUsername, setAdminUsername] = useState<string>('administrator');
+  const [rootPassword, setRootPassword] = useState<string>('');
+  const [confirmRootPassword, setConfirmRootPassword] = useState<string>('');
+  const [showRootPassword, setShowRootPassword] = useState(false);
 
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [draftOrder, setDraftOrder] = useState<{ fingerprint: string; order: CreatedVpsOrder } | null>(null);
@@ -262,11 +309,32 @@ export default function DeployVpsPage() {
     return selectedPlan.monthlyPriceCents;
   }, [selectedPlan, osFamily]);
 
+  const normalizedUsername = adminUsername.trim().toLowerCase() || 'administrator';
+  const usernameValid = /^[a-z][a-z0-9_-]{2,31}$/.test(normalizedUsername);
+
+  const passwordChecks = useMemo(
+    () => getPasswordChecks(rootPassword, confirmRootPassword),
+    [rootPassword, confirmRootPassword],
+  );
+
+  const hasCustomPassword = rootPassword.length > 0 || confirmRootPassword.length > 0;
+  const customPasswordValid =
+    !hasCustomPassword ||
+    (passwordChecks.minLen &&
+      passwordChecks.upper &&
+      passwordChecks.lower &&
+      passwordChecks.number &&
+      passwordChecks.symbol &&
+      passwordChecks.noSpaces &&
+      passwordChecks.matches);
+
   const canOrder = Boolean(
     catalog?.configured &&
       selectedPlan &&
       selectedOs &&
       selectedRegion &&
+      usernameValid &&
+      customPasswordValid &&
       (osFamily !== 'WINDOWS' || selectedPlan.windowsMonthlyPriceCents !== null),
   );
 
@@ -306,7 +374,7 @@ export default function DeployVpsPage() {
     }
 
     const trimmedLabel = serverLabel.trim();
-    const fingerprint = `${selectedPlan.code}|${selectedOs.code}|${selectedRegion.code}|${trimmedLabel}`;
+    const fingerprint = `${selectedPlan.code}|${selectedOs.code}|${selectedRegion.code}|${trimmedLabel}|${normalizedUsername}|${rootPassword.length}:${rootPassword ? rootPassword.slice(0, 2) + rootPassword.slice(-2) : 'auto'}`;
 
     // Reuse existing unpaid draft if the user reopened checkout without modifying options
     if (draftOrder && draftOrder.fingerprint === fingerprint) {
@@ -322,7 +390,9 @@ export default function DeployVpsPage() {
           planCode: selectedPlan.code,
           osCode: selectedOs.code,
           region: selectedRegion.code,
+          username: normalizedUsername,
           ...(trimmedLabel ? { label: trimmedLabel } : {}),
+          ...(rootPassword ? { rootPassword } : {}),
         },
       });
       setDraftOrder({ fingerprint, order: created });
@@ -818,36 +888,164 @@ export default function DeployVpsPage() {
                   </CardContent>
                 </Card>
 
-                {/* Optional Server Name */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Server Name (Optional)</CardTitle>
-                    <CardDescription>
-                      Give this server a recognizable label in your dashboard, or leave blank to auto-generate one.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="max-w-md space-y-1.5">
-                      <label htmlFor="vps-server-label" className="block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">
-                        Label
-                      </label>
-                      <Input
-                        id="vps-server-label"
-                        value={serverLabel}
-                        onChange={(e) => setServerLabel(e.target.value)}
-                        maxLength={64}
-                        placeholder={osFamily === 'WINDOWS' ? 'win-app-server-01' : 'prod-api-01'}
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
+                {/* Optional Server Name & Custom Root / Administrator Password */}
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Server Name (Optional)</CardTitle>
+                      <CardDescription>
+                        Give this server a recognizable label in your dashboard, or leave blank to auto-generate one.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-1.5">
+                        <label htmlFor="vps-server-label" className="block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">
+                          Label / Hostname
+                        </label>
+                        <Input
+                          id="vps-server-label"
+                          value={serverLabel}
+                          onChange={(e) => setServerLabel(e.target.value)}
+                          maxLength={64}
+                          placeholder={osFamily === 'WINDOWS' ? 'win-app-server-01' : 'prod-api-01'}
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <CardTitle className="flex items-center gap-1.5">
+                            <KeyRound className="h-4 w-4 text-[#3978F6]" />
+                            Server Login Credentials
+                          </CardTitle>
+                          <CardDescription>
+                            Customize your server username (default: <code className="font-mono">administrator</code>) and password, or leave password blank to auto-generate.
+                          </CardDescription>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            const gen = generateClientStrongPassword();
+                            setRootPassword(gen);
+                            setConfirmRootPassword(gen);
+                            setShowRootPassword(true);
+                          }}
+                        >
+                          <RefreshCw className="h-3 w-3" /> Generate
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="space-y-1.5">
+                        <label htmlFor="vps-admin-username" className="block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">
+                          Username
+                        </label>
+                        <Input
+                          id="vps-admin-username"
+                          value={adminUsername}
+                          onChange={(e) => setAdminUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
+                          maxLength={32}
+                          placeholder="administrator"
+                          className="font-mono text-xs"
+                        />
+                        {!usernameValid ? (
+                          <p className="text-[11px] text-red-600 dark:text-red-400">
+                            Must be 3–32 characters, start with a letter, and use only lowercase letters, numbers, hyphens, or underscores.
+                          </p>
+                        ) : (
+                          <p className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                            Default is <code className="font-mono">administrator</code>. You can change it to any custom admin username.
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <label htmlFor="vps-root-password" className="block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">
+                            Password
+                          </label>
+                          <div className="relative">
+                            <Input
+                              id="vps-root-password"
+                              type={showRootPassword ? 'text' : 'password'}
+                              autoComplete="new-password"
+                              maxLength={64}
+                              value={rootPassword}
+                              onChange={(e) => setRootPassword(e.target.value)}
+                              placeholder="Leave blank to auto-generate"
+                              className="pr-9 font-mono text-xs"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowRootPassword((v) => !v)}
+                              aria-label={showRootPassword ? 'Hide password' : 'Show password'}
+                              className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                            >
+                              {showRootPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <label htmlFor="vps-confirm-password" className="block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">
+                            Confirm Password
+                          </label>
+                          <Input
+                            id="vps-confirm-password"
+                            type={showRootPassword ? 'text' : 'password'}
+                            autoComplete="new-password"
+                            maxLength={64}
+                            value={confirmRootPassword}
+                            onChange={(e) => setConfirmRootPassword(e.target.value)}
+                            placeholder="Re-enter password"
+                            className="font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      {hasCustomPassword ? (
+                        <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-[11px] dark:border-[#24344B] dark:bg-[#08111F]">
+                          {[
+                            { ok: passwordChecks.minLen, label: '10–64 characters' },
+                            { ok: passwordChecks.upper, label: 'Uppercase (A–Z)' },
+                            { ok: passwordChecks.lower, label: 'Lowercase (a–z)' },
+                            { ok: passwordChecks.number, label: 'Number (0–9)' },
+                            { ok: passwordChecks.symbol, label: 'Symbol (!@#$…)' },
+                            { ok: passwordChecks.noSpaces, label: 'No spaces / ASCII only' },
+                            { ok: passwordChecks.matches, label: 'Passwords match' },
+                          ].map((rule) => (
+                            <div
+                              key={rule.label}
+                              className={`flex items-center gap-1.5 ${
+                                rule.ok
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-500 dark:text-[#7E90AC]'
+                              }`}
+                            >
+                              <CheckCircle2 className={`h-3 w-3 shrink-0 ${rule.ok ? 'opacity-100' : 'opacity-35'}`} />
+                              <span>{rule.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                          Your password is encrypted with AES-256-GCM at rest and always revealable from your server console.
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
 
                 <div className="flex items-center justify-between border-t border-slate-200 pt-4 dark:border-[#24344B]">
                   <Button variant="outline" onClick={() => setStep(1)}>
                     <ArrowLeft className="h-4 w-4" /> Back to Plans
                   </Button>
                   <Button
-                    disabled={!selectedPlan || !selectedOs || !selectedRegion}
+                    disabled={!selectedPlan || !selectedOs || !selectedRegion || !usernameValid || !customPasswordValid}
                     onClick={() => setStep(3)}
                   >
                     Review Order <ArrowRight className="h-4 w-4" />
@@ -889,7 +1087,9 @@ export default function DeployVpsPage() {
                       <div className="flex items-center justify-between px-4 py-3">
                         <span className="text-slate-500 dark:text-[#A8B3C5]">Remote Access</span>
                         <span className="font-mono text-slate-900 dark:text-white">
-                          {selectedOs.family === 'WINDOWS' ? 'RDP (Administrator · Port 3389)' : 'SSH (root · Port 22)'}
+                          {selectedOs.family === 'WINDOWS'
+                            ? `RDP (${normalizedUsername} · Port 3389)`
+                            : `SSH (${normalizedUsername} · Port 22)`}
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-4 py-3">
@@ -902,6 +1102,12 @@ export default function DeployVpsPage() {
                         <span className="text-slate-500 dark:text-[#A8B3C5]">Server Name</span>
                         <span className="font-mono font-medium text-slate-900 dark:text-white">
                           {serverLabel.trim() || 'Auto-generated'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-4 py-3">
+                        <span className="text-slate-500 dark:text-[#A8B3C5]">Access Password</span>
+                        <span className="font-medium text-slate-900 dark:text-white">
+                          {rootPassword ? 'Custom password set (encrypted)' : 'Auto-generated on deployment'}
                         </span>
                       </div>
                     </div>

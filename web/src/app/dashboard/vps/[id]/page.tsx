@@ -138,6 +138,9 @@ export default function VpsDetailPage() {
   // Power actions & confirmation modals
   const [actionLoading, setActionLoading] = useState<PowerAction | null>(null);
   const [confirmAction, setConfirmAction] = useState<'stop' | 'reboot' | 'reinstall' | null>(null);
+  const [reinstallUsername, setReinstallUsername] = useState('administrator');
+  const [reinstallPassword, setReinstallPassword] = useState('');
+  const [showReinstallPassword, setShowReinstallPassword] = useState(false);
 
   // Billing & lifecycle actions
   const [togglingAutoRenew, setTogglingAutoRenew] = useState(false);
@@ -367,13 +370,23 @@ export default function VpsDetailPage() {
         `/vps/${encodeURIComponent(vps.id)}/actions`,
         {
           method: 'POST',
-          body: { action },
+          body: {
+            action,
+            ...(action === 'reinstall'
+              ? {
+                  username: (reinstallUsername.trim().toLowerCase() || 'administrator'),
+                  ...(reinstallPassword ? { rootPassword: reinstallPassword } : {}),
+                }
+              : {}),
+          },
         },
       );
       setVps(updated);
       if (action === 'reinstall') {
         setCredentials(null);
         setShowPassword(false);
+        setReinstallPassword('');
+        setShowReinstallPassword(false);
       }
       const actionLabels: Record<PowerAction, { title: string; description: string }> = {
         start: { title: 'Server starting', description: `${vps.label} is powering on.` },
@@ -1139,7 +1152,12 @@ export default function VpsDetailPage() {
                             actionLoading !== null ||
                             (vps.status !== 'ACTIVE' && vps.status !== 'STOPPED')
                           }
-                          onClick={() => setConfirmAction('reinstall')}
+                          onClick={() => {
+                            setReinstallUsername((vps.adminUsername || 'administrator').toLowerCase());
+                            setReinstallPassword('');
+                            setShowReinstallPassword(false);
+                            setConfirmAction('reinstall');
+                          }}
                         >
                           <RotateCcw className="h-3.5 w-3.5 text-red-500" /> Reinstall OS
                         </Button>
@@ -1336,7 +1354,52 @@ export default function VpsDetailPage() {
                 <div className="font-semibold">Warning: This WIPES ALL DATA permanently</div>
                 <p>
                   Reinstalling completely formats the disk on <strong>{vps?.label}</strong>, permanently erasing all files, databases, configurations, and SSH keys, and installs a fresh copy of{' '}
-                  <strong>{vps?.os.name}</strong> with a new administrator password.
+                  <strong>{vps?.os.name}</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-1">
+              <div className="space-y-1.5">
+                <label htmlFor="reinstall-username" className="block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">
+                  Username
+                </label>
+                <Input
+                  id="reinstall-username"
+                  value={reinstallUsername}
+                  onChange={(e) => setReinstallUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
+                  maxLength={32}
+                  placeholder="administrator"
+                  className="font-mono text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="reinstall-root-password" className="block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">
+                  New Password (Optional)
+                </label>
+                <div className="relative">
+                  <Input
+                    id="reinstall-root-password"
+                    type={showReinstallPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    maxLength={64}
+                    value={reinstallPassword}
+                    onChange={(e) => setReinstallPassword(e.target.value)}
+                    placeholder="Leave blank to auto-generate a strong password"
+                    className="pr-9 font-mono text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowReinstallPassword((v) => !v)}
+                    aria-label={showReinstallPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  >
+                    {showReinstallPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                  If provided, use 10+ characters with uppercase, lowercase, a number, and a symbol (no spaces).
                 </p>
               </div>
             </div>
