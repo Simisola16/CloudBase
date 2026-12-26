@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogIn, MapPin, RefreshCw } from 'lucide-react';
+import { KeyRound, LogIn, MapPin, RefreshCw } from 'lucide-react';
 import { Badge, Button, DataTable, Input, Modal, StatusBadge, useToast, type Column } from '@cloudbase/ui';
 import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { useAuth, type UserSummary } from '../../../components/providers';
@@ -19,6 +19,7 @@ export default function AdminCustomersPage() {
   const [suspendTarget, setSuspendTarget] = useState<any>(null);
   const [reason, setReason] = useState('');
   const [impersonatingId, setImpersonatingId] = useState<string | null>(null);
+  const [resettingId, setResettingId] = useState<string | null>(null);
 
   const load = async () => {
     if (!isAdmin) return;
@@ -107,6 +108,25 @@ export default function AdminCustomersPage() {
     }
   };
 
+  const sendPasswordResetEmail = async (r: any) => {
+    setResettingId(r.id);
+    try {
+      await apiRequest(`/admin/customers/${encodeURIComponent(r.id)}/send-password-reset`, {
+        method: 'POST',
+        organizationId: null,
+      });
+      notify({
+        tone: 'success',
+        title: 'Password reset email sent',
+        description: `Sent a 1-click reset link to ${r.email}.`,
+      });
+    } catch (err) {
+      notify({ tone: 'error', title: 'Could not send reset email', description: (err as Error).message });
+    } finally {
+      setResettingId(null);
+    }
+  };
+
   const columns: Column<any>[] = [
     { key: 'name', header: 'Customer', sortable: true, sortValue: (r) => r.email, render: (r) => <div><div className="font-medium">{r.name}</div><div className="text-xs text-slate-500">{r.email}</div></div> },
     { key: 'role', header: 'Role', render: (r) => <span className="font-mono text-xs">{r.role}</span> },
@@ -159,6 +179,17 @@ export default function AdminCustomersPage() {
               onClick={() => void loginAsClient(r)}
             >
               <LogIn className="h-3.5 w-3.5" /> Login as Client
+            </Button>
+          )}
+          {!String(r.email || '').endsWith('.internal') && (
+            <Button
+              variant="outline"
+              size="sm"
+              loading={resettingId === r.id}
+              onClick={() => void sendPasswordResetEmail(r)}
+              title={`Send password reset email to ${r.email}`}
+            >
+              <KeyRound className="h-3.5 w-3.5" /> Reset Email
             </Button>
           )}
           {r.status === 'SUSPENDED' ? (
