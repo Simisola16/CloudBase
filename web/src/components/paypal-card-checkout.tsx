@@ -76,13 +76,60 @@ function addPreconnect(href: string) {
 }
 
 /**
- * Preloads ONLY the encrypted payment SDK script in the background on /dashboard/billing mount.
- * Does NOT instantiate CardFields until the checkout modal opens (prevents duplicate bridge instances).
+ * Tears down PayPal's Zoid / Post-Robot global registries cleanly when switching SDK intents
+ * inside a Single Page Application so the newly injected script never hits
+ * "Can not register multiple components with the same tag: paypal-buttons" or
+ * "Request listener already exists for zoid_allow_delegate_*".
+ */
+function teardownPayPalSdkGlobals() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  try {
+    window.paypal?.destroyAll?.();
+  } catch {
+    // Ignore teardown errors on already-closed components
+  }
+  try {
+    window.paypal?.__cleanup__?.();
+  } catch {
+    // Ignore
+  }
+
+  document.querySelectorAll('script[src*="paypal.com/sdk/js"], #cloudbase-paypal-sdk').forEach((el) => {
+    el.remove();
+  });
+  document
+    .querySelectorAll('iframe[name^="__zoid__"], iframe[name^="xcomponent__"]')
+    .forEach((el) => el.remove());
+
+  const win = window as unknown as Record<string, unknown>;
+  try {
+    delete win.paypal;
+  } catch {
+    win.paypal = undefined;
+  }
+
+  for (const key of Object.keys(win)) {
+    if (/^__(post_robot|zoid|paypal|belter|beaver|zalgo|xcomponent)/i.test(key)) {
+      try {
+        delete win[key];
+      } catch {
+        win[key] = undefined;
+      }
+    }
+  }
+}
+
+/**
+ * Preloads or loads the encrypted payment SDK script.
+ * - Pass `backgroundPreload: true` when warming up on page mount so an existing SDK loaded with
+ *   a different intent (e.g. authorize vs capture) is never torn down unnecessarily in the background.
+ * - Does NOT instantiate CardFields until the checkout modal opens.
  */
 export function preloadPayPalCheckout(
   clientId: string,
   mode: 'sandbox' | 'live' = 'sandbox',
   intent: PayPalSdkIntent = 'capture',
+  opts?: { backgroundPreload?: boolean },
 ): Promise<any> {
   if (typeof window === 'undefined') return Promise.reject(new Error('Browser required'));
 
@@ -94,9 +141,15 @@ export function preloadPayPalCheckout(
     return cached.promise;
   }
 
-  const existingScript = document.getElementById('cloudbase-paypal-sdk');
-  if (existingScript) existingScript.remove();
-  window.paypal = undefined;
+  // Never hot-swap a conflicting SDK intent silently in the background on page mount;
+  // only tear down & reload when the user actually opens a modal requiring the new intent.
+  if (opts?.backgroundPreload && cached) {
+    return Promise.resolve(null);
+  }
+
+  if (cached || document.querySelector('script[src*="paypal.com/sdk/js"]')) {
+    teardownPayPalSdkGlobals();
+  }
 
   const isSub = intent === 'subscription';
   const isVault = intent === 'vault';
@@ -112,14 +165,14 @@ export function preloadPayPalCheckout(
     script.src = `https://www.paypal.com/sdk/js?${query}`;
     script.async = true;
     script.onload = () => {
-      if (window.paypal) {
+      if (window.paypal && (window.paypal.CardFields || window.paypal.Buttons)) {
         if (window.__cbPayPalScriptCache?.clientId === clientId && window.__cbPayPalScriptCache?.intent === intent) {
           window.__cbPayPalScriptCache.loaded = true;
         }
         resolve(window.paypal);
       } else {
         window.__cbPayPalScriptCache = undefined;
-        reject(new Error('Secure payment fields failed to initialize.'));
+        reject(new Error('Secure payment fields failed to initialize. Please refresh the page and try again.'));
       }
     };
     script.onerror = () => {

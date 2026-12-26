@@ -114,6 +114,8 @@ export default function DeployVpsPage() {
       preloadPayPalCheckout(
         billing.paypalClientId,
         billing.paypalMode === 'live' ? 'live' : 'sandbox',
+        'capture',
+        { backgroundPreload: true },
       ).catch(() => {});
     }
   }, [billing?.paypalClientId, billing?.paypalMode]);

@@ -217,6 +217,8 @@ export default function VpsDetailPage() {
       preloadPayPalCheckout(
         billing.paypalClientId,
         billing.paypalMode === 'live' ? 'live' : 'sandbox',
+        'capture',
+        { backgroundPreload: true },
       ).catch(() => {});
     }
   }, [vps?.status, billing?.paypalClientId, billing?.paypalMode]);

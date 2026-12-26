@@ -112,7 +112,9 @@ export default function BillingPage() {
   // Warm up the encrypted card SDK silently in the background as soon as Billing loads so clicking Subscribe is instant
   useEffect(() => {
     if (subData?.paypalClientId) {
-      preloadPayPalCheckout(subData.paypalClientId, subData.paypalMode === 'live' ? 'live' : 'sandbox').catch(() => {});
+      preloadPayPalCheckout(subData.paypalClientId, subData.paypalMode === 'live' ? 'live' : 'sandbox', 'capture', {
+        backgroundPreload: true,
+      }).catch(() => {});
     }
   }, [subData?.paypalClientId, subData?.paypalMode]);
 

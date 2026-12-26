@@ -33,7 +33,6 @@ import {
 import { formatUsd } from '@cloudbase/shared';
 import { DashboardShell } from '../../../components/dashboard-shell';
 import { AddPaymentMethodModal, type SavedPaymentMethodItem } from '../../../components/add-payment-method-modal';
-import { preloadPayPalCheckout } from '../../../components/paypal-card-checkout';
 import { useAuth } from '../../../components/providers';
 import { apiRequest } from '../../../lib/api-client';
 
@@ -129,13 +128,6 @@ export default function PaymentSettingsPage() {
   useEffect(() => {
     if (activeOrg) void load();
   }, [activeOrg?.id, load]);
-
-  // Preload encrypted card SDK with intent=authorize so Orders v2 card verification + vaulting mounts instantly
-  useEffect(() => {
-    if (data?.paypalClientId) {
-      preloadPayPalCheckout(data.paypalClientId, data.paypalMode === 'live' ? 'live' : 'sandbox', 'authorize').catch(() => {});
-    }
-  }, [data?.paypalClientId, data?.paypalMode]);
 
   const handleSaveBillingEmail = async (e: React.FormEvent) => {
     e.preventDefault();
