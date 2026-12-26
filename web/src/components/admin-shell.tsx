@@ -56,7 +56,7 @@ const ADMIN_NAV = [
   { href: '/admin/announcements', label: 'Announcements', icon: Megaphone },
   { href: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollText },
   { href: '/admin/system-health', label: 'System Health', icon: Activity },
-  { href: '/admin/assistant', label: 'AI Assistant Training', icon: Bot },
+  { href: '/admin/assistant', label: 'Orbito AI Training', icon: Bot },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

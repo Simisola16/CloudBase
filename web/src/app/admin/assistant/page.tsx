@@ -70,9 +70,9 @@ export default function AdminAssistantTrainingPage() {
     <AdminShell>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">AI Assistant Training Console</h1>
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Orbito AI Training Console</h1>
           <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-            Inspect the built-in Database Orbit knowledge corpus, train custom runbooks/FAQs persisted in PostgreSQL, and test live retrieval.
+            Inspect Orbito&apos;s built-in Database Orbit knowledge corpus, train custom runbooks/FAQs persisted in PostgreSQL, and test live retrieval.
           </p>
         </div>
 
@@ -103,7 +103,7 @@ export default function AdminAssistantTrainingPage() {
             <CardHeader><CardTitle className="flex items-center gap-2"><Bot className="h-4 w-4 text-[#3978F6]" /> Test Live Retrieval</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <form onSubmit={runTest} className="flex gap-2">
-                <Input required value={testQuery} onChange={(e) => setTestQuery(e.target.value)} placeholder="Test a question against your trained assistant…" />
+                <Input required value={testQuery} onChange={(e) => setTestQuery(e.target.value)} placeholder="Ask Orbito a test question…" />
                 <Button type="submit" size="md"><Send className="h-3.5 w-3.5" /></Button>
               </form>
               {testResult && (

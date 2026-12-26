@@ -131,7 +131,7 @@ export default function HomePage() {
                     Explore Platform
                   </Button>
                 </Link>
-                <OpenAssistantButton variant="ghost" size="lg" label="Ask Database Orbit AI" />
+                <OpenAssistantButton variant="ghost" size="lg" label="Ask Orbito" />
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-slate-500 dark:text-[#A8B3C5]">
                 <span className="inline-flex items-center gap-1.5">
@@ -373,7 +373,7 @@ export default function HomePage() {
             <Link href="/auth/sign-up">
               <Button size="lg">Create Account</Button>
             </Link>
-            <OpenAssistantButton variant="secondary" size="lg" label="Ask Database Orbit AI" />
+            <OpenAssistantButton variant="secondary" size="lg" label="Ask Orbito" />
             <Link href="/pricing">
               <Button variant="outline" size="lg">Open USD Estimator</Button>
             </Link>
