@@ -4,14 +4,10 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Activity,
-  BarChart3,
   Bell,
   Building2,
   CreditCard,
   FileText,
-  FolderGit2,
-  HardDrive,
   History,
   KeyRound,
   LayoutDashboard,
@@ -37,12 +33,8 @@ import { apiRequest } from '../lib/api-client';
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard, exact: true },
   { href: '/dashboard/vps', label: 'Servers (VPS)', icon: Server },
-  { href: '/dashboard/projects', label: 'Projects', icon: FolderGit2 },
-  { href: '/dashboard/storage', label: 'Storage', icon: HardDrive },
   { href: '/dashboard/api-keys', label: 'API Keys', icon: KeyRound },
   { href: '/dashboard/backups', label: 'Backups', icon: History },
-  { href: '/dashboard/monitoring', label: 'Monitoring', icon: Activity },
-  { href: '/dashboard/usage', label: 'Usage', icon: BarChart3 },
   { href: '/dashboard/billing', label: 'Billing', icon: CreditCard },
   { href: '/dashboard/payment-settings', label: 'Payment Settings', icon: Wallet },
   { href: '/dashboard/invoices', label: 'Invoices', icon: FileText },

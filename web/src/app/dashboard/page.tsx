@@ -2,22 +2,15 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Activity, CreditCard, Database, HardDrive, Plus, Server, Sparkles } from 'lucide-react';
+import { Activity, Cpu, CreditCard, Plus, Server, Sparkles } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, ErrorState, Skeleton, StatusBadge } from '@cloudbase/ui';
 import { formatUsd } from '@cloudbase/shared';
 import { DashboardShell } from '../../components/dashboard-shell';
-import { UsageBarChart } from '../../components/usage-chart';
 import { useAuth } from '../../components/providers';
 import { apiRequest } from '../../lib/api-client';
-import type { VpsInstanceDto } from '../../lib/vps-types';
+import { formatRam, formatStorage, type VpsInstanceDto } from '../../lib/vps-types';
 
 interface OverviewPayload {
-  activeDeployments: number;
-  totalDeployments: number;
-  failedDeployments: number;
-  storageGb: number;
-  bucketCount: number;
-  transferGbMonth: number;
   subscription: {
     id?: string;
     planName: string;
@@ -31,9 +24,7 @@ interface OverviewPayload {
   } | null;
   spendEstimatedCents: number;
   spendFinalizedCents: number;
-  databaseHealth: Array<{ id: string; name: string; status: string; engine: string; region: string; provider: string }>;
   recentActivity: Array<{ id: string; action: string; resourceType: string; createdAt: string }>;
-  usageSeries?: Array<{ date: string; quantity: number; estimatedCostCents: number }>;
   recentInvoices: Array<{ id: string; number: string | null; status: string; amountDueCents: number; createdAt: string }>;
 }
 
@@ -63,7 +54,7 @@ export default function DashboardOverviewPage() {
 
   useEffect(() => {
     if (activeOrg) {
-      load();
+      void load();
     } else if (!authLoading) {
       setLoading(false);
     }
@@ -78,14 +69,26 @@ export default function DashboardOverviewPage() {
     return () => window.removeEventListener('focus', onFocus);
   }, [activeOrg?.id]);
 
+  const nonCanceled = vpsServers.filter((s) => s.status !== 'CANCELED');
+  const runningVps = nonCanceled.filter((s) => s.status === 'ACTIVE').length;
+  const provisioningVps = nonCanceled.filter((s) => s.status === 'PROVISIONING' || s.status === 'REINSTALLING').length;
+  const stoppedVps = nonCanceled.filter((s) => s.status === 'STOPPED').length;
+  const billableVps = nonCanceled.filter(
+    (s) => s.status === 'ACTIVE' || s.status === 'STOPPED' || s.status === 'PROVISIONING' || s.status === 'REINSTALLING',
+  );
+  const totalVcpu = billableVps.reduce((sum, s) => sum + (s.plan?.vcpu ?? 0), 0);
+  const totalRamMb = billableVps.reduce((sum, s) => sum + (s.plan?.ramMb ?? 0), 0);
+  const totalDiskGb = billableVps.reduce((sum, s) => sum + (s.plan?.diskGb ?? 0), 0);
+  const vpsMonthlyCents = billableVps.reduce((sum, s) => sum + (s.priceCents ?? 0), 0);
+
   return (
     <DashboardShell>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Infrastructure Overview</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Cloud Infrastructure Overview</h1>
             <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-              Live summary of deployments, storage, subscription and billing for {activeOrg?.name}.
+              Live summary of your Cloud VPS servers, billing, and invoices for {activeOrg?.name}.
             </p>
           </div>
           <Link href="/dashboard/vps/new">
@@ -178,72 +181,82 @@ export default function DashboardOverviewPage() {
               <Card>
                 <CardContent className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
-                    <span>Active Deployments</span>
-                    <Database className="h-4 w-4 text-[#3978F6]" />
-                  </div>
-                  <div className="text-2xl font-semibold text-slate-900 dark:text-white">{data.activeDeployments}</div>
-                  <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-                    {data.totalDeployments} total · {data.failedDeployments} failed
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
-                    <span>Total Storage</span>
-                    <HardDrive className="h-4 w-4 text-[#3978F6]" />
-                  </div>
-                  <div className="text-2xl font-semibold text-slate-900 dark:text-white">{data.storageGb} GB</div>
-                  <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-                    {data.bucketCount} storage buckets · {data.transferGbMonth} GB transfer
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
-                    <span>Current Subscription</span>
+                    <span>Running Cloud VPS</span>
                     <Server className="h-4 w-4 text-[#3978F6]" />
                   </div>
-                  <div className="text-2xl font-semibold text-slate-900 dark:text-white">
-                    {data.subscription?.planName ?? 'None'}
+                  <div className="text-2xl font-semibold text-slate-900 dark:text-white">{runningVps}</div>
+                  <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                    {nonCanceled.length} total · {provisioningVps} provisioning · {stoppedVps} stopped
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    {data.subscription ? (
-                      <>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
+                    <span>Allocated Compute</span>
+                    <Cpu className="h-4 w-4 text-[#3978F6]" />
+                  </div>
+                  <div className="text-2xl font-semibold text-slate-900 dark:text-white">
+                    {totalVcpu} vCPU · {formatRam(totalRamMb)}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                    {formatStorage(totalDiskGb)} SSD across {billableVps.length} active server{billableVps.length === 1 ? '' : 's'}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
+                    <span>{data.subscription?.customPriceCents != null ? 'Custom Plan' : 'Monthly VPS Rate'}</span>
+                    <Server className="h-4 w-4 text-[#3978F6]" />
+                  </div>
+                  {data.subscription?.customPriceCents != null ? (
+                    <>
+                      <div className="text-2xl font-semibold text-slate-900 dark:text-white">
+                        {data.subscription.planName}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                         <StatusBadge
                           status={data.subscription.status}
                           label={data.subscription.status === 'INCOMPLETE' ? 'Awaiting Payment' : undefined}
                         />
-                        {data.subscription.customPriceCents != null && (
-                          <span className="font-mono font-semibold text-[#3978F6] dark:text-[#55A6FF]">
-                            {formatUsd(data.subscription.customPriceCents, { showCents: true })}/
-                            {String(data.subscription.interval ?? 'MONTHLY').toLowerCase()}
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <Link href="/dashboard/billing" className="text-[#3978F6] hover:underline">
-                        Select a plan &rarr;
-                      </Link>
-                    )}
-                  </div>
+                        <span className="font-mono font-semibold text-[#3978F6] dark:text-[#55A6FF]">
+                          {formatUsd(data.subscription.customPriceCents, { showCents: true })}/
+                          {String(data.subscription.interval ?? 'MONTHLY').toLowerCase()}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-2xl font-semibold text-slate-900 dark:text-white">
+                        {formatUsd(vpsMonthlyCents, { showCents: true })}
+                        <span className="text-xs font-normal text-slate-500">/mo</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                        <Link href="/dashboard/billing" className="text-[#3978F6] hover:underline">
+                          View VPS plans &amp; billing &rarr;
+                        </Link>
+                      </div>
+                    </>
+                  )}
                 </CardContent>
               </Card>
 
               <Card>
                 <CardContent className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
-                    <span>Current Spend (USD)</span>
+                    <span>Total Paid Spend (USD)</span>
                     <CreditCard className="h-4 w-4 text-[#3978F6]" />
                   </div>
                   <div className="text-2xl font-semibold text-slate-900 dark:text-white">
                     {formatUsd(data.spendFinalizedCents, { showCents: true })}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-                    Estimated usage: {formatUsd(data.spendEstimatedCents, { showCents: true })}
+                    <Link href="/dashboard/invoices" className="text-[#3978F6] hover:underline">
+                      View invoices &amp; PDF receipts &rarr;
+                    </Link>
                   </div>
                 </CardContent>
               </Card>
@@ -260,7 +273,7 @@ export default function DashboardOverviewPage() {
                   </Link>
                 </CardHeader>
                 <CardContent>
-                  {vpsServers.length === 0 ? (
+                  {nonCanceled.length === 0 ? (
                     <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-[#A8B3C5]">
                       <span>No Cloud VPS servers deployed in this workspace yet.</span>
                       <Link href="/dashboard/vps/new">
@@ -271,7 +284,7 @@ export default function DashboardOverviewPage() {
                     </div>
                   ) : (
                     <div className="divide-y divide-slate-200 dark:divide-[#24344B]">
-                      {vpsServers.slice(0, 6).map((srv) => (
+                      {nonCanceled.slice(0, 6).map((srv) => (
                         <Link
                           key={srv.id}
                           href={`/dashboard/vps/${srv.id}`}
@@ -316,18 +329,6 @@ export default function DashboardOverviewPage() {
                 </CardContent>
               </Card>
             </div>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle>Resource Usage &amp; Estimated Daily Spend</CardTitle>
-                <Link href="/dashboard/usage" className="text-xs text-[#3978F6] hover:underline">
-                  Usage &amp; budgets &rarr;
-                </Link>
-              </CardHeader>
-              <CardContent>
-                <UsageBarChart series={data.usageSeries ?? []} />
-              </CardContent>
-            </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">

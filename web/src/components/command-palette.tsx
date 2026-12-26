@@ -7,9 +7,7 @@ import {
   Bell,
   BookOpen,
   CreditCard,
-  Database,
   FileText,
-  HardDrive,
   KeyRound,
   LayoutDashboard,
   Moon,
@@ -56,24 +54,20 @@ export function CommandPalette({
   const items = useMemo<CommandItem[]>(() => {
     const core: CommandItem[] = [
       { id: 'home', label: 'Homepage', group: 'Navigate', keywords: 'home landing start', icon: Server, href: '/' },
-      { id: 'products', label: 'Product Catalogue', group: 'Navigate', keywords: 'products database mongodb postgres storage', icon: Database, href: '/products' },
-      { id: 'mongodb', label: 'Database Orbit MongoDB', group: 'Products', keywords: 'mongodb clusters nosql document', icon: Server, href: '/products/mongodb' },
-      { id: 'postgres', label: 'Database Orbit PostgreSQL & MySQL', group: 'Products', keywords: 'postgresql postgres mysql sql', icon: Database, href: '/products/postgresql' },
-      { id: 'storage', label: 'Database Orbit Object Storage', group: 'Products', keywords: 's3 buckets storage files', icon: HardDrive, href: '/products/storage' },
-      { id: 'enterprise', label: 'Enterprise Solutions', group: 'Products', keywords: 'enterprise governance dedicated sla', icon: Shield, href: '/solutions/enterprise' },
-      { id: 'pricing', label: 'Pricing & USD Estimator', group: 'Navigate', keywords: 'pricing plans usd billing calculator', icon: CreditCard, href: '/pricing' },
-      { id: 'vps-public', label: 'VPS Hosting (Public)', group: 'Navigate', keywords: 'vps virtual servers cloud hosting linux windows', icon: Server, href: '/vps' },
+      { id: 'vps-public', label: 'Cloud VPS Hosting (Public)', group: 'Navigate', keywords: 'vps virtual servers cloud hosting linux windows', icon: Server, href: '/vps' },
+      { id: 'pricing', label: 'Cloud Server Pricing (USD)', group: 'Navigate', keywords: 'pricing plans usd billing calculator', icon: CreditCard, href: '/pricing' },
+      { id: 'enterprise', label: 'Enterprise Solutions', group: 'Navigate', keywords: 'enterprise governance dedicated sla', icon: Shield, href: '/solutions/enterprise' },
       { id: 'status', label: 'System Status', group: 'Navigate', keywords: 'status health outage incidents', icon: Activity, href: '/status' },
       { id: 'dash', label: 'Customer Console Overview', group: 'Console', keywords: 'dashboard console overview', icon: LayoutDashboard, href: '/dashboard' },
       { id: 'dash-vps', label: 'Virtual Servers (VPS)', group: 'Console', keywords: 'vps virtual servers compute linux windows ssh rdp', icon: Server, href: '/dashboard/vps' },
       { id: 'dash-vps-new', label: 'Deploy a Server', group: 'Console', keywords: 'deploy create new vps virtual server order', icon: Plus, href: '/dashboard/vps/new' },
       { id: 'dash-keys', label: 'API Keys', group: 'Console', keywords: 'api keys tokens scopes', icon: KeyRound, href: '/dashboard/api-keys' },
-      { id: 'dash-billing', label: 'Billing & Subscriptions', group: 'Console', keywords: 'card checkout plans billing usd daily weekly auto-pay', icon: CreditCard, href: '/dashboard/billing' },
+      { id: 'dash-billing', label: 'Billing & Cloud VPS Plans', group: 'Console', keywords: 'card checkout plans billing usd vps servers', icon: CreditCard, href: '/dashboard/billing' },
       { id: 'dash-payment-settings', label: 'Payment Settings & Saved Cards', group: 'Console', keywords: 'payment settings cards add card auto-pay billing email', icon: CreditCard, href: '/dashboard/payment-settings' },
       { id: 'dash-invoices', label: 'Invoices & PDF Receipts', group: 'Console', keywords: 'invoices pdf receipts email billing usd', icon: FileText, href: '/dashboard/invoices' },
       { id: 'dash-notifications', label: 'Notifications', group: 'Console', keywords: 'notifications alerts bell inbox messages', icon: Bell, href: '/dashboard/notifications' },
       ...(isAdmin
-        ? [{ id: 'admin', label: 'Private Admin Portal', group: 'Internal', keywords: 'admin providers credentials pricing', icon: Shield, href: '/admin' }]
+        ? [{ id: 'admin', label: 'Private Admin Portal', group: 'Internal', keywords: 'admin vps customers billing', icon: Shield, href: '/admin' }]
         : []),
       {
         id: 'theme',
