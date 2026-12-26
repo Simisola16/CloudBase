@@ -11,6 +11,7 @@ import {
   Mail,
   Plus,
   RefreshCw,
+  Server,
   ShieldCheck,
   Star,
   Trash2,
@@ -35,6 +36,7 @@ import { DashboardShell } from '../../../components/dashboard-shell';
 import { AddPaymentMethodModal, type SavedPaymentMethodItem } from '../../../components/add-payment-method-modal';
 import { useAuth } from '../../../components/providers';
 import { apiRequest } from '../../../lib/api-client';
+import type { VpsInstanceDto } from '../../../lib/vps-types';
 
 interface PaymentSettingsResponse {
   autoPayEnabled: boolean;
@@ -103,6 +105,7 @@ export default function PaymentSettingsPage() {
   const { activeOrg } = useAuth();
   const { notify } = useToast();
   const [data, setData] = useState<PaymentSettingsResponse | null>(null);
+  const [vpsServers, setVpsServers] = useState<VpsInstanceDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [addCardOpen, setAddCardOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<SavedPaymentMethodItem | null>(null);
@@ -115,8 +118,12 @@ export default function PaymentSettingsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiRequest<PaymentSettingsResponse>('/billing/payment-settings');
+      const [res, servers] = await Promise.all([
+        apiRequest<PaymentSettingsResponse>('/billing/payment-settings'),
+        apiRequest<VpsInstanceDto[]>('/vps').catch(() => [] as VpsInstanceDto[]),
+      ]);
       setData(res);
+      setVpsServers(Array.isArray(servers) ? servers : []);
       setBillingEmail(res.billingEmail ?? '');
     } catch (err) {
       notify({ tone: 'error', title: 'Failed to load payment settings', description: (err as Error).message });
@@ -154,7 +161,11 @@ export default function PaymentSettingsPage() {
     setSettingDefaultId(pm.id);
     try {
       await apiRequest(`/billing/payment-methods/${pm.id}/default`, { method: 'PATCH' });
-      notify({ tone: 'success', title: 'Default card updated', description: `${pm.brand} •••• ${pm.last4} is now your default payment method.` });
+      notify({
+        tone: 'success',
+        title: 'Default card updated',
+        description: `${pm.brand} •••• ${pm.last4} is now your default payment method.`,
+      });
       void load();
     } catch (err) {
       notify({ tone: 'error', title: 'Update failed', description: (err as Error).message });
@@ -168,7 +179,11 @@ export default function PaymentSettingsPage() {
     setRemoving(true);
     try {
       await apiRequest(`/billing/payment-methods/${removeTarget.id}`, { method: 'DELETE' });
-      notify({ tone: 'success', title: 'Payment method removed', description: `${removeTarget.brand} •••• ${removeTarget.last4} has been removed.` });
+      notify({
+        tone: 'success',
+        title: 'Payment method removed',
+        description: `${removeTarget.brand} •••• ${removeTarget.last4} has been removed.`,
+      });
       setRemoveTarget(null);
       void load();
     } catch (err) {
@@ -188,7 +203,7 @@ export default function PaymentSettingsPage() {
       notify({
         tone: 'success',
         title: 'Billing schedule synchronized',
-        description: `Checked ${res.checked} subscription(s) · ${res.renewedVault + res.syncedPayPal} renewal(s) applied.`,
+        description: `Checked ${res.checked} billing schedule(s) · ${res.renewedVault + res.syncedPayPal} renewal(s) applied.`,
       });
       void load();
     } catch (err) {
@@ -199,6 +214,52 @@ export default function PaymentSettingsPage() {
   };
 
   const sub = data?.activeSubscription;
+  const activeVps = vpsServers.filter(
+    (s) => s.status === 'ACTIVE' || s.status === 'STOPPED' || s.status === 'PROVISIONING' || s.status === 'REINSTALLING',
+  );
+  const activeVpsMonthlyCents = activeVps.reduce((sum, s) => sum + (s.priceCents ?? 0), 0);
+
+  // Pick the earliest upcoming billing renewal across active VPS servers & custom subscription
+  const upcomingRenewals: Array<{ date: Date; amountCents: number; label: string; interval: string }> = [];
+  for (const srv of activeVps) {
+    if (srv.currentPeriodEnd && !srv.cancelAtPeriodEnd) {
+      upcomingRenewals.push({
+        date: new Date(srv.currentPeriodEnd),
+        amountCents: srv.priceCents,
+        label: srv.label,
+        interval: 'Monthly',
+      });
+    }
+  }
+  if (sub?.currentPeriodEnd && !sub.cancelAtPeriodEnd && sub.nextChargeAmountCents != null) {
+    upcomingRenewals.push({
+      date: new Date(sub.currentPeriodEnd),
+      amountCents: sub.nextChargeAmountCents,
+      label: sub.planName,
+      interval: formatIntervalLabel(sub.interval),
+    });
+  }
+  upcomingRenewals.sort((a, b) => a.date.getTime() - b.date.getTime());
+  const nextRenewal = upcomingRenewals[0] ?? null;
+
+  const hasActiveBilling = activeVps.length > 0 || Boolean(sub);
+  const primaryStatus =
+    activeVps.length > 0
+      ? activeVps.some((s) => s.status === 'ACTIVE')
+        ? 'ACTIVE'
+        : activeVps[0].status
+      : sub?.status ?? 'INACTIVE';
+
+  const statusSubtitle =
+    activeVps.length > 0 && sub
+      ? `${activeVps.length} Cloud VPS + ${sub.planName}`
+      : activeVps.length === 1
+        ? `${activeVps[0].label} (${activeVps[0].plan.name})`
+        : activeVps.length > 1
+          ? `${activeVps.length} Active Cloud VPS Servers`
+          : sub
+            ? `Database Orbit ${sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim()}`
+            : 'Deploy a Cloud VPS in Billing';
 
   return (
     <DashboardShell>
@@ -211,7 +272,7 @@ export default function PaymentSettingsPage() {
               <Badge tone="blue">PCI-DSS Encrypted</Badge>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-[#A8B3C5]">
-              Manage saved debit &amp; credit cards, active subscription details, and PDF invoice delivery for{' '}
+              Manage saved debit &amp; credit cards, Cloud VPS billing schedules, and PDF invoice delivery for{' '}
               <strong className="text-slate-900 dark:text-white">{activeOrg?.name}</strong>.
             </p>
           </div>
@@ -268,18 +329,16 @@ export default function PaymentSettingsPage() {
             <Card>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
-                  <span>Subscription Status</span>
+                  <span>Billing Status</span>
                   <ShieldCheck className="h-4 w-4 text-emerald-500" />
                 </div>
                 <div className="mt-1.5 flex items-center gap-2">
                   <StatusBadge
-                    status={sub?.status ?? 'INACTIVE'}
-                    label={sub ? sub.status : 'No Active Plan'}
+                    status={primaryStatus}
+                    label={hasActiveBilling ? primaryStatus : 'No Active Servers'}
                   />
                 </div>
-                <div className="mt-1 text-[11px] text-slate-500">
-                  {sub ? `Database Orbit ${sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim()}` : 'Select a plan in Billing'}
-                </div>
+                <div className="mt-1 truncate text-[11px] text-slate-500">{statusSubtitle}</div>
               </CardContent>
             </Card>
 
@@ -290,14 +349,18 @@ export default function PaymentSettingsPage() {
                   <CalendarClock className="h-4 w-4 text-[#55A6FF]" />
                 </div>
                 <div className="mt-1.5 text-base font-semibold text-slate-900 dark:text-white">
-                  {sub && sub.nextChargeAmountCents !== null
-                    ? `${formatUsd(sub.nextChargeAmountCents, { showCents: true })} USD`
-                    : 'No active plan'}
+                  {nextRenewal
+                    ? `${formatUsd(nextRenewal.amountCents, { showCents: true })} USD`
+                    : activeVps.length > 0
+                      ? `${formatUsd(activeVpsMonthlyCents, { showCents: true })} USD / mo`
+                      : 'No upcoming charge'}
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-500">
-                  {sub?.currentPeriodEnd
-                    ? `${formatIntervalLabel(sub.interval)} · ${new Date(sub.currentPeriodEnd).toLocaleString()}`
-                    : 'Choose Daily ($1) or Weekly ($2) in Billing'}
+                <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                  {nextRenewal
+                    ? `${nextRenewal.interval} · ${nextRenewal.date.toLocaleDateString()}`
+                    : activeVps.length > 0
+                      ? 'Auto-renewal managed per Cloud VPS'
+                      : 'Deploy a Cloud VPS to start monthly billing'}
                 </div>
               </CardContent>
             </Card>
@@ -344,7 +407,7 @@ export default function PaymentSettingsPage() {
                 </div>
                 <h4 className="text-sm font-semibold text-slate-900 dark:text-white">No payment cards saved yet</h4>
                 <p className="mt-1 max-w-md text-xs text-slate-600 dark:text-[#A8B3C5]">
-                  Add a Visa, Mastercard, American Express, or Discover card to keep on file for your workspace.
+                  Add a Visa, Mastercard, American Express, or Discover card to keep on file for your Cloud VPS renewals.
                 </p>
                 <Button
                   className="mt-4"
@@ -414,7 +477,6 @@ export default function PaymentSettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5 text-xs">
-              {/* Billing Email Form */}
               <form onSubmit={handleSaveBillingEmail} className="space-y-3">
                 <div>
                   <label htmlFor="billing-receipt-email" className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">
@@ -452,58 +514,103 @@ export default function PaymentSettingsPage() {
             <CardHeader className="flex flex-row items-center justify-between gap-2">
               <div>
                 <CardTitle>Active Billing Schedule</CardTitle>
-                <CardDescription>Live server-verified subscription status for this organization.</CardDescription>
+                <CardDescription>Live Cloud VPS renewals and active plans for this organization.</CardDescription>
               </div>
               <Button variant="outline" size="sm" loading={syncing} onClick={handleSyncRenewals}>
                 <RefreshCw className="h-3.5 w-3.5" /> Sync Now
               </Button>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
-              {sub ? (
+              {hasActiveBilling ? (
                 <>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2.5 dark:border-[#24344B] dark:bg-[#08111F]">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-slate-900 dark:text-white">
-                        Database Orbit {sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim() || sub.planName}
-                      </span>
-                      <StatusBadge status={sub.status} />
+                  {activeVps.length > 0 && (
+                    <div className="space-y-2.5">
+                      {activeVps.map((srv) => (
+                        <div
+                          key={srv.id}
+                          className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 space-y-2 dark:border-[#24344B] dark:bg-[#08111F]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <Link
+                              href={`/dashboard/vps/${srv.id}`}
+                              className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 hover:text-[#3978F6] dark:text-white dark:hover:text-[#55A6FF]"
+                            >
+                              <Server className="h-3.5 w-3.5 text-[#3978F6]" />
+                              {srv.label}
+                            </Link>
+                            <StatusBadge status={srv.status} />
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Server Plan</span>
+                            <span className="font-medium text-slate-900 dark:text-white">
+                              {srv.plan.name} · {srv.os.name}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Monthly Rate</span>
+                            <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                              {formatUsd(srv.priceCents, { showCents: true })} USD / mo
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Next Billing Date</span>
+                            <span className="font-mono text-slate-900 dark:text-white">
+                              {srv.cancelAtPeriodEnd
+                                ? `Cancels ${srv.currentPeriodEnd ? new Date(srv.currentPeriodEnd).toLocaleDateString() : 'at period end'}`
+                                : srv.currentPeriodEnd
+                                  ? `${new Date(srv.currentPeriodEnd).toLocaleDateString()} (${srv.autoRenew ? 'Auto-Renew' : 'Manual'})`
+                                  : 'Monthly'}
+                            </span>
+                          </div>
+                          {srv.lastChargeError && (
+                            <div className="flex items-start gap-2 rounded border border-red-200 bg-red-50 p-2 text-[11px] text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                              <span>{srv.lastChargeError}</span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Billing Cycle</span>
-                      <span className="font-medium text-slate-900 dark:text-white">{formatIntervalLabel(sub.interval)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Plan Amount</span>
-                      <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                        {sub.nextChargeAmountCents !== null ? `${formatUsd(sub.nextChargeAmountCents, { showCents: true })} USD` : 'Custom'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Next Billing Date</span>
-                      <span className="font-mono text-slate-900 dark:text-white">
-                        {sub.currentPeriodEnd
-                          ? new Date(sub.currentPeriodEnd).toLocaleString()
-                          : 'N/A'}
-                      </span>
-                    </div>
-                    {sub.lastAutoChargeAt && (
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Last Payment Verified</span>
-                        <span className="text-slate-900 dark:text-white">{new Date(sub.lastAutoChargeAt).toLocaleString()}</span>
-                      </div>
-                    )}
-                  </div>
+                  )}
 
-                  {sub.lastAutoChargeError && (
-                    <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                      <span>Payment notice: {sub.lastAutoChargeError}</span>
+                  {sub && (
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 space-y-2 dark:border-[#24344B] dark:bg-[#08111F]">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                          Database Orbit {sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim() || sub.planName}
+                        </span>
+                        <StatusBadge status={sub.status} />
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Billing Cycle</span>
+                        <span className="font-medium text-slate-900 dark:text-white">{formatIntervalLabel(sub.interval)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Plan Amount</span>
+                        <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                          {sub.nextChargeAmountCents !== null
+                            ? `${formatUsd(sub.nextChargeAmountCents, { showCents: true })} USD`
+                            : 'Custom'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Next Billing Date</span>
+                        <span className="font-mono text-slate-900 dark:text-white">
+                          {sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).toLocaleDateString() : 'N/A'}
+                        </span>
+                      </div>
+                      {sub.lastAutoChargeError && (
+                        <div className="flex items-start gap-2 rounded border border-red-200 bg-red-50 p-2 text-[11px] text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>Payment notice: {sub.lastAutoChargeError}</span>
+                        </div>
+                      )}
                     </div>
                   )}
 
                   <div className="flex flex-wrap gap-2">
-                    <Link href="/dashboard/billing">
-                      <Button size="sm">Manage Plans</Button>
+                    <Link href="/dashboard/vps">
+                      <Button size="sm">Manage Cloud VPS</Button>
                     </Link>
                     <Link href="/dashboard/invoices">
                       <Button variant="outline" size="sm">View Paid Receipts</Button>
@@ -514,14 +621,19 @@ export default function PaymentSettingsPage() {
                 <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center space-y-3 dark:border-[#24344B]">
                   <CheckCircle2 className="mx-auto h-7 w-7 text-[#3978F6]" />
                   <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-white">No Active Subscription</div>
+                    <div className="text-sm font-semibold text-slate-900 dark:text-white">No Active Cloud Servers</div>
                     <p className="mt-1 text-xs text-slate-500 dark:text-[#A8B3C5]">
-                      Choose a Daily ($1/day), Weekly ($2/week), Monthly, or Annual plan in Billing to get started.
+                      Deploy a Linux or Windows Cloud VPS server to activate monthly USD billing and automatic renewals.
                     </p>
                   </div>
-                  <Link href="/dashboard/billing" className="inline-block">
-                    <Button size="sm">Go to Billing Plans</Button>
-                  </Link>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Link href="/dashboard/vps/new" className="inline-block">
+                      <Button size="sm">Deploy Cloud VPS</Button>
+                    </Link>
+                    <Link href="/dashboard/billing" className="inline-block">
+                      <Button variant="outline" size="sm">View Server Plans</Button>
+                    </Link>
+                  </div>
                 </div>
               )}
             </CardContent>
