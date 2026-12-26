@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus, Trash2, UserPlus } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, Input, Modal, Select, useToast, type Column } from '@cloudbase/ui';
 import { DashboardShell } from '../../../components/dashboard-shell';
@@ -8,14 +9,25 @@ import { useAuth } from '../../../components/providers';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function TeamPage() {
+  const router = useRouter();
   const { activeOrg } = useAuth();
   const { notify } = useToast();
   const [members, setMembers] = useState<any[]>([]);
   const [invitations, setInvitations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [sendingInvite, setSendingInvite] = useState(false);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('DEVELOPER');
+
+  // Support legacy ?invite=<token> links by routing directly to the password-setup accept page
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const token = new URLSearchParams(window.location.search).get('invite')?.trim();
+    if (token) {
+      router.replace(`/auth/accept-invite?token=${encodeURIComponent(token)}`);
+    }
+  }, [router]);
 
   const load = async () => {
     if (!activeOrg) return;
@@ -41,14 +53,21 @@ export default function TeamPage() {
   const sendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeOrg) return;
+    setSendingInvite(true);
     try {
       await apiRequest(`/organizations/${activeOrg.id}/invitations`, { method: 'POST', body: { email, role } });
-      notify({ tone: 'success', title: 'Invitation created', description: `Invited ${email} as ${role}.` });
+      notify({
+        tone: 'success',
+        title: 'Invitation email sent',
+        description: `${email} will receive a link to create their login password and join ${activeOrg.name}.`,
+      });
       setInviteOpen(false);
       setEmail('');
       load();
     } catch (err) {
       notify({ tone: 'error', title: 'Invite failed', description: (err as Error).message });
+    } finally {
+      setSendingInvite(false);
     }
   };
 
@@ -120,24 +139,29 @@ export default function TeamPage() {
         )}
       </div>
 
-      <Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title="Invite Team Member">
+      <Modal
+        open={inviteOpen}
+        onClose={() => !sendingInvite && setInviteOpen(false)}
+        title="Invite Team Member"
+        description={`They will receive an email invitation to create their password and sign in for ${activeOrg?.name ?? 'your workspace'}.`}
+      >
         <form onSubmit={sendInvite} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">Email</label>
+            <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">Member Email</label>
             <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="engineer@company.com" />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">Role</label>
+            <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-[#A8B3C5]">Workspace Role</label>
             <Select value={role} onChange={(e) => setRole(e.target.value)}>
-              <option value="DEVELOPER">Developer</option>
-              <option value="ORGANIZATION_ADMIN">Organization Admin</option>
-              <option value="BILLING_MANAGER">Billing Manager</option>
-              <option value="CUSTOMER">Read-Only Customer</option>
+              <option value="DEVELOPER">Developer (Manage Servers &amp; API Keys)</option>
+              <option value="ORGANIZATION_ADMIN">Organization Admin (Full Workspace Control)</option>
+              <option value="BILLING_MANAGER">Billing Manager (Cards, Billing &amp; Invoices)</option>
+              <option value="CUSTOMER">Read-Only Member</option>
             </Select>
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button>
-            <Button type="submit"><Plus className="h-3.5 w-3.5" /> Send Invitation</Button>
+            <Button type="button" variant="outline" onClick={() => setInviteOpen(false)} disabled={sendingInvite}>Cancel</Button>
+            <Button type="submit" loading={sendingInvite}><Plus className="h-3.5 w-3.5" /> Send Invitation Email</Button>
           </div>
         </form>
       </Modal>
