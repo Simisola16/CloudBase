@@ -52,6 +52,7 @@ interface PaymentSettingsResponse {
     planName: string;
     status: string;
     interval: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'ANNUAL';
+    paymentProvider?: string;
     autoRenew: boolean;
     cancelAtPeriodEnd: boolean;
     currentPeriodStart: string | null;
@@ -248,7 +249,14 @@ export default function PaymentSettingsPage() {
       });
     }
   }
-  if (sub?.currentPeriodEnd && !sub.cancelAtPeriodEnd && sub.nextChargeAmountCents != null) {
+  if (
+    sub?.currentPeriodEnd &&
+    !sub.cancelAtPeriodEnd &&
+    sub.status !== 'TRIALING' &&
+    sub.paymentProvider !== 'ADMIN_TRIAL' &&
+    sub.nextChargeAmountCents != null &&
+    sub.nextChargeAmountCents > 0
+  ) {
     upcomingRenewals.push({
       date: new Date(sub.currentPeriodEnd),
       amountCents: sub.nextChargeAmountCents,
@@ -655,26 +663,50 @@ export default function PaymentSettingsPage() {
                         <span className="text-sm font-semibold text-slate-900 dark:text-white">
                           Database Orbit {sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim() || sub.planName}
                         </span>
-                        <StatusBadge status={sub.status} />
+                        <StatusBadge
+                          status={sub.status}
+                          label={sub.status === 'TRIALING' ? 'Free Trial' : undefined}
+                        />
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Billing Cycle</span>
-                        <span className="font-medium text-slate-900 dark:text-white">{formatIntervalLabel(sub.interval)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Plan Amount</span>
-                        <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                          {sub.nextChargeAmountCents !== null
-                            ? `${formatUsd(sub.nextChargeAmountCents, { showCents: true })} USD`
-                            : 'Custom'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Next Billing Date</span>
-                        <span className="font-mono text-slate-900 dark:text-white">
-                          {sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).toLocaleDateString() : 'N/A'}
-                        </span>
-                      </div>
+                      {sub.status === 'TRIALING' || sub.paymentProvider === 'ADMIN_TRIAL' || sub.planCode === 'free-trial' ? (
+                        <>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Trial Price</span>
+                            <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                              $0.00 USD (No Invoice)
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Trial Window</span>
+                            <span className="font-mono text-slate-900 dark:text-white">
+                              {sub.currentPeriodStart ? new Date(sub.currentPeriodStart).toLocaleDateString(undefined, { timeZone: 'UTC' }) : '—'}
+                              {' → '}
+                              {sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).toLocaleDateString(undefined, { timeZone: 'UTC' }) : '—'}
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Billing Cycle</span>
+                            <span className="font-medium text-slate-900 dark:text-white">{formatIntervalLabel(sub.interval)}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Plan Amount</span>
+                            <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                              {sub.nextChargeAmountCents !== null
+                                ? `${formatUsd(sub.nextChargeAmountCents, { showCents: true })} USD`
+                                : 'Custom'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Next Billing Date</span>
+                            <span className="font-mono text-slate-900 dark:text-white">
+                              {sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).toLocaleDateString() : 'N/A'}
+                            </span>
+                          </div>
+                        </>
+                      )}
                       {sub.lastAutoChargeError && (
                         <div className="flex items-start gap-2 rounded border border-red-200 bg-red-50 p-2 text-[11px] text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />

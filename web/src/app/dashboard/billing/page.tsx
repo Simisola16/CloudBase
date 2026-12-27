@@ -319,7 +319,17 @@ export default function BillingPage() {
     osFamily === 'WINDOWS' ? p.windowsMonthlyPriceCents !== null : true,
   );
   const hasCustomSub = Boolean(
-    subData?.subscription && (subData.subscription.customPriceCents != null || subData.subscription.plan?.isCustomPricing),
+    subData?.subscription &&
+      subData.subscription.status !== 'CANCELED' &&
+      (subData.subscription.status === 'TRIALING' ||
+        subData.subscription.customPriceCents != null ||
+        subData.subscription.plan?.isCustomPricing),
+  );
+  const isFreeTrialSub = Boolean(
+    subData?.subscription &&
+      (subData.subscription.status === 'TRIALING' ||
+        subData.subscription.paymentProvider === 'ADMIN_TRIAL' ||
+        subData.subscription.plan?.code === 'free-trial'),
   );
 
   return (
@@ -378,7 +388,7 @@ export default function BillingPage() {
           </div>
         )}
 
-        {/* Admin-Assigned Custom USD Plan Card */}
+        {/* Admin-Assigned Free Trial or Custom USD Plan Card */}
         {hasCustomSub && (
           <Card
             className={
@@ -391,15 +401,24 @@ export default function BillingPage() {
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={subData.subscription.status === 'INCOMPLETE' ? 'blue' : 'green'}>
-                    {subData.subscription.status === 'INCOMPLETE'
-                      ? 'Custom Assigned Plan — Awaiting Payment'
-                      : 'Custom Assigned Plan — Active'}
+                    {isFreeTrialSub
+                      ? 'Free Trial Active — No Invoice'
+                      : subData.subscription.status === 'INCOMPLETE'
+                        ? 'Custom Assigned Plan — Awaiting Payment'
+                        : 'Custom Assigned Plan — Active'}
                   </Badge>
                   <span className="text-base font-semibold text-slate-900 dark:text-white">
                     Database Orbit {subData.subscription.plan.name}
                   </span>
                 </div>
-                {subData.subscription.customPriceCents != null && (
+                {isFreeTrialSub ? (
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">$0.00</span>
+                    <span className="text-xs text-slate-500 dark:text-[#A8B3C5]">
+                      USD (Free Trial · No Invoice or Card Charge)
+                    </span>
+                  </div>
+                ) : subData.subscription.customPriceCents != null ? (
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-2xl font-bold text-slate-900 dark:text-white">
                       {formatUsd(subData.subscription.customPriceCents, { showCents: true })}
@@ -410,19 +429,30 @@ export default function BillingPage() {
                         : `USD / ${String(subData.subscription.interval ?? 'MONTHLY').toLowerCase()}`}
                     </span>
                   </div>
-                )}
+                ) : null}
                 {subData.subscription.assignedNote && (
                   <p className="rounded-md border border-slate-200/80 bg-white/70 px-3 py-2 text-xs text-slate-700 dark:border-[#24344B] dark:bg-[#08111F]/70 dark:text-slate-200">
                     {subData.subscription.assignedNote}
                   </p>
                 )}
                 <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-                  {subData.subscription.status === 'INCOMPLETE'
-                    ? 'An administrator has assigned this custom plan to your workspace. Complete card checkout to activate immediately.'
-                    : 'This custom-priced plan was assigned by Database Orbit administration and is active for your workspace.'}
+                  {isFreeTrialSub
+                    ? `Trial window: ${
+                        subData.subscription.currentPeriodStart
+                          ? new Date(subData.subscription.currentPeriodStart).toLocaleDateString(undefined, { timeZone: 'UTC' })
+                          : 'Active'
+                      } – ${
+                        subData.subscription.currentPeriodEnd
+                          ? new Date(subData.subscription.currentPeriodEnd).toLocaleDateString(undefined, { timeZone: 'UTC' })
+                          : 'TBD'
+                      }. No invoice will be generated.`
+                    : subData.subscription.status === 'INCOMPLETE'
+                      ? 'An administrator has assigned this custom plan to your workspace. Complete card checkout to activate immediately.'
+                      : 'This custom-priced plan was assigned by Database Orbit administration and is active for your workspace.'}
                 </p>
               </div>
-              {subData.subscription.status === 'INCOMPLETE' &&
+              {!isFreeTrialSub &&
+              subData.subscription.status === 'INCOMPLETE' &&
               subData.subscription.customPriceCents != null &&
               subData.subscription.customPriceCents > 0 ? (
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -458,23 +488,25 @@ export default function BillingPage() {
                 </div>
               ) : (
                 <div className="flex shrink-0 items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      setDetailsCustomPlan({
-                        plan: subData.subscription.plan,
-                        interval: subData.subscription.interval ?? 'MONTHLY',
-                        customPriceCents: subData.subscription.customPriceCents,
-                        isCurrent: true,
-                        note: subData.subscription.assignedNote,
-                      })
-                    }
-                  >
-                    <Eye className="h-3.5 w-3.5" /> View Details
-                  </Button>
+                  {!isFreeTrialSub && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setDetailsCustomPlan({
+                          plan: subData.subscription.plan,
+                          interval: subData.subscription.interval ?? 'MONTHLY',
+                          customPriceCents: subData.subscription.customPriceCents,
+                          isCurrent: true,
+                          note: subData.subscription.assignedNote,
+                        })
+                      }
+                    >
+                      <Eye className="h-3.5 w-3.5" /> View Details
+                    </Button>
+                  )}
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                    <CheckCircle2 className="h-4 w-4" /> Active Custom Plan
+                    <CheckCircle2 className="h-4 w-4" /> {isFreeTrialSub ? 'Active Free Trial' : 'Active Custom Plan'}
                   </div>
                 </div>
               )}

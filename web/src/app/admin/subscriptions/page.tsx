@@ -1,7 +1,19 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, CreditCard, DollarSign, Mail, Pencil, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import {
+  Calendar,
+  CheckCircle2,
+  CreditCard,
+  DollarSign,
+  Gift,
+  Mail,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
 import {
   Badge,
   Button,
@@ -30,6 +42,46 @@ interface AssignFormState {
   sendEmail: boolean;
 }
 
+interface FreeTrialFormState {
+  organizationId: string;
+  startDate: string;
+  endDate: string;
+  note: string;
+  sendEmail: boolean;
+}
+
+function toYmd(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function addDaysYmd(baseYmd: string, days: number): string {
+  const parts = baseYmd.split('-').map(Number);
+  const d =
+    parts.length === 3 && !parts.some(Number.isNaN)
+      ? new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]))
+      : new Date();
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function formatIsoDate(iso?: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+function diffDays(startYmd: string, endYmd: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startYmd) || !/^\d{4}-\d{2}-\d{2}$/.test(endYmd)) return null;
+  const s = new Date(`${startYmd}T00:00:00Z`).getTime();
+  const e = new Date(`${endYmd}T00:00:00Z`).getTime();
+  if (Number.isNaN(s) || Number.isNaN(e) || e <= s) return null;
+  return Math.round((e - s) / (24 * 60 * 60 * 1000));
+}
+
 const DEFAULT_FORM: AssignFormState = {
   organizationId: '',
   planCode: 'custom-assigned',
@@ -51,6 +103,20 @@ export default function AdminSubscriptionsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<AssignFormState>(DEFAULT_FORM);
+
+  const [trialModalOpen, setTrialModalOpen] = useState(false);
+  const [submittingTrial, setSubmittingTrial] = useState(false);
+  const [cancelingId, setCancelingId] = useState<string | null>(null);
+  const [trialForm, setTrialForm] = useState<FreeTrialFormState>(() => {
+    const today = toYmd(new Date());
+    return {
+      organizationId: '',
+      startDate: today,
+      endDate: addDaysYmd(today, 7),
+      note: '',
+      sendEmail: true,
+    };
+  });
 
   const load = async () => {
     if (!isAdmin) return;
@@ -94,6 +160,30 @@ export default function AdminSubscriptionsPage() {
       });
     }
     setModalOpen(true);
+  };
+
+  const openFreeTrialModal = (existing?: any) => {
+    const today = toYmd(new Date());
+    if (existing) {
+      const startYmd = existing.currentPeriodStart ? new Date(existing.currentPeriodStart).toISOString().slice(0, 10) : today;
+      const endYmd = existing.currentPeriodEnd ? new Date(existing.currentPeriodEnd).toISOString().slice(0, 10) : addDaysYmd(startYmd, 7);
+      setTrialForm({
+        organizationId: existing.organizationId ?? existing.organization?.id ?? '',
+        startDate: startYmd,
+        endDate: endYmd,
+        note: '',
+        sendEmail: true,
+      });
+    } else {
+      setTrialForm({
+        organizationId: organizations[0]?.id ?? '',
+        startDate: today,
+        endDate: addDaysYmd(today, 7),
+        note: '',
+        sendEmail: true,
+      });
+    }
+    setTrialModalOpen(true);
   };
 
   const handleAssign = async (e: React.FormEvent) => {
@@ -142,9 +232,69 @@ export default function AdminSubscriptionsPage() {
     }
   };
 
+  const handleAssignFreeTrial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!trialForm.organizationId) {
+      notify({ tone: 'error', title: 'Select a client organization first.' });
+      return;
+    }
+    const days = diffDays(trialForm.startDate, trialForm.endDate);
+    if (!days || days <= 0) {
+      notify({ tone: 'error', title: 'End date must be after start date.' });
+      return;
+    }
+    setSubmittingTrial(true);
+    try {
+      const res = await apiRequest<{ subscription: any; emailResult?: { sent?: boolean; recipient?: string } }>(
+        '/admin/subscriptions/assign-free-trial',
+        {
+          method: 'POST',
+          body: {
+            organizationId: trialForm.organizationId,
+            startDate: trialForm.startDate,
+            endDate: trialForm.endDate,
+            note: trialForm.note.trim() || undefined,
+            sendEmail: trialForm.sendEmail,
+          },
+        },
+      );
+      const emailMsg = res.emailResult?.sent ? ` Notified ${res.emailResult.recipient} (no invoice).` : ' No invoice created.';
+      notify({
+        tone: 'success',
+        title: 'Free Trial assigned',
+        description: `${days}-day Free Trial (${trialForm.startDate} to ${trialForm.endDate}) activated.${emailMsg}`,
+      });
+      setTrialModalOpen(false);
+      void load();
+    } catch (err) {
+      notify({ tone: 'error', title: 'Free trial assignment failed', description: (err as Error).message });
+    } finally {
+      setSubmittingTrial(false);
+    }
+  };
+
+  const handleEndSubscription = async (row: any) => {
+    setCancelingId(row.id);
+    try {
+      await apiRequest(`/admin/subscriptions/${encodeURIComponent(row.id)}/cancel`, { method: 'POST' });
+      notify({
+        tone: 'success',
+        title: row.status === 'TRIALING' ? 'Free Trial ended' : 'Subscription canceled',
+        description: `Updated ${row.organization?.name ?? 'client workspace'}.`,
+      });
+      void load();
+    } catch (err) {
+      notify({ tone: 'error', title: 'Action failed', description: (err as Error).message });
+    } finally {
+      setCancelingId(null);
+    }
+  };
+
   const activeCount = subscriptions.filter((s) => s.status === 'ACTIVE').length;
+  const trialCount = subscriptions.filter((s) => s.status === 'TRIALING').length;
   const awaitingCount = subscriptions.filter((s) => s.status === 'INCOMPLETE').length;
-  const customCount = subscriptions.filter((s) => s.customPriceCents != null).length;
+
+  const isRowFreeTrial = (r: any) => r.status === 'TRIALING' || r.paymentProvider === 'ADMIN_TRIAL' || r.plan?.code === 'free-trial';
 
   const columns: Column<any>[] = [
     {
@@ -164,22 +314,61 @@ export default function AdminSubscriptionsPage() {
     {
       key: 'plan',
       header: 'Plan',
+      render: (r) => {
+        const isTrial = isRowFreeTrial(r);
+        return (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-medium">{r.plan?.name ?? '—'}</span>
+            {isTrial ? (
+              <Badge tone="green">Free Trial · No Invoice</Badge>
+            ) : r.customPriceCents != null ? (
+              <Badge tone="blue">Custom Price</Badge>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'period',
+      header: 'Start → End Date',
       render: (r) => (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-medium">{r.plan?.name ?? '—'}</span>
-          {r.customPriceCents != null && <Badge tone="blue">Custom Price</Badge>}
+        <div className="font-mono text-[11px] text-slate-700 dark:text-slate-200">
+          {r.currentPeriodStart || r.currentPeriodEnd ? (
+            <>
+              <div>
+                {formatIsoDate(r.currentPeriodStart)} &rarr; {formatIsoDate(r.currentPeriodEnd)}
+              </div>
+              {isRowFreeTrial(r) && r.currentPeriodStart && r.currentPeriodEnd && (
+                <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
+                  {Math.max(
+                    1,
+                    Math.round(
+                      (new Date(r.currentPeriodEnd).getTime() - new Date(r.currentPeriodStart).getTime()) /
+                        (24 * 60 * 60 * 1000),
+                    ),
+                  )}{' '}
+                  days
+                </div>
+              )}
+            </>
+          ) : (
+            <span className="text-slate-400">{r.interval}</span>
+          )}
         </div>
       ),
     },
     {
-      key: 'int',
-      header: 'Interval',
-      render: (r) => <span className="font-mono text-xs">{r.interval}</span>,
-    },
-    {
       key: 'price',
-      header: 'Assigned Price (USD)',
+      header: 'Price (USD)',
       render: (r) => {
+        if (isRowFreeTrial(r)) {
+          return (
+            <div>
+              <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">$0.00</span>
+              <div className="text-[10px] text-slate-500">No invoice</div>
+            </div>
+          );
+        }
         const cents =
           r.customPriceCents != null
             ? r.customPriceCents
@@ -190,7 +379,7 @@ export default function AdminSubscriptionsPage() {
                 : r.plan?.monthlyPriceCents;
         return (
           <span className="font-mono font-semibold text-slate-900 dark:text-white">
-            {cents != null ? formatUsd(cents, { showCents: true }) : 'Custom'}
+            {cents != null ? `${formatUsd(cents, { showCents: true })}/${String(r.interval ?? 'MONTHLY').toLowerCase()}` : 'Custom'}
           </span>
         );
       },
@@ -201,27 +390,55 @@ export default function AdminSubscriptionsPage() {
       render: (r) => (
         <StatusBadge
           status={r.status}
-          label={r.status === 'INCOMPLETE' ? 'Awaiting Payment' : undefined}
+          label={
+            r.status === 'TRIALING'
+              ? 'Free Trial'
+              : r.status === 'INCOMPLETE'
+                ? 'Awaiting Payment'
+                : undefined
+          }
         />
       ),
     },
     {
       key: 'actions',
       header: '',
-      render: (r) => (
-        <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-          <Button size="sm" variant="outline" onClick={() => openAssignModal(r)}>
-            <Pencil className="h-3.5 w-3.5" /> Edit Price / Plan
-          </Button>
-        </div>
-      ),
+      render: (r) => {
+        const isTrial = isRowFreeTrial(r);
+        return (
+          <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+            {isTrial ? (
+              <>
+                <Button size="sm" variant="outline" onClick={() => openFreeTrialModal(r)}>
+                  <Calendar className="h-3.5 w-3.5" /> Edit Dates
+                </Button>
+                {r.status === 'TRIALING' && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    loading={cancelingId === r.id}
+                    onClick={() => void handleEndSubscription(r)}
+                    className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/10"
+                  >
+                    <XCircle className="h-3.5 w-3.5" /> End
+                  </Button>
+                )}
+              </>
+            ) : (
+              <Button size="sm" variant="outline" onClick={() => openAssignModal(r)}>
+                <Pencil className="h-3.5 w-3.5" /> Edit Plan
+              </Button>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
   const availablePlans = [
     { code: 'custom-assigned', name: 'Custom Plan (Admin-Assigned)' },
     ...plans
-      .filter((p) => p.code !== 'custom-assigned')
+      .filter((p) => p.code !== 'custom-assigned' && p.code !== 'free-trial')
       .map((p) => ({
         code: p.code,
         name: `${p.name}${p.monthlyPriceCents != null ? ` (Base ${formatUsd(p.monthlyPriceCents)}/mo)` : ' (Custom)'}`,
@@ -230,20 +447,31 @@ export default function AdminSubscriptionsPage() {
 
   const previewDollars = Number(form.customPriceDollars);
   const isComplimentary = Number.isFinite(previewDollars) && previewDollars === 0;
+  const trialDurationDays = diffDays(trialForm.startDate, trialForm.endDate);
 
   return (
     <AdminShell>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Subscriptions &amp; Custom Client Plans</h1>
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
+              Subscriptions, Free Trials &amp; Custom Plans
+            </h1>
             <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-              Assign custom-priced USD plans directly to any client organization, activate immediately or send an email checkout offer.
+              Assign zero-invoice Free Trials with custom start and end dates, or configure custom USD plans for any client workspace.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={load}>
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => openFreeTrialModal()}
+              className="border-emerald-500/50 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500/40 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+            >
+              <Gift className="h-4 w-4" /> Assign Free Trial
             </Button>
             <Button size="sm" onClick={() => openAssignModal()}>
               <Plus className="h-4 w-4" /> Assign Custom Plan
@@ -254,26 +482,26 @@ export default function AdminSubscriptionsPage() {
         <div className="grid gap-4 sm:grid-cols-4">
           <Card>
             <CardContent className="p-4">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500">Total Subscriptions</div>
+              <div className="text-[11px] uppercase tracking-wider text-slate-500">Total Records</div>
               <div className="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">{subscriptions.length}</div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500">Active</div>
-              <div className="mt-1 text-2xl font-semibold text-emerald-600 dark:text-emerald-400">{activeCount}</div>
+              <div className="text-[11px] uppercase tracking-wider text-slate-500">Active Free Trials</div>
+              <div className="mt-1 text-2xl font-semibold text-emerald-600 dark:text-emerald-400">{trialCount}</div>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500">Awaiting Client Payment</div>
+              <div className="text-[11px] uppercase tracking-wider text-slate-500">Active Custom Plans</div>
+              <div className="mt-1 text-2xl font-semibold text-[#3978F6] dark:text-[#55A6FF]">{activeCount}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="text-[11px] uppercase tracking-wider text-slate-500">Awaiting Payment</div>
               <div className="mt-1 text-2xl font-semibold text-amber-600 dark:text-amber-400">{awaitingCount}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500">Custom-Priced Plans</div>
-              <div className="mt-1 text-2xl font-semibold text-[#3978F6] dark:text-[#55A6FF]">{customCount}</div>
             </CardContent>
           </Card>
         </div>
@@ -284,11 +512,149 @@ export default function AdminSubscriptionsPage() {
           rowKey={(r) => r.id}
           loading={loading}
           searchPlaceholder="Filter by organization, client email, or plan…"
-          emptyTitle="No subscriptions yet"
-          emptyDescription="Assign a custom plan to any client organization to get started."
+          emptyTitle="No subscriptions or free trials yet"
+          emptyDescription="Click Assign Free Trial or Assign Custom Plan above to get started."
         />
       </div>
 
+      {/* ───────────── ASSIGN FREE TRIAL MODAL (NO INVOICE) ───────────── */}
+      <Modal
+        open={trialModalOpen}
+        onClose={() => setTrialModalOpen(false)}
+        title="Assign Free Trial to Client"
+        description="Choose the client workspace and exact start and end dates. No invoice or payment charge will be created."
+        maxWidthClassName="max-w-xl"
+      >
+        <form onSubmit={handleAssignFreeTrial} className="space-y-4 text-xs">
+          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/[0.08] p-3 text-emerald-800 dark:text-emerald-200">
+            <Gift className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+            <div>
+              <div className="font-semibold">Zero-Invoice Free Trial ($0.00)</div>
+              <p className="mt-0.5 text-[11px] opacity-90">
+                Assigning this Free Trial will <strong>not</strong> create any invoice, payment record, or card charge. It automatically ends on the chosen end date.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+              Client Organization *
+            </label>
+            <Select
+              required
+              value={trialForm.organizationId}
+              onChange={(e) => setTrialForm((prev) => ({ ...prev, organizationId: e.target.value }))}
+            >
+              <option value="">Select client workspace…</option>
+              {organizations.map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name} — {org.owner?.email ?? org.slug}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="trial-start-date" className="mb-1.5 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+                Start Day *
+              </label>
+              <Input
+                id="trial-start-date"
+                type="date"
+                required
+                value={trialForm.startDate}
+                onChange={(e) => setTrialForm((prev) => ({ ...prev, startDate: e.target.value }))}
+                className="font-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="trial-end-date" className="mb-1.5 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+                End Day *
+              </label>
+              <Input
+                id="trial-end-date"
+                type="date"
+                required
+                min={trialForm.startDate ? addDaysYmd(trialForm.startDate, 1) : undefined}
+                value={trialForm.endDate}
+                onChange={(e) => setTrialForm((prev) => ({ ...prev, endDate: e.target.value }))}
+                className="font-mono"
+              />
+            </div>
+          </div>
+
+          {/* Quick Duration Presets */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">Quick duration from start day:</span>
+            {[3, 7, 14, 30].map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() =>
+                  setTrialForm((prev) => ({
+                    ...prev,
+                    endDate: addDaysYmd(prev.startDate || toYmd(new Date()), d),
+                  }))
+                }
+                className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                  trialDurationDays === d
+                    ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-[#24344B] dark:bg-[#08111F] dark:text-[#A8B3C5]'
+                }`}
+              >
+                {d} days
+              </button>
+            ))}
+          </div>
+
+          {trialDurationDays ? (
+            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-[#24344B] dark:bg-[#08111F]">
+              <span className="text-slate-600 dark:text-[#A8B3C5]">Trial Window</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                {trialForm.startDate} &rarr; {trialForm.endDate} ({trialDurationDays} day{trialDurationDays === 1 ? '' : 's'} · $0.00 · No Invoice)
+              </span>
+            </div>
+          ) : (
+            <p className="text-[11px] text-red-600 dark:text-red-400">
+              End day must be later than the start day.
+            </p>
+          )}
+
+          <div>
+            <label className="mb-1.5 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+              Note for Client (optional)
+            </label>
+            <Textarea
+              rows={2}
+              value={trialForm.note}
+              onChange={(e) => setTrialForm((prev) => ({ ...prev, note: e.target.value }))}
+              placeholder="e.g. Complimentary trial period granted to evaluate Database Orbit Cloud VPS."
+            />
+          </div>
+
+          <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 dark:border-[#24344B] dark:bg-[#08111F]">
+            <input
+              type="checkbox"
+              checked={trialForm.sendEmail}
+              onChange={(e) => setTrialForm((prev) => ({ ...prev, sendEmail: e.target.checked }))}
+            />
+            <Mail className="h-3.5 w-3.5 text-emerald-500" />
+            <span>Email free trial confirmation to the client (no invoice attached)</span>
+          </label>
+
+          <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-[#24344B]">
+            <Button type="button" variant="outline" onClick={() => setTrialModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={submittingTrial} disabled={!trialDurationDays || !trialForm.organizationId}>
+              <Gift className="h-3.5 w-3.5" /> Assign Free Trial
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ───────────── ASSIGN CUSTOM PLAN MODAL ───────────── */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}

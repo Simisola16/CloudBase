@@ -19,6 +19,8 @@ interface OverviewPayload {
     interval: string;
     isCustomPricing?: boolean;
     customPriceCents?: number | null;
+    paymentProvider?: string | null;
+    currentPeriodStart?: string | null;
     currentPeriodEnd?: string | null;
     assignedNote?: string | null;
   } | null;
@@ -114,7 +116,15 @@ export default function DashboardOverviewPage() {
         ) : data ? (
           <>
             {data.subscription &&
-              (data.subscription.customPriceCents != null || data.subscription.isCustomPricing) && (
+              data.subscription.status !== 'CANCELED' &&
+              (data.subscription.status === 'TRIALING' ||
+                data.subscription.customPriceCents != null ||
+                data.subscription.isCustomPricing) && (() => {
+                const isFreeTrial =
+                  data.subscription.status === 'TRIALING' ||
+                  data.subscription.paymentProvider === 'ADMIN_TRIAL' ||
+                  data.subscription.planCode === 'free-trial';
+                return (
                 <Card
                   className={
                     data.subscription.status === 'INCOMPLETE'
@@ -127,15 +137,24 @@ export default function DashboardOverviewPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={data.subscription.status === 'INCOMPLETE' ? 'blue' : 'green'}>
                           <Sparkles className="mr-1 inline h-3 w-3" />
-                          {data.subscription.status === 'INCOMPLETE'
-                            ? 'Custom Plan Assigned — Ready to Activate'
-                            : 'Active Custom Plan'}
+                          {isFreeTrial
+                            ? 'Free Trial Active — No Invoice'
+                            : data.subscription.status === 'INCOMPLETE'
+                              ? 'Custom Plan Assigned — Ready to Activate'
+                              : 'Active Custom Plan'}
                         </Badge>
                         <span className="text-base font-semibold text-slate-900 dark:text-white">
                           Database Orbit {data.subscription.planName}
                         </span>
                       </div>
-                      {data.subscription.customPriceCents != null && (
+                      {isFreeTrial ? (
+                        <div className="flex flex-wrap items-baseline gap-2">
+                          <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">$0.00</span>
+                          <span className="text-xs text-slate-500 dark:text-[#A8B3C5]">
+                            USD (Free Trial · No Invoice or Card Charge)
+                          </span>
+                        </div>
+                      ) : data.subscription.customPriceCents != null ? (
                         <div className="flex items-baseline gap-1.5">
                           <span className="text-2xl font-bold text-slate-900 dark:text-white">
                             {data.subscription.customPriceCents === 0
@@ -148,22 +167,33 @@ export default function DashboardOverviewPage() {
                               : `USD / ${String(data.subscription.interval ?? 'MONTHLY').toLowerCase()}`}
                           </span>
                         </div>
-                      )}
+                      ) : null}
                       {data.subscription.assignedNote && (
                         <p className="text-xs text-slate-700 dark:text-slate-300">
                           {data.subscription.assignedNote}
                         </p>
                       )}
                       <p className="text-xs text-slate-500 dark:text-[#A8B3C5]">
-                        {data.subscription.status === 'INCOMPLETE'
-                          ? 'Your custom-priced plan is ready in Billing. Complete card checkout to activate immediately.'
-                          : data.subscription.currentPeriodEnd
-                            ? `Active through ${new Date(data.subscription.currentPeriodEnd).toLocaleDateString()}.`
-                            : 'Your custom infrastructure plan is active for this workspace.'}
+                        {isFreeTrial
+                          ? `Trial period: ${
+                              data.subscription.currentPeriodStart
+                                ? new Date(data.subscription.currentPeriodStart).toLocaleDateString(undefined, { timeZone: 'UTC' })
+                                : 'Active'
+                            } – ${
+                              data.subscription.currentPeriodEnd
+                                ? new Date(data.subscription.currentPeriodEnd).toLocaleDateString(undefined, { timeZone: 'UTC' })
+                                : 'TBD'
+                            }.`
+                          : data.subscription.status === 'INCOMPLETE'
+                            ? 'Your custom-priced plan is ready in Billing. Complete card checkout to activate immediately.'
+                            : data.subscription.currentPeriodEnd
+                              ? `Active through ${new Date(data.subscription.currentPeriodEnd).toLocaleDateString()}.`
+                              : 'Your custom infrastructure plan is active for this workspace.'}
                       </p>
                     </div>
                     <div className="shrink-0">
-                      {data.subscription.status === 'INCOMPLETE' &&
+                      {!isFreeTrial &&
+                      data.subscription.status === 'INCOMPLETE' &&
                       data.subscription.customPriceCents != null &&
                       data.subscription.customPriceCents > 0 ? (
                         <Link href="/dashboard/billing?payCustom=1">
@@ -175,14 +205,15 @@ export default function DashboardOverviewPage() {
                       ) : (
                         <Link href="/dashboard/billing">
                           <Button size="sm" variant="outline">
-                            Manage Plan in Billing
+                            {isFreeTrial ? 'View Trial in Billing' : 'Manage Plan in Billing'}
                           </Button>
                         </Link>
                       )}
                     </div>
                   </CardContent>
                 </Card>
-              )}
+                );
+              })()}
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Card>
@@ -216,10 +247,31 @@ export default function DashboardOverviewPage() {
               <Card>
                 <CardContent className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
-                    <span>{data.subscription?.customPriceCents != null ? 'Custom Plan' : 'Monthly VPS Rate'}</span>
+                    <span>
+                      {data.subscription?.status === 'TRIALING'
+                        ? 'Free Trial Plan'
+                        : data.subscription?.status !== 'CANCELED' && data.subscription?.customPriceCents != null
+                          ? 'Custom Plan'
+                          : 'Monthly VPS Rate'}
+                    </span>
                     <Server className="h-4 w-4 text-[#3978F6]" />
                   </div>
-                  {data.subscription?.customPriceCents != null ? (
+                  {data.subscription && data.subscription.status === 'TRIALING' ? (
+                    <>
+                      <div className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400">
+                        Free Trial
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <StatusBadge status="TRIALING" label="No Invoice" />
+                        <span className="font-mono text-slate-500 dark:text-[#A8B3C5]">
+                          Ends{' '}
+                          {data.subscription.currentPeriodEnd
+                            ? new Date(data.subscription.currentPeriodEnd).toLocaleDateString(undefined, { timeZone: 'UTC' })
+                            : 'TBD'}
+                        </span>
+                      </div>
+                    </>
+                  ) : data.subscription && data.subscription.status !== 'CANCELED' && data.subscription.customPriceCents != null ? (
                     <>
                       <div className="text-2xl font-semibold text-slate-900 dark:text-white">
                         {data.subscription.planName}
