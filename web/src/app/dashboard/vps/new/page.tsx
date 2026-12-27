@@ -119,6 +119,7 @@ export default function DeployVpsPage() {
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [osFamily, setOsFamily] = useState<VpsOsFamily>('LINUX');
+  const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
   const [selectedPlanCode, setSelectedPlanCode] = useState<string>('');
   const [selectedOsCode, setSelectedOsCode] = useState<string>('');
   const [selectedRegionCode, setSelectedRegionCode] = useState<string>('');
@@ -309,6 +310,9 @@ export default function DeployVpsPage() {
     return selectedPlan.monthlyPriceCents;
   }, [selectedPlan, osFamily]);
 
+  const yearlyPriceCents = activePriceCents * 12;
+  const dueTodayCents = billingCycle === 'ANNUAL' ? yearlyPriceCents : activePriceCents;
+
   const normalizedUsername = adminUsername.trim().toLowerCase() || 'administrator';
   const usernameValid = /^[a-z][a-z0-9_-]{2,31}$/.test(normalizedUsername);
 
@@ -342,12 +346,14 @@ export default function DeployVpsPage() {
 
   const openCheckoutForOrder = (order: CreatedVpsOrder) => {
     const amountCents = order.amountCents ?? order.priceCents;
+    const isAnnual = order.interval === 'ANNUAL';
+    const monthlyRate = isAnnual ? Math.round(amountCents / 12) : amountCents;
     setCheckoutPlan({
       code: order.plan.code,
       name: order.plan.name,
-      interval: 'MONTHLY',
+      interval: order.interval,
       amountCents,
-      monthlyPriceCents: amountCents,
+      monthlyPriceCents: monthlyRate,
       description: `${order.os.name} in ${order.region.name}`,
       features: [
         planSpecLine(order.plan),
@@ -355,7 +361,9 @@ export default function DeployVpsPage() {
         `OS: ${order.os.name}${order.os.family === 'WINDOWS' ? ' (Windows license included)' : ''}`,
         `Region: ${order.region.name}`,
         `Access: ${order.os.family === 'WINDOWS' ? `RDP (port ${order.connectPort})` : `SSH (port ${order.connectPort})`}`,
-        `Server: ${order.label}`,
+        isAnnual
+          ? `Yearly Billing: ${formatUsd(monthlyRate, { showCents: true })} × 12 = ${formatUsd(amountCents, { showCents: true })}/yr`
+          : `Server: ${order.label}`,
       ],
       autoRenewRecommended: true,
       vps: { id: order.id },
@@ -374,7 +382,7 @@ export default function DeployVpsPage() {
     }
 
     const trimmedLabel = serverLabel.trim();
-    const fingerprint = `${selectedPlan.code}|${selectedOs.code}|${selectedRegion.code}|${trimmedLabel}|${normalizedUsername}|${rootPassword.length}:${rootPassword ? rootPassword.slice(0, 2) + rootPassword.slice(-2) : 'auto'}`;
+    const fingerprint = `${selectedPlan.code}|${selectedOs.code}|${selectedRegion.code}|${billingCycle}|${trimmedLabel}|${normalizedUsername}|${rootPassword.length}:${rootPassword ? rootPassword.slice(0, 2) + rootPassword.slice(-2) : 'auto'}`;
 
     // Reuse existing unpaid draft if the user reopened checkout without modifying options
     if (draftOrder && draftOrder.fingerprint === fingerprint) {
@@ -390,6 +398,7 @@ export default function DeployVpsPage() {
           planCode: selectedPlan.code,
           osCode: selectedOs.code,
           region: selectedRegion.code,
+          interval: billingCycle,
           username: normalizedUsername,
           ...(trimmedLabel ? { label: trimmedLabel } : {}),
           ...(rootPassword ? { rootPassword } : {}),
@@ -415,7 +424,16 @@ export default function DeployVpsPage() {
       label: 'OS & Region',
       detail: selectedOs && selectedRegion ? `${selectedOs.name} · ${selectedRegion.code}` : 'Location',
     },
-    { num: 3, label: 'Review & Pay', detail: activePriceCents > 0 ? `${formatUsd(activePriceCents, { showCents: true })}/mo` : 'Summary' },
+    {
+      num: 3,
+      label: 'Review & Pay',
+      detail:
+        activePriceCents > 0
+          ? billingCycle === 'ANNUAL'
+            ? `${formatUsd(yearlyPriceCents, { showCents: true })}/yr`
+            : `${formatUsd(activePriceCents, { showCents: true })}/mo · ${formatUsd(yearlyPriceCents, { showCents: true })}/yr`
+          : 'Summary',
+    },
   ];
 
   const hasWindowsPlans = Boolean(catalog?.plans.some((p) => p.windowsMonthlyPriceCents !== null));
@@ -438,7 +456,7 @@ export default function DeployVpsPage() {
               <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 Deploy Virtual Server
               </h1>
-              <Badge tone="blue">Monthly USD</Badge>
+              <Badge tone="blue">{billingCycle === 'ANNUAL' ? 'Yearly USD' : 'Monthly USD'}</Badge>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-[#A8B3C5]">
               Configure your compute plan, operating system, and global region on Database Orbit Cloud. Provisioning starts automatically after payment.
@@ -451,8 +469,15 @@ export default function DeployVpsPage() {
                 Estimated Total
               </div>
               <div className="font-mono text-lg font-bold text-slate-900 dark:text-white">
-                {formatUsd(activePriceCents, { showCents: true })}
-                <span className="text-xs font-normal text-slate-500 dark:text-[#A8B3C5]"> / mo</span>
+                {formatUsd(dueTodayCents, { showCents: true })}
+                <span className="text-xs font-normal text-slate-500 dark:text-[#A8B3C5]">
+                  {' '}/ {billingCycle === 'ANNUAL' ? 'yr' : 'mo'}
+                </span>
+              </div>
+              <div className="font-mono text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                {billingCycle === 'ANNUAL'
+                  ? `${formatUsd(activePriceCents, { showCents: true })} × 12 months`
+                  : `Yearly: ${formatUsd(yearlyPriceCents, { showCents: true })} / yr`}
               </div>
             </div>
           )}
@@ -1139,21 +1164,92 @@ export default function DeployVpsPage() {
                   <div>
                     <CardHeader>
                       <CardTitle>Billing Summary</CardTitle>
-                      <CardDescription>Billed monthly in USD with automatic renewal.</CardDescription>
+                      <CardDescription>
+                        {billingCycle === 'ANNUAL'
+                          ? 'Billed yearly (12 months) in USD with automatic annual renewal.'
+                          : 'Billed monthly in USD with transparent yearly cost calculation.'}
+                      </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4 text-xs">
+                      {/* Billing Cycle Selector: Monthly vs Yearly (Price × 12) */}
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                          Choose Billing Cycle
+                        </div>
+                        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Billing cycle">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={billingCycle === 'MONTHLY'}
+                            onClick={() => setBillingCycle('MONTHLY')}
+                            className={`rounded-lg border p-3 text-left transition-all ${
+                              billingCycle === 'MONTHLY'
+                                ? 'border-[#3978F6] bg-[#3978F6]/10 ring-1 ring-[#3978F6]/30'
+                                : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 dark:border-[#24344B] dark:bg-[#08111F]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-semibold text-slate-900 dark:text-white">Monthly</span>
+                              {billingCycle === 'MONTHLY' && <Check className="h-3.5 w-3.5 text-[#3978F6]" />}
+                            </div>
+                            <div className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-white">
+                              {formatUsd(activePriceCents, { showCents: true })}
+                              <span className="text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">/mo</span>
+                            </div>
+                            <div className="mt-0.5 text-[10px] text-slate-500 dark:text-[#A8B3C5]">Pay month-to-month</div>
+                          </button>
+
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={billingCycle === 'ANNUAL'}
+                            onClick={() => setBillingCycle('ANNUAL')}
+                            className={`rounded-lg border p-3 text-left transition-all ${
+                              billingCycle === 'ANNUAL'
+                                ? 'border-[#3978F6] bg-[#3978F6]/10 ring-1 ring-[#3978F6]/30'
+                                : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 dark:border-[#24344B] dark:bg-[#08111F]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-semibold text-slate-900 dark:text-white">Yearly</span>
+                              {billingCycle === 'ANNUAL' && <Check className="h-3.5 w-3.5 text-[#3978F6]" />}
+                            </div>
+                            <div className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-white">
+                              {formatUsd(yearlyPriceCents, { showCents: true })}
+                              <span className="text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">/yr</span>
+                            </div>
+                            <div className="mt-0.5 font-mono text-[10px] text-slate-500 dark:text-[#A8B3C5]">
+                              {formatUsd(activePriceCents, { showCents: true })} × 12 mos
+                            </div>
+                          </button>
+                        </div>
+                      </div>
+
                       <div className="space-y-2.5">
                         <div className="flex justify-between">
                           <span className="text-slate-500 dark:text-[#A8B3C5]">
-                            {selectedPlan.name} ({selectedOs.family === 'WINDOWS' ? 'Windows' : 'Linux'})
+                            {selectedPlan.name} ({selectedOs.family === 'WINDOWS' ? 'Windows' : 'Linux'}) — Monthly
                           </span>
                           <span className="font-mono font-medium text-slate-900 dark:text-white">
-                            {formatUsd(activePriceCents, { showCents: true })}
+                            {formatUsd(activePriceCents, { showCents: true })} / mo
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between rounded-md border border-[#3978F6]/25 bg-[#3978F6]/[0.06] px-3 py-2 dark:border-[#3978F6]/30 dark:bg-[#3978F6]/10">
+                          <div>
+                            <div className="font-medium text-slate-900 dark:text-white">Yearly Price (12 Months)</div>
+                            <div className="font-mono text-[10px] text-slate-500 dark:text-[#A8B3C5]">
+                              {formatUsd(activePriceCents, { showCents: true })} × 12
+                            </div>
+                          </div>
+                          <span className="font-mono text-sm font-bold text-[#3978F6] dark:text-[#55A6FF]">
+                            {formatUsd(yearlyPriceCents, { showCents: true })} / yr
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate-500 dark:text-[#A8B3C5]">Billing Cycle</span>
-                          <span className="font-medium text-slate-900 dark:text-white">Monthly (Auto-Renew)</span>
+                          <span className="font-medium text-slate-900 dark:text-white">
+                            {billingCycle === 'ANNUAL' ? 'Yearly · 12 Months (Auto-Renew)' : 'Monthly (Auto-Renew)'}
+                          </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate-500 dark:text-[#A8B3C5]">Setup Fee</span>
@@ -1165,9 +1261,11 @@ export default function DeployVpsPage() {
                           <span className="text-sm font-semibold text-slate-900 dark:text-white">Due Today</span>
                           <div className="text-right">
                             <span className="font-mono text-2xl font-bold text-slate-900 dark:text-white">
-                              {formatUsd(activePriceCents, { showCents: true })}
+                              {formatUsd(dueTodayCents, { showCents: true })}
                             </span>
-                            <span className="ml-1 text-[11px] text-slate-500 dark:text-[#A8B3C5]">USD / mo</span>
+                            <span className="ml-1 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                              USD / {billingCycle === 'ANNUAL' ? 'yr' : 'mo'}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -1182,7 +1280,9 @@ export default function DeployVpsPage() {
                       )}
 
                       <p className="text-[11px] leading-relaxed text-slate-500 dark:text-[#A8B3C5]">
-                        Renews automatically each month on your saved card. You can turn off auto-renew or cancel anytime from the server page.
+                        {billingCycle === 'ANNUAL'
+                          ? 'Renews automatically every 12 months on your saved card. You can turn off auto-renew or cancel anytime from the server page.'
+                          : 'Renews automatically each month on your saved card. You can turn off auto-renew or cancel anytime from the server page.'}
                       </p>
                     </CardContent>
                   </div>
@@ -1198,7 +1298,7 @@ export default function DeployVpsPage() {
                       <CreditCard className="h-4 w-4" />
                       {!catalog.configured
                         ? 'Ordering Currently Unavailable'
-                        : `Continue to Payment (${formatUsd(activePriceCents, { showCents: true })})`}
+                        : `Continue to Payment (${formatUsd(dueTodayCents, { showCents: true })})`}
                     </Button>
                     <Button
                       variant="ghost"

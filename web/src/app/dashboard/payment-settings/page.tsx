@@ -217,9 +217,18 @@ export default function PaymentSettingsPage() {
   const activeVps = vpsServers.filter(
     (s) => s.status === 'ACTIVE' || s.status === 'STOPPED' || s.status === 'PROVISIONING' || s.status === 'REINSTALLING',
   );
-  const activeVpsMonthlyCents = activeVps.reduce((sum, s) => sum + (s.priceCents ?? 0), 0);
+  const activeBackupVps = activeVps.filter((s) => Boolean(s.backup?.enabled));
+  const activeVpsMonthlyCents = activeVps.reduce(
+    (sum, s) => sum + (s.interval === 'ANNUAL' ? Math.round(s.priceCents / 12) : s.priceCents ?? 0),
+    0,
+  );
+  const activeBackupsMonthlyCents = activeBackupVps.reduce(
+    (sum, s) => sum + (s.backup?.priceCents ?? 3000),
+    0,
+  );
+  const totalMonthlyEquivalentCents = activeVpsMonthlyCents + activeBackupsMonthlyCents;
 
-  // Pick the earliest upcoming billing renewal across active VPS servers & custom subscription
+  // Pick the earliest upcoming billing renewal across active VPS servers, Backup Add-ons & custom subscription
   const upcomingRenewals: Array<{ date: Date; amountCents: number; label: string; interval: string }> = [];
   for (const srv of activeVps) {
     if (srv.currentPeriodEnd && !srv.cancelAtPeriodEnd) {
@@ -227,6 +236,14 @@ export default function PaymentSettingsPage() {
         date: new Date(srv.currentPeriodEnd),
         amountCents: srv.priceCents,
         label: srv.label,
+        interval: srv.interval === 'ANNUAL' ? 'Yearly' : 'Monthly',
+      });
+    }
+    if (srv.backup?.enabled && srv.backup.periodEnd && !srv.backup.cancelAtPeriodEnd) {
+      upcomingRenewals.push({
+        date: new Date(srv.backup.periodEnd),
+        amountCents: srv.backup.priceCents,
+        label: `Backup — ${srv.label}`,
         interval: 'Monthly',
       });
     }
@@ -242,7 +259,7 @@ export default function PaymentSettingsPage() {
   upcomingRenewals.sort((a, b) => a.date.getTime() - b.date.getTime());
   const nextRenewal = upcomingRenewals[0] ?? null;
 
-  const hasActiveBilling = activeVps.length > 0 || Boolean(sub);
+  const hasActiveBilling = activeVps.length > 0 || activeBackupVps.length > 0 || Boolean(sub);
   const primaryStatus =
     activeVps.length > 0
       ? activeVps.some((s) => s.status === 'ACTIVE')
@@ -250,16 +267,17 @@ export default function PaymentSettingsPage() {
         : activeVps[0].status
       : sub?.status ?? 'INACTIVE';
 
-  const statusSubtitle =
-    activeVps.length > 0 && sub
-      ? `${activeVps.length} Cloud VPS + ${sub.planName}`
-      : activeVps.length === 1
-        ? `${activeVps[0].label} (${activeVps[0].plan.name})`
-        : activeVps.length > 1
-          ? `${activeVps.length} Active Cloud VPS Servers`
-          : sub
-            ? `Database Orbit ${sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim()}`
-            : 'Deploy a Cloud VPS in Billing';
+  const statusParts: string[] = [];
+  if (activeVps.length > 0) {
+    statusParts.push(activeVps.length === 1 ? `${activeVps[0].label} (${activeVps[0].plan.name})` : `${activeVps.length} Cloud VPS`);
+  }
+  if (activeBackupVps.length > 0) {
+    statusParts.push(`${activeBackupVps.length} Backup Add-on${activeBackupVps.length === 1 ? '' : 's'}`);
+  }
+  if (sub) {
+    statusParts.push(sub.planName.replace(/\s*Auto-Pay\b/gi, '').trim());
+  }
+  const statusSubtitle = statusParts.length > 0 ? statusParts.join(' · ') : 'Deploy a Cloud VPS in Billing';
 
   return (
     <DashboardShell>
@@ -352,15 +370,15 @@ export default function PaymentSettingsPage() {
                   {nextRenewal
                     ? `${formatUsd(nextRenewal.amountCents, { showCents: true })} USD`
                     : activeVps.length > 0
-                      ? `${formatUsd(activeVpsMonthlyCents, { showCents: true })} USD / mo`
+                      ? `${formatUsd(totalMonthlyEquivalentCents, { showCents: true })} USD / mo`
                       : 'No upcoming charge'}
                 </div>
                 <div className="mt-0.5 truncate text-[11px] text-slate-500">
                   {nextRenewal
-                    ? `${nextRenewal.interval} · ${nextRenewal.date.toLocaleDateString()}`
+                    ? `${nextRenewal.label} · ${nextRenewal.interval} · ${nextRenewal.date.toLocaleDateString()}`
                     : activeVps.length > 0
-                      ? 'Auto-renewal managed per Cloud VPS'
-                      : 'Deploy a Cloud VPS to start monthly billing'}
+                      ? 'Auto-renewal managed per Cloud VPS & Backup'
+                      : 'Deploy a Cloud VPS to start billing'}
                 </div>
               </CardContent>
             </Card>
@@ -513,8 +531,8 @@ export default function PaymentSettingsPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-2">
               <div>
-                <CardTitle>Active Billing Schedule</CardTitle>
-                <CardDescription>Live Cloud VPS renewals and active plans for this organization.</CardDescription>
+                <CardTitle>Active Subscriptions &amp; Billing Schedule</CardTitle>
+                <CardDescription>Live Cloud VPS servers, Automated Backups, and active plans for this organization.</CardDescription>
               </div>
               <Button variant="outline" size="sm" loading={syncing} onClick={handleSyncRenewals}>
                 <RefreshCw className="h-3.5 w-3.5" /> Sync Now
@@ -547,9 +565,9 @@ export default function PaymentSettingsPage() {
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-500">Monthly Rate</span>
+                            <span className="text-slate-500">{srv.interval === 'ANNUAL' ? 'Yearly Rate' : 'Monthly Rate'}</span>
                             <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                              {formatUsd(srv.priceCents, { showCents: true })} USD / mo
+                              {formatUsd(srv.priceCents, { showCents: true })} USD / {srv.interval === 'ANNUAL' ? 'yr' : 'mo'}
                             </span>
                           </div>
                           <div className="flex justify-between">
@@ -559,7 +577,9 @@ export default function PaymentSettingsPage() {
                                 ? `Cancels ${srv.currentPeriodEnd ? new Date(srv.currentPeriodEnd).toLocaleDateString() : 'at period end'}`
                                 : srv.currentPeriodEnd
                                   ? `${new Date(srv.currentPeriodEnd).toLocaleDateString()} (${srv.autoRenew ? 'Auto-Renew' : 'Manual'})`
-                                  : 'Monthly'}
+                                  : srv.interval === 'ANNUAL'
+                                    ? 'Yearly'
+                                    : 'Monthly'}
                             </span>
                           </div>
                           {srv.lastChargeError && (
@@ -570,6 +590,62 @@ export default function PaymentSettingsPage() {
                           )}
                         </div>
                       ))}
+                    </div>
+                  )}
+
+                  {activeBackupVps.length > 0 && (
+                    <div className="space-y-2.5">
+                      {activeBackupVps.map((srv) => {
+                        const bk = srv.backup!;
+                        return (
+                          <div
+                            key={`backup-${srv.id}`}
+                            className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.04] p-3.5 space-y-2 dark:border-emerald-500/30 dark:bg-emerald-500/[0.06]"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <Link
+                                href="/dashboard/backups"
+                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 hover:text-[#3978F6] dark:text-white dark:hover:text-[#55A6FF]"
+                              >
+                                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                                Automated Cloud Backup — {srv.label}
+                              </Link>
+                              <StatusBadge
+                                status={bk.cancelAtPeriodEnd ? 'CANCELED' : 'ACTIVE'}
+                                label={bk.cancelAtPeriodEnd ? 'Ends at Period End' : 'ACTIVE'}
+                              />
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-slate-500">Protected Server</span>
+                              <span className="font-medium text-slate-900 dark:text-white">
+                                {srv.label} ({srv.plan.name})
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-slate-500">Backup Add-on Rate</span>
+                              <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                                {formatUsd(bk.priceCents, { showCents: true })} USD / mo
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-slate-500">Next Billing Date</span>
+                              <span className="font-mono text-slate-900 dark:text-white">
+                                {bk.cancelAtPeriodEnd
+                                  ? `Ends ${bk.periodEnd ? new Date(bk.periodEnd).toLocaleDateString() : 'at period end'}`
+                                  : bk.periodEnd
+                                    ? `${new Date(bk.periodEnd).toLocaleDateString()} (${bk.autoRenew ? 'Auto-Renew' : 'Manual'})`
+                                    : 'Monthly'}
+                              </span>
+                            </div>
+                            {bk.lastChargeError && (
+                              <div className="flex items-start gap-2 rounded border border-red-200 bg-red-50 p-2 text-[11px] text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                <span>{bk.lastChargeError}</span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 
@@ -611,6 +687,9 @@ export default function PaymentSettingsPage() {
                   <div className="flex flex-wrap gap-2">
                     <Link href="/dashboard/vps">
                       <Button size="sm">Manage Cloud VPS</Button>
+                    </Link>
+                    <Link href="/dashboard/backups">
+                      <Button variant="outline" size="sm">Manage Backups</Button>
                     </Link>
                     <Link href="/dashboard/invoices">
                       <Button variant="outline" size="sm">View Paid Receipts</Button>

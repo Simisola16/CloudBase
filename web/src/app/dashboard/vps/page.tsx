@@ -153,7 +153,13 @@ export default function VpsListPage() {
     const deploying = provisionedServers.filter((s) => isVpsTransitioning(s.status)).length;
     const billableCents = provisionedServers
       .filter((s) => s.status !== 'CANCELED' && s.status !== 'FAILED')
-      .reduce((acc, s) => acc + s.priceCents, 0);
+      .reduce(
+        (acc, s) =>
+          acc +
+          (s.interval === 'ANNUAL' ? Math.round(s.priceCents / 12) : s.priceCents) +
+          (s.backup?.enabled ? s.backup.priceCents : 0),
+        0,
+      );
     return { running, deploying, billableCents };
   }, [provisionedServers]);
 
@@ -264,15 +270,16 @@ export default function VpsListPage() {
     },
     {
       key: 'price',
-      header: 'Monthly',
+      header: 'Billing',
       sortable: true,
       sortValue: (s) => s.priceCents,
       render: (s) => (
         <div>
           <div className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
-            {formatUsd(s.priceCents, { showCents: true })}/mo
+            {formatUsd(s.priceCents, { showCents: true })}/{s.interval === 'ANNUAL' ? 'yr' : 'mo'}
           </div>
           <div className="text-[10px] text-slate-500 dark:text-[#A8B3C5]">
+            {s.backup?.enabled ? '+ $30/mo Backup · ' : ''}
             {s.cancelAtPeriodEnd
               ? `Ends ${formatDate(s.currentPeriodEnd)}`
               : s.currentPeriodEnd
@@ -466,7 +473,7 @@ export default function VpsListPage() {
                             <span>{draft.region.name}</span>
                             <span>·</span>
                             <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                              {formatUsd(draft.priceCents, { showCents: true })}/mo
+                              {formatUsd(draft.priceCents, { showCents: true })}/{draft.interval === 'ANNUAL' ? 'yr' : 'mo'}
                             </span>
                           </div>
                         </div>
@@ -520,6 +527,11 @@ export default function VpsListPage() {
                               <Badge tone="neutral" className="text-[10px]">
                                 {s.plan.name}
                               </Badge>
+                              {s.backup?.enabled && (
+                                <Badge tone="green" className="text-[10px]">
+                                  Backup Active
+                                </Badge>
+                              )}
                             </div>
                             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
                               <span className="inline-flex items-center gap-1 font-mono">
@@ -589,7 +601,7 @@ export default function VpsListPage() {
                             <div className="min-w-0">
                               <div className="text-[10px] uppercase tracking-wider text-slate-400">Billing</div>
                               <div className="mt-1 font-mono font-semibold text-slate-900 dark:text-white">
-                                {formatUsd(s.priceCents, { showCents: true })}/mo
+                                {formatUsd(s.priceCents, { showCents: true })}/{s.interval === 'ANNUAL' ? 'yr' : 'mo'}
                               </div>
                               <div className="truncate text-[10px] text-slate-500 dark:text-[#A8B3C5]">
                                 {s.status === 'CANCELED'
@@ -598,7 +610,9 @@ export default function VpsListPage() {
                                     ? `Ends ${formatDate(s.currentPeriodEnd)}`
                                     : s.currentPeriodEnd
                                       ? `Renews ${formatDate(s.currentPeriodEnd)}`
-                                      : 'Monthly'}
+                                      : s.interval === 'ANNUAL'
+                                        ? 'Yearly'
+                                        : 'Monthly'}
                               </div>
                             </div>
                           </div>

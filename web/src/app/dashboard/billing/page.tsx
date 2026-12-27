@@ -305,7 +305,16 @@ export default function BillingPage() {
   const activeVpsList = vpsServers.filter(
     (s) => s.status === 'ACTIVE' || s.status === 'STOPPED' || s.status === 'PROVISIONING' || s.status === 'REINSTALLING',
   );
-  const activeVpsMonthlyCents = activeVpsList.reduce((sum, s) => sum + (s.priceCents ?? 0), 0);
+  const activeBackupList = activeVpsList.filter((s) => Boolean(s.backup?.enabled));
+  const activeVpsMonthlyCents = activeVpsList.reduce(
+    (sum, s) => sum + (s.interval === 'ANNUAL' ? Math.round(s.priceCents / 12) : s.priceCents ?? 0),
+    0,
+  );
+  const activeBackupMonthlyCents = activeBackupList.reduce(
+    (sum, s) => sum + (s.backup?.priceCents ?? 3000),
+    0,
+  );
+  const combinedMonthlyCents = activeVpsMonthlyCents + activeBackupMonthlyCents;
   const vpsPlans = (vpsCatalog?.plans ?? []).filter((p) =>
     osFamily === 'WINDOWS' ? p.windowsMonthlyPriceCents !== null : true,
   );
@@ -473,37 +482,93 @@ export default function BillingPage() {
           </Card>
         )}
 
-        {/* Active Cloud VPS Billing Summary */}
+        {/* Active Subscriptions (Cloud VPS & Automated Backups) */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2">
-              <Server className="h-4 w-4 text-[#3978F6]" /> Active Cloud VPS Billing
+              <Server className="h-4 w-4 text-[#3978F6]" /> Active Subscriptions
             </CardTitle>
-            <Link href="/dashboard/vps" className="text-xs font-medium text-[#3978F6] hover:underline">
-              Manage Servers &rarr;
-            </Link>
+            <div className="flex items-center gap-3 text-xs font-medium">
+              <Link href="/dashboard/backups" className="text-[#3978F6] hover:underline">
+                Manage Backups &rarr;
+              </Link>
+              <Link href="/dashboard/vps" className="text-[#3978F6] hover:underline">
+                Manage Servers &rarr;
+              </Link>
+            </div>
           </CardHeader>
-          <CardContent className="flex flex-wrap items-center justify-between gap-4 text-xs">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-lg font-semibold text-slate-900 dark:text-white">
-                  {activeVpsList.length} Active Cloud Server{activeVpsList.length === 1 ? '' : 's'}
-                </span>
-                <Badge tone="blue">{formatUsd(activeVpsMonthlyCents, { showCents: true })} / mo USD</Badge>
+          <CardContent className="space-y-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-lg font-semibold text-slate-900 dark:text-white">
+                    {activeVpsList.length} Cloud Server{activeVpsList.length === 1 ? '' : 's'}
+                    {activeBackupList.length > 0
+                      ? ` · ${activeBackupList.length} Backup Add-on${activeBackupList.length === 1 ? '' : 's'}`
+                      : ''}
+                  </span>
+                  <Badge tone="blue">{formatUsd(combinedMonthlyCents, { showCents: true })} / mo USD</Badge>
+                </div>
+                <div className="text-slate-500 dark:text-[#A8B3C5]">
+                  Payment Card:{' '}
+                  {subData?.defaultPaymentMethod
+                    ? `${subData.defaultPaymentMethod.brand} •••• ${subData.defaultPaymentMethod.last4}`
+                    : 'Managed in Payment Settings'}{' '}
+                  · Currency: USD · Auto-renewal per subscription
+                </div>
               </div>
-              <div className="text-slate-500 dark:text-[#A8B3C5]">
-                Payment Card:{' '}
-                {subData?.defaultPaymentMethod
-                  ? `${subData.defaultPaymentMethod.brand} •••• ${subData.defaultPaymentMethod.last4}`
-                  : 'Managed in Payment Settings'}{' '}
-                · Currency: USD · Auto-renewal per server
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/dashboard/backups">
+                  <Button variant="outline" size="sm">
+                    <ShieldCheck className="h-3.5 w-3.5" /> Add Backup ($30/mo)
+                  </Button>
+                </Link>
+                <Link href="/dashboard/vps/new">
+                  <Button size="sm">
+                    <Server className="h-3.5 w-3.5" /> Deploy New Cloud VPS
+                  </Button>
+                </Link>
               </div>
             </div>
-            <Link href="/dashboard/vps/new">
-              <Button size="sm">
-                <Server className="h-3.5 w-3.5" /> Deploy New Cloud VPS
-              </Button>
-            </Link>
+
+            {(activeVpsList.length > 0 || activeBackupList.length > 0) && (
+              <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-[#24344B] dark:border-[#24344B]">
+                {activeVpsList.map((srv) => (
+                  <div key={srv.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Server className="h-3.5 w-3.5 text-[#3978F6]" />
+                      <Link href={`/dashboard/vps/${srv.id}`} className="font-semibold text-slate-900 hover:text-[#3978F6] dark:text-white dark:hover:text-[#55A6FF]">
+                        {srv.label}
+                      </Link>
+                      <span className="text-slate-500 dark:text-[#A8B3C5]">
+                        ({srv.plan.name} · {srv.os.name})
+                      </span>
+                      <StatusBadge status={srv.status} />
+                    </div>
+                    <div className="font-mono font-semibold text-slate-900 dark:text-white">
+                      {formatUsd(srv.priceCents, { showCents: true })} / {srv.interval === 'ANNUAL' ? 'yr' : 'mo'}
+                    </div>
+                  </div>
+                ))}
+                {activeBackupList.map((srv) => (
+                  <div key={`bkp-${srv.id}`} className="flex flex-wrap items-center justify-between gap-2 bg-emerald-500/[0.04] px-3.5 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                      <Link href="/dashboard/backups" className="font-semibold text-slate-900 hover:text-[#3978F6] dark:text-white dark:hover:text-[#55A6FF]">
+                        Automated Cloud Backup — {srv.label}
+                      </Link>
+                      <StatusBadge
+                        status={srv.backup?.cancelAtPeriodEnd ? 'CANCELED' : 'ACTIVE'}
+                        label={srv.backup?.cancelAtPeriodEnd ? 'Ends at Period End' : 'ACTIVE'}
+                      />
+                    </div>
+                    <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                      {formatUsd(srv.backup?.priceCents ?? 3000, { showCents: true })} / mo
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 

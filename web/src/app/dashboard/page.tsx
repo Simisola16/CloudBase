@@ -79,7 +79,14 @@ export default function DashboardOverviewPage() {
   const totalVcpu = billableVps.reduce((sum, s) => sum + (s.plan?.vcpu ?? 0), 0);
   const totalRamMb = billableVps.reduce((sum, s) => sum + (s.plan?.ramMb ?? 0), 0);
   const totalDiskGb = billableVps.reduce((sum, s) => sum + (s.plan?.diskGb ?? 0), 0);
-  const vpsMonthlyCents = billableVps.reduce((sum, s) => sum + (s.priceCents ?? 0), 0);
+  const activeBackupCount = billableVps.filter((s) => Boolean(s.backup?.enabled)).length;
+  const vpsMonthlyCents = billableVps.reduce(
+    (sum, s) =>
+      sum +
+      (s.interval === 'ANNUAL' ? Math.round((s.priceCents ?? 0) / 12) : s.priceCents ?? 0) +
+      (s.backup?.enabled ? s.backup.priceCents : 0),
+    0,
+  );
 
   return (
     <DashboardShell>
@@ -235,8 +242,11 @@ export default function DashboardOverviewPage() {
                         <span className="text-xs font-normal text-slate-500">/mo</span>
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                        {activeBackupCount > 0
+                          ? `Includes ${activeBackupCount} active backup add-on${activeBackupCount === 1 ? '' : 's'} · `
+                          : ''}
                         <Link href="/dashboard/billing" className="text-[#3978F6] hover:underline">
-                          View VPS plans &amp; billing &rarr;
+                          Active subscriptions &rarr;
                         </Link>
                       </div>
                     </>

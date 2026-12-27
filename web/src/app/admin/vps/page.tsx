@@ -858,10 +858,15 @@ export default function AdminVpsPage() {
       render: (r) => {
         const margin = calcMarginPct(r.priceCents, r.estimatedCostCents);
         return (
-          <div className="min-w-[120px] font-mono text-xs">
+          <div className="min-w-[130px] font-mono text-xs">
             <div className="font-semibold text-slate-900 dark:text-white">
-              {formatUsd(r.priceCents, { showCents: true })}/mo
+              {formatUsd(r.priceCents, { showCents: true })}/{r.interval === 'ANNUAL' ? 'yr' : 'mo'}
             </div>
+            {r.backup?.enabled && (
+              <div className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                + {formatUsd(r.backup.priceCents, { showCents: true })}/mo Backup
+              </div>
+            )}
             <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
               Cost: {formatUsd(r.estimatedCostCents, { showCents: true })}
               {margin !== null ? ` (${margin}%)` : ''}

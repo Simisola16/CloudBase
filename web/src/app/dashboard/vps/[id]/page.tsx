@@ -518,12 +518,13 @@ export default function VpsDetailPage() {
       });
       return;
     }
+    const isAnnual = vps.interval === 'ANNUAL';
     setCheckoutPlan({
       code: vps.plan.code,
       name: vps.plan.name,
-      interval: 'MONTHLY',
+      interval: vps.interval,
       amountCents: vps.priceCents,
-      monthlyPriceCents: vps.priceCents,
+      monthlyPriceCents: isAnnual ? Math.round(vps.priceCents / 12) : vps.priceCents,
       description: `${vps.os.name} in ${vps.region.name}`,
       features: [
         planSpecLine(vps.plan),
@@ -1177,16 +1178,39 @@ export default function VpsDetailPage() {
                       <span>Billing &amp; Lifecycle</span>
                     </CardTitle>
                     <CardDescription>
-                      Monthly USD billing, auto-renewal, and server cancellation controls.
+                      {vps.interval === 'ANNUAL' ? 'Yearly' : 'Monthly'} USD billing, backup protection, auto-renewal, and server cancellation controls.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4 text-xs">
                     <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-[#24344B] dark:bg-[#08111F]">
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-500 dark:text-[#A8B3C5]">Monthly Rate</span>
-                        <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-                          {formatUsd(vps.priceCents, { showCents: true })} / mo
+                        <span className="text-slate-500 dark:text-[#A8B3C5]">
+                          {vps.interval === 'ANNUAL' ? 'Yearly Rate (12 Mos)' : 'Monthly Rate'}
                         </span>
+                        <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
+                          {formatUsd(vps.priceCents, { showCents: true })} / {vps.interval === 'ANNUAL' ? 'yr' : 'mo'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-500 dark:text-[#A8B3C5]">Backup Protection</span>
+                        {vps.backup?.enabled ? (
+                          <Link
+                            href="/dashboard/backups"
+                            className="inline-flex items-center gap-1.5 font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            Active ({formatUsd(vps.backup.priceCents, { showCents: true })}/mo)
+                          </Link>
+                        ) : ['ACTIVE', 'STOPPED', 'PROVISIONING', 'REINSTALLING'].includes(vps.status) ? (
+                          <Link
+                            href={`/dashboard/backups?vps=${encodeURIComponent(vps.id)}`}
+                            className="font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]"
+                          >
+                            Add Backup ($30/mo) →
+                          </Link>
+                        ) : (
+                          <span className="text-slate-400">Not enabled</span>
+                        )}
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-slate-500 dark:text-[#A8B3C5]">Current Period Start</span>
@@ -1208,7 +1232,9 @@ export default function VpsDetailPage() {
                     {vps.status !== 'CANCELED' && vps.status !== 'PENDING_PAYMENT' && vps.status !== 'FAILED' && (
                       <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3.5 py-3 dark:border-[#24344B]">
                         <div>
-                          <div className="font-medium text-slate-900 dark:text-white">Auto-Renew Monthly</div>
+                          <div className="font-medium text-slate-900 dark:text-white">
+                            Auto-Renew {vps.interval === 'ANNUAL' ? 'Yearly' : 'Monthly'}
+                          </div>
                           <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
                             {vps.cancelAtPeriodEnd
                               ? 'Disabled while cancellation at period end is active'

@@ -54,6 +54,19 @@ export interface VpsCatalogDto {
   regions: VpsRegionDto[];
 }
 
+export const VPS_BACKUP_ADDON_PRICE_CENTS = 3000;
+
+export interface VpsBackupAddonDto {
+  enabled: boolean;
+  priceCents: number;
+  periodStart: string | null;
+  periodEnd: string | null;
+  autoRenew: boolean;
+  cancelAtPeriodEnd: boolean;
+  purchasedAt: string | null;
+  lastChargeError: string | null;
+}
+
 export interface VpsInstanceDto {
   id: string;
   organizationId: string;
@@ -69,7 +82,8 @@ export interface VpsInstanceDto {
   /** 22 (SSH) for Linux, 3389 (RDP) for Windows. */
   connectPort: number;
   priceCents: number;
-  interval: 'MONTHLY';
+  monthlyPriceCents?: number;
+  interval: 'MONTHLY' | 'ANNUAL';
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
   autoRenew: boolean;
@@ -77,6 +91,7 @@ export interface VpsInstanceDto {
   pastDueSince: string | null;
   suspendedAt: string | null;
   lastChargeError: string | null;
+  backup?: VpsBackupAddonDto;
   createdAt: string;
 }
 
