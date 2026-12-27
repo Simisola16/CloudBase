@@ -1,16 +1,20 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   Calendar,
   CheckCircle2,
   CreditCard,
   DollarSign,
+  ExternalLink,
   Gift,
   Mail,
   Pencil,
   Plus,
   RefreshCw,
+  Server,
+  ShieldCheck,
   Sparkles,
   XCircle,
 } from 'lucide-react';
@@ -31,6 +35,7 @@ import {
 import { formatUsd } from '@cloudbase/shared';
 import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { apiRequest } from '../../../lib/api-client';
+import type { VpsAdminInstanceDto } from '../../../lib/vps-types';
 
 interface AssignFormState {
   organizationId: string;
@@ -48,6 +53,26 @@ interface FreeTrialFormState {
   endDate: string;
   note: string;
   sendEmail: boolean;
+}
+
+type UnifiedRowKind = 'VPS' | 'VPS_BACKUP' | 'FREE_TRIAL' | 'CUSTOM';
+
+interface UnifiedAdminSubscriptionRow {
+  rowKey: string;
+  kind: UnifiedRowKind;
+  organizationId: string;
+  organizationName: string;
+  clientEmail: string;
+  title: string;
+  subtitle: string;
+  interval: string;
+  priceCents: number | null;
+  status: string;
+  statusLabel?: string;
+  startDate: string | null;
+  endDate: string | null;
+  rawSub?: any;
+  rawVps?: VpsAdminInstanceDto;
 }
 
 function toYmd(d: Date): string {
@@ -96,8 +121,10 @@ export default function AdminSubscriptionsPage() {
   const { notify } = useToast();
   const { isAdmin } = useAdminAccess();
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
+  const [vpsInstances, setVpsInstances] = useState<VpsAdminInstanceDto[]>([]);
   const [organizations, setOrganizations] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
+  const [filterKind, setFilterKind] = useState<'ALL' | UnifiedRowKind>('ALL');
   const [loading, setLoading] = useState(true);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -122,12 +149,14 @@ export default function AdminSubscriptionsPage() {
     if (!isAdmin) return;
     setLoading(true);
     try {
-      const [subs, orgs, planList] = await Promise.all([
-        apiRequest<any[]>('/admin/subscriptions'),
+      const [subs, vps, orgs, planList] = await Promise.all([
+        apiRequest<any[]>('/admin/subscriptions').catch(() => []),
+        apiRequest<VpsAdminInstanceDto[]>('/admin/vps').catch(() => []),
         apiRequest<any[]>('/admin/organizations?pageSize=200').catch(() => []),
         apiRequest<any[]>('/admin/plans').catch(() => []),
       ]);
       setSubscriptions(Array.isArray(subs) ? subs : []);
+      setVpsInstances(Array.isArray(vps) ? vps : []);
       setOrganizations(Array.isArray(orgs) ? orgs : []);
       setPlans(Array.isArray(planList) ? planList : []);
     } catch (err) {
@@ -141,7 +170,7 @@ export default function AdminSubscriptionsPage() {
     if (isAdmin) void load();
   }, [isAdmin]);
 
-  const openAssignModal = (existing?: any) => {
+  const openAssignModal = (existing?: any, presetOrgId?: string) => {
     if (existing) {
       const cents = existing.customPriceCents ?? existing.plan?.monthlyPriceCents ?? 0;
       setForm({
@@ -156,13 +185,13 @@ export default function AdminSubscriptionsPage() {
     } else {
       setForm({
         ...DEFAULT_FORM,
-        organizationId: organizations[0]?.id ?? '',
+        organizationId: presetOrgId || organizations[0]?.id || '',
       });
     }
     setModalOpen(true);
   };
 
-  const openFreeTrialModal = (existing?: any) => {
+  const openFreeTrialModal = (existing?: any, presetOrgId?: string) => {
     const today = toYmd(new Date());
     if (existing) {
       const startYmd = existing.currentPeriodStart ? new Date(existing.currentPeriodStart).toISOString().slice(0, 10) : today;
@@ -176,7 +205,7 @@ export default function AdminSubscriptionsPage() {
       });
     } else {
       setTrialForm({
-        organizationId: organizations[0]?.id ?? '',
+        organizationId: presetOrgId || organizations[0]?.id || '',
         startDate: today,
         endDate: addDaysYmd(today, 7),
         note: '',
@@ -273,14 +302,14 @@ export default function AdminSubscriptionsPage() {
     }
   };
 
-  const handleEndSubscription = async (row: any) => {
-    setCancelingId(row.id);
+  const handleEndSubscription = async (sub: any) => {
+    setCancelingId(sub.id);
     try {
-      await apiRequest(`/admin/subscriptions/${encodeURIComponent(row.id)}/cancel`, { method: 'POST' });
+      await apiRequest(`/admin/subscriptions/${encodeURIComponent(sub.id)}/cancel`, { method: 'POST' });
       notify({
         tone: 'success',
-        title: row.status === 'TRIALING' ? 'Free Trial ended' : 'Subscription canceled',
-        description: `Updated ${row.organization?.name ?? 'client workspace'}.`,
+        title: sub.status === 'TRIALING' ? 'Free Trial ended' : 'Subscription canceled',
+        description: `Updated ${sub.organization?.name ?? 'client workspace'}.`,
       });
       void load();
     } catch (err) {
@@ -290,60 +319,154 @@ export default function AdminSubscriptionsPage() {
     }
   };
 
-  const activeCount = subscriptions.filter((s) => s.status === 'ACTIVE').length;
-  const trialCount = subscriptions.filter((s) => s.status === 'TRIALING').length;
-  const awaitingCount = subscriptions.filter((s) => s.status === 'INCOMPLETE').length;
+  // Combine Cloud VPS subscriptions, $30/mo Backup add-ons, Free Trials, and Custom Plans into one live list
+  const unifiedRows = useMemo<UnifiedAdminSubscriptionRow[]>(() => {
+    const list: UnifiedAdminSubscriptionRow[] = [];
 
-  const isRowFreeTrial = (r: any) => r.status === 'TRIALING' || r.paymentProvider === 'ADMIN_TRIAL' || r.plan?.code === 'free-trial';
+    // 1. Live Cloud VPS Server Subscriptions & Backup Add-ons
+    for (const v of vpsInstances) {
+      if (v.status === 'CANCELED') continue;
+      list.push({
+        rowKey: `vps:${v.id}`,
+        kind: 'VPS',
+        organizationId: v.organization?.id ?? v.organizationId,
+        organizationName: v.organization?.name ?? '—',
+        clientEmail: v.owner?.email ?? '—',
+        title: `${v.label} — ${v.plan.name}`,
+        subtitle: `${v.os.name} · ${v.region.name}${v.mainIp ? ` · ${v.mainIp}` : ''}`,
+        interval: v.interval,
+        priceCents: v.priceCents,
+        status: v.status,
+        statusLabel: v.status === 'PENDING_PAYMENT' ? 'Awaiting Payment' : undefined,
+        startDate: v.currentPeriodStart,
+        endDate: v.currentPeriodEnd,
+        rawVps: v,
+      });
 
-  const columns: Column<any>[] = [
+      if (v.backup?.enabled) {
+        list.push({
+          rowKey: `vps-backup:${v.id}`,
+          kind: 'VPS_BACKUP',
+          organizationId: v.organization?.id ?? v.organizationId,
+          organizationName: v.organization?.name ?? '—',
+          clientEmail: v.owner?.email ?? '—',
+          title: `Automated Cloud Backup — ${v.label}`,
+          subtitle: `${v.plan.name} · ${v.region.name}`,
+          interval: 'MONTHLY',
+          priceCents: v.backup.priceCents,
+          status: v.backup.cancelAtPeriodEnd ? 'CANCELED' : 'ACTIVE',
+          statusLabel: v.backup.cancelAtPeriodEnd ? 'Ends at Period End' : 'ACTIVE',
+          startDate: v.backup.periodStart ?? v.backup.purchasedAt,
+          endDate: v.backup.periodEnd,
+          rawVps: v,
+        });
+      }
+    }
+
+    // 2. Admin Free Trials & Custom Plans
+    for (const s of subscriptions) {
+      const isTrial = s.status === 'TRIALING' || s.paymentProvider === 'ADMIN_TRIAL' || s.plan?.code === 'free-trial';
+      const cents =
+        isTrial
+          ? 0
+          : s.customPriceCents != null
+            ? s.customPriceCents
+            : s.interval === 'DAILY' && s.plan?.dailyPriceCents != null
+              ? s.plan.dailyPriceCents
+              : s.interval === 'WEEKLY' && s.plan?.weeklyPriceCents != null
+                ? s.plan.weeklyPriceCents
+                : s.plan?.monthlyPriceCents ?? null;
+
+      list.push({
+        rowKey: `sub:${s.id}`,
+        kind: isTrial ? 'FREE_TRIAL' : 'CUSTOM',
+        organizationId: s.organizationId ?? s.organization?.id ?? '',
+        organizationName: s.organization?.name ?? '—',
+        clientEmail: s.organization?.billingEmail ?? s.organization?.owner?.email ?? '—',
+        title: s.plan?.name ?? (isTrial ? 'Free Trial' : 'Custom Plan'),
+        subtitle: isTrial ? 'Complimentary · No invoice' : `${s.interval ?? 'MONTHLY'} workspace plan`,
+        interval: s.interval ?? 'MONTHLY',
+        priceCents: cents,
+        status: s.status,
+        statusLabel:
+          s.status === 'TRIALING'
+            ? 'Free Trial'
+            : s.status === 'INCOMPLETE'
+              ? 'Awaiting Payment'
+              : undefined,
+        startDate: s.currentPeriodStart ?? null,
+        endDate: s.currentPeriodEnd ?? null,
+        rawSub: s,
+      });
+    }
+
+    return list;
+  }, [vpsInstances, subscriptions]);
+
+  const filteredRows = useMemo(
+    () => (filterKind === 'ALL' ? unifiedRows : unifiedRows.filter((r) => r.kind === filterKind)),
+    [unifiedRows, filterKind],
+  );
+
+  const vpsCount = unifiedRows.filter((r) => r.kind === 'VPS').length;
+  const backupCount = unifiedRows.filter((r) => r.kind === 'VPS_BACKUP').length;
+  const trialCount = unifiedRows.filter((r) => r.kind === 'FREE_TRIAL' && r.status === 'TRIALING').length;
+  const customCount = unifiedRows.filter((r) => r.kind === 'CUSTOM').length;
+  const activeVpsAndBackupsCount = unifiedRows.filter(
+    (r) => (r.kind === 'VPS' || r.kind === 'VPS_BACKUP') && (r.status === 'ACTIVE' || r.status === 'STOPPED' || r.status === 'PROVISIONING'),
+  ).length;
+  const awaitingCount = unifiedRows.filter((r) => r.status === 'INCOMPLETE' || r.status === 'PENDING_PAYMENT').length;
+
+  const columns: Column<UnifiedAdminSubscriptionRow>[] = [
     {
       key: 'org',
       header: 'Client & Organization',
       sortable: true,
-      sortValue: (r) => r.organization?.name ?? '',
+      sortValue: (r) => r.organizationName,
       render: (r) => (
         <div>
-          <div className="font-medium text-slate-900 dark:text-white">{r.organization?.name ?? '—'}</div>
-          <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-            {r.organization?.billingEmail ?? r.organization?.owner?.email ?? '—'}
-          </div>
+          <div className="font-medium text-slate-900 dark:text-white">{r.organizationName}</div>
+          <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">{r.clientEmail}</div>
         </div>
       ),
     },
     {
       key: 'plan',
-      header: 'Plan',
-      render: (r) => {
-        const isTrial = isRowFreeTrial(r);
-        return (
+      header: 'Subscription / Server',
+      sortable: true,
+      sortValue: (r) => r.title,
+      render: (r) => (
+        <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-medium">{r.plan?.name ?? '—'}</span>
-            {isTrial ? (
-              <Badge tone="green">Free Trial · No Invoice</Badge>
-            ) : r.customPriceCents != null ? (
-              <Badge tone="blue">Custom Price</Badge>
-            ) : null}
+            {r.kind === 'VPS' && <Server className="h-3.5 w-3.5 text-[#3978F6]" />}
+            {r.kind === 'VPS_BACKUP' && <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />}
+            {r.kind === 'FREE_TRIAL' && <Gift className="h-3.5 w-3.5 text-emerald-500" />}
+            <span className="font-medium text-slate-900 dark:text-white">{r.title}</span>
+            {r.kind === 'VPS' && <Badge tone="blue">Cloud VPS</Badge>}
+            {r.kind === 'VPS_BACKUP' && <Badge tone="green">Backup Add-on</Badge>}
+            {r.kind === 'FREE_TRIAL' && <Badge tone="green">Free Trial · No Invoice</Badge>}
+            {r.kind === 'CUSTOM' && <Badge tone="blue">Custom Plan</Badge>}
           </div>
-        );
-      },
+          <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">{r.subtitle}</div>
+        </div>
+      ),
     },
     {
       key: 'period',
       header: 'Start → End Date',
       render: (r) => (
         <div className="font-mono text-[11px] text-slate-700 dark:text-slate-200">
-          {r.currentPeriodStart || r.currentPeriodEnd ? (
+          {r.startDate || r.endDate ? (
             <>
               <div>
-                {formatIsoDate(r.currentPeriodStart)} &rarr; {formatIsoDate(r.currentPeriodEnd)}
+                {formatIsoDate(r.startDate)} &rarr; {formatIsoDate(r.endDate)}
               </div>
-              {isRowFreeTrial(r) && r.currentPeriodStart && r.currentPeriodEnd && (
+              {r.kind === 'FREE_TRIAL' && r.startDate && r.endDate && (
                 <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
                   {Math.max(
                     1,
                     Math.round(
-                      (new Date(r.currentPeriodEnd).getTime() - new Date(r.currentPeriodStart).getTime()) /
+                      (new Date(r.endDate).getTime() - new Date(r.startDate).getTime()) /
                         (24 * 60 * 60 * 1000),
                     ),
                   )}{' '}
@@ -361,7 +484,7 @@ export default function AdminSubscriptionsPage() {
       key: 'price',
       header: 'Price (USD)',
       render: (r) => {
-        if (isRowFreeTrial(r)) {
+        if (r.kind === 'FREE_TRIAL') {
           return (
             <div>
               <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">$0.00</span>
@@ -369,17 +492,17 @@ export default function AdminSubscriptionsPage() {
             </div>
           );
         }
-        const cents =
-          r.customPriceCents != null
-            ? r.customPriceCents
-            : r.interval === 'DAILY' && r.plan?.dailyPriceCents != null
-              ? r.plan.dailyPriceCents
-              : r.interval === 'WEEKLY' && r.plan?.weeklyPriceCents != null
-                ? r.plan.weeklyPriceCents
-                : r.plan?.monthlyPriceCents;
+        const suffix =
+          r.interval === 'ANNUAL'
+            ? 'yr'
+            : r.interval === 'DAILY'
+              ? 'day'
+              : r.interval === 'WEEKLY'
+                ? 'wk'
+                : 'mo';
         return (
           <span className="font-mono font-semibold text-slate-900 dark:text-white">
-            {cents != null ? `${formatUsd(cents, { showCents: true })}/${String(r.interval ?? 'MONTHLY').toLowerCase()}` : 'Custom'}
+            {r.priceCents != null ? `${formatUsd(r.priceCents, { showCents: true })}/${suffix}` : 'Custom'}
           </span>
         );
       },
@@ -387,51 +510,43 @@ export default function AdminSubscriptionsPage() {
     {
       key: 'status',
       header: 'Status',
-      render: (r) => (
-        <StatusBadge
-          status={r.status}
-          label={
-            r.status === 'TRIALING'
-              ? 'Free Trial'
-              : r.status === 'INCOMPLETE'
-                ? 'Awaiting Payment'
-                : undefined
-          }
-        />
-      ),
+      render: (r) => <StatusBadge status={r.status} label={r.statusLabel} />,
     },
     {
       key: 'actions',
       header: '',
-      render: (r) => {
-        const isTrial = isRowFreeTrial(r);
-        return (
-          <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-            {isTrial ? (
-              <>
-                <Button size="sm" variant="outline" onClick={() => openFreeTrialModal(r)}>
-                  <Calendar className="h-3.5 w-3.5" /> Edit Dates
-                </Button>
-                {r.status === 'TRIALING' && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    loading={cancelingId === r.id}
-                    onClick={() => void handleEndSubscription(r)}
-                    className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/10"
-                  >
-                    <XCircle className="h-3.5 w-3.5" /> End
-                  </Button>
-                )}
-              </>
-            ) : (
-              <Button size="sm" variant="outline" onClick={() => openAssignModal(r)}>
-                <Pencil className="h-3.5 w-3.5" /> Edit Plan
+      render: (r) => (
+        <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+          {r.kind === 'FREE_TRIAL' && r.rawSub ? (
+            <>
+              <Button size="sm" variant="outline" onClick={() => openFreeTrialModal(r.rawSub)}>
+                <Calendar className="h-3.5 w-3.5" /> Edit Dates
               </Button>
-            )}
-          </div>
-        );
-      },
+              {r.status === 'TRIALING' && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  loading={cancelingId === r.rawSub.id}
+                  onClick={() => void handleEndSubscription(r.rawSub)}
+                  className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/10"
+                >
+                  <XCircle className="h-3.5 w-3.5" /> End
+                </Button>
+              )}
+            </>
+          ) : r.kind === 'CUSTOM' && r.rawSub ? (
+            <Button size="sm" variant="outline" onClick={() => openAssignModal(r.rawSub)}>
+              <Pencil className="h-3.5 w-3.5" /> Edit Plan
+            </Button>
+          ) : (
+            <Link href="/admin/vps">
+              <Button size="sm" variant="outline">
+                <ExternalLink className="h-3.5 w-3.5" /> Manage VPS
+              </Button>
+            </Link>
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -458,7 +573,7 @@ export default function AdminSubscriptionsPage() {
               Subscriptions, Free Trials &amp; Custom Plans
             </h1>
             <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-              Assign zero-invoice Free Trials with custom start and end dates, or configure custom USD plans for any client workspace.
+              View all active Cloud VPS servers, $30/mo Backup add-ons, zero-invoice Free Trials, and custom USD client plans in one place.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -482,8 +597,16 @@ export default function AdminSubscriptionsPage() {
         <div className="grid gap-4 sm:grid-cols-4">
           <Card>
             <CardContent className="p-4">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500">Total Records</div>
-              <div className="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">{subscriptions.length}</div>
+              <div className="text-[11px] uppercase tracking-wider text-slate-500">Total Subscriptions</div>
+              <div className="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">{unifiedRows.length}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="text-[11px] uppercase tracking-wider text-slate-500">Active VPS &amp; Backups</div>
+              <div className="mt-1 text-2xl font-semibold text-[#3978F6] dark:text-[#55A6FF]">
+                {activeVpsAndBackupsCount}
+              </div>
             </CardContent>
           </Card>
           <Card>
@@ -494,26 +617,44 @@ export default function AdminSubscriptionsPage() {
           </Card>
           <Card>
             <CardContent className="p-4">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500">Active Custom Plans</div>
-              <div className="mt-1 text-2xl font-semibold text-[#3978F6] dark:text-[#55A6FF]">{activeCount}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
               <div className="text-[11px] uppercase tracking-wider text-slate-500">Awaiting Payment</div>
               <div className="mt-1 text-2xl font-semibold text-amber-600 dark:text-amber-400">{awaitingCount}</div>
             </CardContent>
           </Card>
         </div>
 
+        {/* Category Filter Tabs */}
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { id: 'ALL' as const, label: `All (${unifiedRows.length})` },
+            { id: 'VPS' as const, label: `Cloud VPS (${vpsCount})` },
+            { id: 'VPS_BACKUP' as const, label: `Backups ($30/mo) (${backupCount})` },
+            { id: 'FREE_TRIAL' as const, label: `Free Trials (${unifiedRows.filter((r) => r.kind === 'FREE_TRIAL').length})` },
+            { id: 'CUSTOM' as const, label: `Custom Plans (${customCount})` },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilterKind(tab.id)}
+              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                filterKind === tab.id
+                  ? 'border-[#3978F6] bg-[#3978F6] text-white'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-[#24344B] dark:bg-[#101D30] dark:text-[#A8B3C5] dark:hover:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         <DataTable
           columns={columns}
-          rows={subscriptions}
-          rowKey={(r) => r.id}
+          rows={filteredRows}
+          rowKey={(r) => r.rowKey}
           loading={loading}
-          searchPlaceholder="Filter by organization, client email, or plan…"
-          emptyTitle="No subscriptions or free trials yet"
-          emptyDescription="Click Assign Free Trial or Assign Custom Plan above to get started."
+          searchPlaceholder="Filter by organization, client email, server, or plan…"
+          emptyTitle="No subscriptions in this category yet"
+          emptyDescription="Active Cloud VPS servers, $30/mo Backup add-ons, Free Trials, and Custom Plans appear here automatically."
         />
       </div>
 
