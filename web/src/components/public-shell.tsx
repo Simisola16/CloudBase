@@ -76,7 +76,7 @@ export function PublicNavbar() {
       <div className="border-b border-slate-200/80 bg-slate-50 px-4 py-1.5 text-center text-[11px] text-slate-600 dark:border-[#24344B]/80 dark:bg-[#0B1526] dark:text-[#A8B3C5]">
         <span className="inline-flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-[#3978F6]" />
-          <span>Managed PostgreSQL 16, MySQL 8.0 &amp; MongoDB 7 on Database Orbit Cloud</span>
+          <span>High-Performance Linux &amp; Windows Cloud VPS Servers on Database Orbit Cloud</span>
           <Link href="/status" className="font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]">
             System Status &rarr;
           </Link>
