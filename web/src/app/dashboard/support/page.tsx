@@ -19,6 +19,7 @@ import {
   type Column,
 } from '@cloudbase/ui';
 import { DashboardShell } from '../../../components/dashboard-shell';
+import { SupportMessageBody } from '../../../components/support-message-body';
 import { useAuth } from '../../../components/providers';
 import { apiRequest } from '../../../lib/api-client';
 
@@ -155,7 +156,9 @@ export default function SupportPage() {
                       </strong>
                       <span>{new Date(m.createdAt).toLocaleString()}</span>
                     </div>
-                    <p className="mt-1.5 whitespace-pre-wrap text-slate-700 dark:text-slate-300">{m.body}</p>
+                    <div className="mt-1.5">
+                      <SupportMessageBody body={m.body} />
+                    </div>
                   </div>
                 ))}
               </div>

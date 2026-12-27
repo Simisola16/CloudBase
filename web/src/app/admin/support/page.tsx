@@ -20,6 +20,7 @@ import {
   type Column,
 } from '@cloudbase/ui';
 import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
+import { extractPrimarySupportMessage, SupportMessageBody } from '../../../components/support-message-body';
 import { apiRequest } from '../../../lib/api-client';
 
 export default function AdminSupportPage() {
@@ -212,7 +213,15 @@ export default function AdminSupportPage() {
     {
       key: 'msg',
       header: 'Inquiry',
-      render: (r) => <span className="text-xs text-slate-600 dark:text-[#A8B3C5]">{r.message.slice(0, 110)}{r.message.length > 110 ? '…' : ''}</span>,
+      render: (r) => {
+        const preview = extractPrimarySupportMessage(r.message ?? '');
+        return (
+          <span className="text-xs text-slate-600 dark:text-[#A8B3C5]">
+            {preview.slice(0, 110)}
+            {preview.length > 110 ? '…' : ''}
+          </span>
+        );
+      },
     },
     { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
     {
@@ -321,7 +330,9 @@ export default function AdminSupportPage() {
                           </strong>
                           <span>{new Date(m.createdAt).toLocaleString()}</span>
                         </div>
-                        <p className="mt-1 whitespace-pre-wrap">{m.body}</p>
+                        <div className="mt-1.5">
+                          <SupportMessageBody body={m.body} />
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -392,12 +403,10 @@ export default function AdminSupportPage() {
                 </CardHeader>
                 <CardContent className="space-y-4 text-xs">
                   <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-[#24344B] dark:bg-[#08111F]">
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                       Client Inquiry Message
                     </div>
-                    <p className="whitespace-pre-wrap leading-relaxed text-slate-800 dark:text-slate-200">
-                      {selectedLead.message}
-                    </p>
+                    <SupportMessageBody body={selectedLead.message} defaultTranscriptOpen />
                   </div>
 
                   {(selectedLead.replies ?? []).length > 0 && (
