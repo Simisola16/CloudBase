@@ -416,7 +416,7 @@ export default function AdminSubscriptionsPage() {
               rows={3}
               value={form.note}
               onChange={(e) => setForm((prev) => ({ ...prev, note: e.target.value }))}
-              placeholder="e.g. Includes 5 dedicated PostgreSQL nodes, 200 GB NVMe storage, and priority support as discussed."
+              placeholder="e.g. Includes 2 dedicated Cloud VPS servers, 400 GB SSD storage, and priority support as discussed."
             />
           </div>
 

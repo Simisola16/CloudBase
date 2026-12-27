@@ -335,7 +335,7 @@ export default function InvoicesPage() {
                 <div>
                   <CloudbaseLogo size="md" />
                   <div className="mt-1 text-[10px] tracking-widest text-[#A8B3C5] uppercase">
-                    Managed Cloud Database &amp; Backend Infrastructure
+                    Cloud VPS &amp; Infrastructure Platform
                   </div>
                 </div>
                 <div className="text-right">

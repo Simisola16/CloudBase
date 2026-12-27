@@ -759,8 +759,8 @@ export function PayPalCardCheckoutModal({
             'Instant PDF invoice & ledger receipt',
           ]
         : [
-            'Managed cloud database provisioning',
-            'Automated backups & monitoring',
+            'Dedicated Cloud VPS infrastructure & billing',
+            'Automated provisioning & snapshot backups',
             'Instant PDF invoice & ledger receipt',
             'Cancel or switch plans anytime',
           ];
