@@ -211,8 +211,8 @@ const VPS_FAQS = [
     a: 'Yes. Every Database Orbit Cloud VPS includes self-service power actions (start, stop, reboot) and clean OS reinstalls directly from your server control panel.',
   },
   {
-    q: 'Can I manage Cloud VPS instances alongside Database Orbit managed databases?',
-    a: 'Yes. Your VPS servers, managed PostgreSQL, MySQL, and MongoDB databases, team roles, notifications, and USD invoices all live inside the same Database Orbit workspace.',
+    q: 'Can my company team manage Cloud VPS servers together?',
+    a: 'Yes. Invite engineers, administrators, or billing managers from Dashboard → Team. Invited teammates set their own company login password via email and collaborate inside your shared Database Orbit workspace with full audit trails and USD PDF invoices.',
   },
 ];
 
@@ -856,7 +856,7 @@ export default function PublicVpsPage() {
                 </Link>
                 <Link href="/pricing">
                   <Button variant="outline" size="lg">
-                    View Managed Databases
+                    Compare All VPS Plans
                   </Button>
                 </Link>
               </div>

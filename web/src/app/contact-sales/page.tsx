@@ -40,18 +40,18 @@ export default function ContactSalesPage() {
           <div className="md:col-span-5 space-y-4">
             <Badge tone="blue">Contact Sales</Badge>
             <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Plan Your Database Orbit Deployment
+              Plan Your Cloud VPS Deployment
             </h1>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-              Discuss custom resource allocations, dedicated provider configurations, multi-organization governance and
-              enterprise service agreements.
+              Discuss custom Linux or Windows Cloud VPS specifications, multi-server fleet pricing, team governance, and
+              custom USD billing agreements.
             </p>
             <div className="rounded-lg border border-slate-200 bg-white p-4 text-xs space-y-2 dark:border-[#24344B] dark:bg-[#101D30]">
               <div className="font-semibold text-slate-900 dark:text-white">What to include</div>
               <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-[#A8B3C5]">
-                <li>Target database engines (MongoDB, PostgreSQL, MySQL) and object storage volume</li>
-                <li>Preferred external cloud providers and geographic regions</li>
-                <li>Organization size and security requirements</li>
+                <li>Target operating systems (Ubuntu, Debian, Rocky, AlmaLinux, or Windows Server 2022/2025)</li>
+                <li>Desired CPU cores, RAM, SSD storage, and preferred data center regions</li>
+                <li>Team size and security or compliance requirements</li>
               </ul>
             </div>
           </div>

@@ -11,27 +11,26 @@ export default function TermsOfServicePage() {
         <section className="space-y-2">
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">1. Scope of Platform Services</h2>
           <p>
-            Database Orbit provides a multi-provider control plane for provisioning, monitoring and managing database and
-            object storage resources hosted on third-party infrastructure providers. Database Orbit does not claim ownership
-            of underlying third-party cloud facilities.
+            Database Orbit provides an automated Cloud VPS hosting and infrastructure control plane for provisioning,
+            operating, and billing dedicated Linux and Windows Server virtual machines across global data center regions.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">2. Billing, Subscriptions &amp; USD Pricing</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">2. Billing, Renewals &amp; USD Pricing</h2>
           <p>
-            All Database Orbit plans and overage rates are priced and billed in United States Dollars (USD). Subscriptions
-            renew automatically according to the selected monthly or annual billing interval unless canceled prior to
-            renewal. Estimated usage charges are displayed separately from finalized invoice charges.
+            All Database Orbit Cloud VPS tiers and custom plans are priced and billed in United States Dollars (USD).
+            Servers renew monthly on their scheduled renewal date when auto-renewal is enabled unless canceled prior to
+            the end of the current billing period.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">3. Backups &amp; Disaster Recovery</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">3. Server Administration &amp; Backups</h2>
           <p>
-            Backup capabilities depend on the selected provider and infrastructure tier. Database Orbit records backup
-            requests and restoration events only after provider confirmation. Customers remain responsible for verifying
-            backup policies and testing disaster recovery procedures for their workloads.
+            Customers receive full root (Linux) or Administrator (Windows) access to their Cloud VPS instances and are
+            responsible for operating system updates, application security, and maintaining independent backups prior to
+            reinstalling an operating system or canceling a server.
           </p>
         </section>
 

@@ -2,90 +2,115 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, Play, RotateCcw, Terminal, XCircle } from 'lucide-react';
+import { ArrowRight, Check, Monitor, Play, RotateCcw, Terminal } from 'lucide-react';
 import { Badge, Button, CodeBlock, Select } from '@cloudbase/ui';
+import { formatUsd } from '@cloudbase/shared';
 
-type ProviderKey = 'postgresql' | 'mysql' | 'mongodb';
+type OsFamilyKey = 'linux' | 'windows';
 
-interface ProviderProfile {
-  code: string;
-  name: string;
-  engines: string[];
-  regions: Array<{ code: string; label: string }>;
-  tiers: Record<string, string>;
-  capabilities: {
-    manualBackups: boolean;
-    pitr: boolean;
-    dbUsers: boolean;
-    networkRules: boolean;
-  };
-  endpoint: string;
+interface OsProfile {
+  label: string;
+  protocol: string;
+  port: number;
+  operatingSystems: Array<{ code: string; name: string }>;
 }
 
-const PROFILES: Record<ProviderKey, ProviderProfile> = {
-  postgresql: {
-    code: 'orbit-cloud',
-    name: 'PostgreSQL 16',
-    engines: ['POSTGRESQL'],
-    regions: [
-      { code: 'us-central', label: 'US Central (Dallas, TX)' },
-      { code: 'us-east', label: 'US East (New York)' },
-      { code: 'eu-west', label: 'EU West (London)' },
+const OS_PROFILES: Record<OsFamilyKey, OsProfile> = {
+  linux: {
+    label: 'Linux Server (SSH)',
+    protocol: 'SSH (Port 22)',
+    port: 22,
+    operatingSystems: [
+      { code: 'ubuntu-24.04', name: 'Ubuntu 24.04 LTS' },
+      { code: 'ubuntu-22.04', name: 'Ubuntu 22.04 LTS' },
+      { code: 'debian-12', name: 'Debian 12 (Bookworm)' },
+      { code: 'rocky-9', name: 'Rocky Linux 9' },
+      { code: 'almalinux-9', name: 'AlmaLinux 9' },
     ],
-    tiers: { starter: '1 vCPU · 1 GB', growth: '2 vCPU · 2 GB', professional: '4 vCPU · 4 GB', business: '6 vCPU · 8 GB' },
-    capabilities: { manualBackups: true, pitr: false, dbUsers: true, networkRules: false },
-    endpoint: '/v1/databases',
   },
-  mysql: {
-    code: 'orbit-cloud',
-    name: 'MySQL 8.0',
-    engines: ['MYSQL'],
-    regions: [
-      { code: 'us-central', label: 'US Central (Dallas, TX)' },
-      { code: 'us-east', label: 'US East (New York)' },
-      { code: 'eu-west', label: 'EU West (London)' },
+  windows: {
+    label: 'Windows Server (RDP)',
+    protocol: 'RDP (Port 3389)',
+    port: 3389,
+    operatingSystems: [
+      { code: 'windows-2025', name: 'Windows Server 2025 Standard' },
+      { code: 'windows-2022', name: 'Windows Server 2022 Standard' },
     ],
-    tiers: { starter: '1 vCPU · 1 GB', growth: '2 vCPU · 2 GB', professional: '4 vCPU · 4 GB', business: '6 vCPU · 8 GB' },
-    capabilities: { manualBackups: true, pitr: false, dbUsers: true, networkRules: false },
-    endpoint: '/v1/databases',
-  },
-  mongodb: {
-    code: 'orbit-cloud',
-    name: 'MongoDB 7',
-    engines: ['MONGODB'],
-    regions: [
-      { code: 'us-central', label: 'US Central (Dallas, TX)' },
-      { code: 'us-east', label: 'US East (New York)' },
-      { code: 'eu-west', label: 'EU West (London)' },
-    ],
-    tiers: { starter: '1 vCPU · 1 GB', growth: '2 vCPU · 2 GB', professional: '4 vCPU · 4 GB', business: '6 vCPU · 8 GB' },
-    capabilities: { manualBackups: true, pitr: false, dbUsers: true, networkRules: false },
-    endpoint: '/v1/databases',
   },
 };
 
+const VPS_REGIONS = [
+  { code: 'us-east', label: 'US East (New York)' },
+  { code: 'us-central', label: 'US Central (St. Louis)' },
+  { code: 'us-west', label: 'US West (Seattle)' },
+  { code: 'eu-central', label: 'European Union (Germany)' },
+  { code: 'uk-london', label: 'United Kingdom (London)' },
+  { code: 'ap-singapore', label: 'Asia-Pacific (Singapore)' },
+  { code: 'ap-tokyo', label: 'Asia-Pacific (Tokyo)' },
+  { code: 'au-sydney', label: 'Australia (Sydney)' },
+];
+
+const VPS_PLANS = [
+  {
+    code: 'vps-core-4',
+    name: 'Cloud Core 4',
+    specs: '4 vCPU · 8 GB RAM · 80 GB SSD · 200 Mbps',
+    linuxCents: 2200,
+    windowsCents: 3900,
+  },
+  {
+    code: 'vps-core-14',
+    name: 'Cloud Core 14',
+    specs: '14 vCPU · 14 GB RAM · 1,200 GB SSD · 300 Mbps',
+    linuxCents: 6000,
+    windowsCents: 8900,
+  },
+  {
+    code: 'vps-core-16',
+    name: 'Cloud Core 16',
+    specs: '16 vCPU · 40 GB RAM · 1,200 GB SSD · 500 Mbps',
+    linuxCents: 7200,
+    windowsCents: 11900,
+  },
+  {
+    code: 'vps-pro-16',
+    name: 'Cloud Pro 16',
+    specs: '16 vCPU · 60 GB RAM · 1,800 GB SSD · 750 Mbps',
+    linuxCents: 8000,
+    windowsCents: 14900,
+  },
+  {
+    code: 'vps-ultra-16',
+    name: 'Cloud Ultra 16',
+    specs: '16 vCPU · 64 GB RAM · 1,800 GB SSD · 900 Mbps',
+    linuxCents: 8700,
+    windowsCents: 16500,
+  },
+] as const;
+
 const LIFECYCLE_STAGES = [
-  { state: 'PENDING', label: 'Validate Auth, Quota & Subscription' },
-  { state: 'QUEUED', label: 'Persist Idempotent Job' },
-  { state: 'PROVISIONING', label: 'Allocate Volume & Verify Readiness' },
-  { state: 'ACTIVE', label: 'Database Confirmed Ready & Audited' },
+  { state: 'PENDING_PAYMENT', label: 'Validate Plan, Card & USD Invoice' },
+  { state: 'PROVISIONING', label: 'Allocate vCPU, RAM, SSD & IPv4' },
+  { state: 'CONFIGURING', label: 'Install OS Image & Login Credentials' },
+  { state: 'ACTIVE', label: 'Server Running & Ready for SSH / RDP' },
 ];
 
 export function InteractivePlayground() {
-  const [provider, setProvider] = useState<ProviderKey>('postgresql');
-  const [engine, setEngine] = useState('POSTGRESQL');
-  const [region, setRegion] = useState('us-central');
-  const [plan, setPlan] = useState<'starter' | 'growth' | 'professional' | 'business'>('growth');
-  const [name, setName] = useState('orders-production');
-  const [highAvailability, setHighAvailability] = useState(false);
+  const [osFamily, setOsFamily] = useState<OsFamilyKey>('linux');
+  const [osCode, setOsCode] = useState('ubuntu-24.04');
+  const [region, setRegion] = useState('us-east');
+  const [planCode, setPlanCode] = useState<(typeof VPS_PLANS)[number]['code']>('vps-core-16');
+  const [label, setLabel] = useState('prod-web-01');
+  const [username, setUsername] = useState('administrator');
   const [simStep, setSimStep] = useState<number>(-1);
 
-  const profile = PROFILES[provider];
+  const profile = OS_PROFILES[osFamily];
+  const selectedPlan = VPS_PLANS.find((p) => p.code === planCode) ?? VPS_PLANS[2];
+  const monthlyCents = osFamily === 'windows' ? selectedPlan.windowsCents : selectedPlan.linuxCents;
 
-  const handleProviderChange = (next: ProviderKey) => {
-    setProvider(next);
-    setEngine(PROFILES[next].engines[0]);
-    setRegion(PROFILES[next].regions[0].code);
+  const handleFamilyChange = (next: OsFamilyKey) => {
+    setOsFamily(next);
+    setOsCode(OS_PROFILES[next].operatingSystems[0].code);
     setSimStep(-1);
   };
 
@@ -95,29 +120,32 @@ export function InteractivePlayground() {
     return () => clearTimeout(timer);
   }, [simStep]);
 
-  const isBucket = false;
-  const payloadObj = { provider: profile.code, engine, name, region, plan, highAvailability };
+  const payloadObj = {
+    label: label || 'prod-web-01',
+    planCode,
+    osCode,
+    region,
+    username: username || 'administrator',
+  };
   const payloadJson = JSON.stringify(payloadObj, null, 2);
 
   const snippets = [
     {
       language: 'bash',
       label: 'cURL',
-      code: `curl -X POST https://api.databaseorbit.com${profile.endpoint} \\
+      code: `curl -X POST https://api.databaseorbit.com/v1/vps \\
   -H "Content-Type: application/json" \\
-  -H "X-API-Key: $CLOUDBASE_API_KEY" \\
-  -H "Idempotency-Key: deploy-${name}-01" \\
+  -H "X-API-Key: $DATABASE_ORBIT_API_KEY" \\
   -d '${JSON.stringify(payloadObj)}'`,
     },
     {
       language: 'typescript',
       label: 'TypeScript',
-      code: `const response = await fetch("https://api.databaseorbit.com${profile.endpoint}", {
+      code: `const response = await fetch("https://api.databaseorbit.com/v1/vps", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
-    "X-API-Key": process.env.CLOUDBASE_API_KEY!,
-    "Idempotency-Key": "deploy-${name}-01",
+    "X-API-Key": process.env.DATABASE_ORBIT_API_KEY!,
   },
   body: JSON.stringify(${payloadJson.replace(/\n/g, '\n  ')}),
 });
@@ -129,16 +157,17 @@ const { data } = await response.json();`,
       code: `import os, requests
 
 res = requests.post(
-    "https://api.databaseorbit.com${profile.endpoint}",
+    "https://api.databaseorbit.com/v1/vps",
     headers={
-        "X-API-Key": os.environ["CLOUDBASE_API_KEY"],
-        "Idempotency-Key": "deploy-${name}-01",
+        "X-API-Key": os.environ["DATABASE_ORBIT_API_KEY"],
     },
-    json=${payloadJson.replace(/true/g, 'True').replace(/false/g, 'False')},
+    json=${payloadJson},
     timeout=15,
 )`,
     },
   ];
+
+  const deployHref = `/dashboard/vps/new?plan=${encodeURIComponent(planCode)}&os=${encodeURIComponent(osCode)}`;
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-[#24344B] dark:bg-[#101D30]">
@@ -146,24 +175,32 @@ res = requests.post(
         <div className="flex items-center gap-2">
           <Terminal className="h-4 w-4 text-[#3978F6]" />
           <span className="text-xs font-semibold text-slate-900 dark:text-white">
-            Interactive Provisioning &amp; API Configurator
+            Interactive Cloud VPS &amp; API Configurator
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {(Object.keys(PROFILES) as ProviderKey[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => handleProviderChange(key)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                provider === key
-                  ? 'bg-[#3978F6] text-white'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:border-[#3978F6] dark:border-[#24344B] dark:bg-[#101D30] dark:text-[#A8B3C5] dark:hover:text-white'
-              }`}
-            >
-              {PROFILES[key].name}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={() => handleFamilyChange('linux')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+              osFamily === 'linux'
+                ? 'bg-[#3978F6] text-white'
+                : 'border border-slate-200 bg-white text-slate-600 hover:border-[#3978F6] dark:border-[#24344B] dark:bg-[#101D30] dark:text-[#A8B3C5] dark:hover:text-white'
+            }`}
+          >
+            <Terminal className="h-3 w-3" /> Linux Server (SSH)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleFamilyChange('windows')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+              osFamily === 'windows'
+                ? 'bg-[#3978F6] text-white'
+                : 'border border-slate-200 bg-white text-slate-600 hover:border-[#3978F6] dark:border-[#24344B] dark:bg-[#101D30] dark:text-[#A8B3C5] dark:hover:text-white'
+            }`}
+          >
+            <Monitor className="h-3 w-3" /> Windows Server (RDP)
+          </button>
         </div>
       </div>
 
@@ -172,23 +209,25 @@ res = requests.post(
         <div className="space-y-4 border-b border-slate-200 p-5 lg:col-span-5 lg:border-b-0 lg:border-r dark:border-[#24344B]">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="pg-name" className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
-                Resource name
+              <label htmlFor="vps-pg-label" className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                Server label
               </label>
               <input
-                id="pg-name"
-                value={name}
-                onChange={(e) => setName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+                id="vps-pg-label"
+                value={label}
+                onChange={(e) => setLabel(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
                 className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:border-[#24344B] dark:bg-[#08111F] dark:text-white"
               />
             </div>
             <div>
-              <label htmlFor="pg-engine" className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
-                Engine
+              <label htmlFor="vps-pg-os" className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                Operating System
               </label>
-              <Select id="pg-engine" value={engine} onChange={(e) => setEngine(e.target.value)} className="h-8 py-1 text-xs">
-                {profile.engines.map((eng) => (
-                  <option key={eng} value={eng}>{eng}</option>
+              <Select id="vps-pg-os" value={osCode} onChange={(e) => setOsCode(e.target.value)} className="h-8 py-1 text-xs">
+                {profile.operatingSystems.map((os) => (
+                  <option key={os.code} value={os.code}>
+                    {os.name}
+                  </option>
                 ))}
               </Select>
             </div>
@@ -196,62 +235,71 @@ res = requests.post(
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="pg-region" className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
-                Region
+              <label htmlFor="vps-pg-region" className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                Data Center Region
               </label>
-              <Select id="pg-region" value={region} onChange={(e) => setRegion(e.target.value)} className="h-8 py-1 text-xs">
-                {profile.regions.map((r) => (
-                  <option key={r.code} value={r.code}>{r.label}</option>
+              <Select id="vps-pg-region" value={region} onChange={(e) => setRegion(e.target.value)} className="h-8 py-1 text-xs">
+                {VPS_REGIONS.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label}
+                  </option>
                 ))}
               </Select>
             </div>
             <div>
-              <label htmlFor="pg-plan" className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
-                Retail plan
+              <label htmlFor="vps-pg-plan" className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+                Cloud VPS Plan
               </label>
-              <Select id="pg-plan" value={plan} onChange={(e) => setPlan(e.target.value as any)} className="h-8 py-1 text-xs">
-                <option value="starter">Starter ($15/mo)</option>
-                <option value="growth">Growth ($39/mo)</option>
-                <option value="professional">Professional ($89/mo)</option>
-                <option value="business">Business ($179/mo)</option>
+              <Select
+                id="vps-pg-plan"
+                value={planCode}
+                onChange={(e) => setPlanCode(e.target.value as (typeof VPS_PLANS)[number]['code'])}
+                className="h-8 py-1 text-xs"
+              >
+                {VPS_PLANS.map((p) => {
+                  const price = osFamily === 'windows' ? p.windowsCents : p.linuxCents;
+                  return (
+                    <option key={p.code} value={p.code}>
+                      {p.name} ({formatUsd(price, { showCents: false })}/mo)
+                    </option>
+                  );
+                })}
               </Select>
             </div>
           </div>
 
-          {!isBucket && (
-            <label className="flex items-center justify-between rounded-md border border-slate-200 px-3 py-2 text-xs dark:border-[#24344B] dark:bg-[#08111F]">
-              <span className="text-slate-700 dark:text-slate-300">High Availability / Multi-AZ option</span>
-              <input
-                type="checkbox"
-                checked={highAvailability}
-                onChange={(e) => setHighAvailability(e.target.checked)}
-                className="h-4 w-4 accent-[#3978F6]"
-              />
+          <div>
+            <label htmlFor="vps-pg-user" className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-[#A8B3C5]">
+              Default Login Username
             </label>
-          )}
+            <input
+              id="vps-pg-user"
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
+              placeholder="administrator"
+              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:border-[#24344B] dark:bg-[#08111F] dark:text-white"
+            />
+          </div>
 
-          {/* Honest Capability & Tier Mapping Box */}
+          {/* Hardware & Capabilities Box */}
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-2.5 dark:border-[#24344B] dark:bg-[#08111F]">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-[#A8B3C5]">Mapped provider tier</span>
-              <Badge tone="blue">{profile.tiers[plan]}</Badge>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-slate-500 dark:text-[#A8B3C5]">Allocated Hardware</span>
+              <Badge tone="blue">{formatUsd(monthlyCents, { showCents: false })}/mo USD</Badge>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-200 dark:border-[#24344B]">
+            <div className="font-mono text-[11px] font-semibold text-slate-900 dark:text-white">
+              {selectedPlan.specs}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 border-t border-slate-200 pt-2 dark:border-[#24344B]">
               {[
-                ['Manual Snapshots', profile.capabilities.manualBackups],
-                ['Point-in-Time Recovery', profile.capabilities.pitr],
-                ['Standalone DB Users', profile.capabilities.dbUsers],
-                ['CIDR Access Lists', profile.capabilities.networkRules],
-              ].map(([label, ok]) => (
-                <div key={String(label)} className="flex items-center gap-1.5 text-[11px]">
-                  {ok ? (
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                  ) : (
-                    <XCircle className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  )}
-                  <span className={ok ? 'text-slate-800 dark:text-slate-200' : 'text-slate-400 dark:text-[#6B7C96]'}>
-                    {String(label)}
-                  </span>
+                'Dedicated IPv4 & IPv6',
+                profile.protocol,
+                'Power & OS Reinstall',
+                'Encrypted Credentials',
+              ].map((feat) => (
+                <div key={feat} className="flex items-center gap-1.5 text-[11px]">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                  <span className="text-slate-800 dark:text-slate-200">{feat}</span>
                 </div>
               ))}
             </div>
@@ -259,37 +307,37 @@ res = requests.post(
 
           {/* State Machine Simulator */}
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setSimStep(0)}
-            >
+            <Button size="sm" variant="secondary" onClick={() => setSimStep(0)}>
               {simStep >= 0 && simStep < LIFECYCLE_STAGES.length - 1 ? (
                 <>Running Lifecycle…</>
               ) : simStep === LIFECYCLE_STAGES.length - 1 ? (
-                <><RotateCcw className="h-3.5 w-3.5" /> Replay Lifecycle</>
+                <>
+                  <RotateCcw className="h-3.5 w-3.5" /> Replay Lifecycle
+                </>
               ) : (
-                <><Play className="h-3.5 w-3.5" /> Preview State Machine</>
+                <>
+                  <Play className="h-3.5 w-3.5" /> Preview State Machine
+                </>
               )}
             </Button>
-            <Link href="/auth/sign-up">
+            <Link href={deployHref}>
               <Button size="sm">
-                Provision in Console <ArrowRight className="h-3.5 w-3.5" />
+                Deploy VPS in Console <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
           </div>
         </div>
 
         {/* Live Generated Code & State Pipeline */}
-        <div className="flex flex-col justify-between gap-4 p-5 lg:col-span-7 bg-slate-50/40 dark:bg-[#0B1526]">
-          <CodeBlock title={`POST ${profile.endpoint}`} snippets={snippets} />
+        <div className="flex flex-col justify-between gap-4 bg-slate-50/40 p-5 lg:col-span-7 dark:bg-[#0B1526]">
+          <CodeBlock title="POST /v1/vps" snippets={snippets} />
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px]">
               <span className="font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A8B3C5]">
-                Provisioning State Machine (Preview)
+                VPS Provisioning Lifecycle (Preview)
               </span>
-              <span className="font-mono text-slate-400">202 Accepted &rarr; Provider Confirmed</span>
+              <span className="font-mono text-slate-400">201 Created &rarr; Live IPv4 Assigned</span>
             </div>
             <div className="grid gap-2 sm:grid-cols-4">
               {LIFECYCLE_STAGES.map((stage, idx) => {

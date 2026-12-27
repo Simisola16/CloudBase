@@ -5,11 +5,11 @@ import { Badge, Button, Card, CardContent } from '@cloudbase/ui';
 import { PublicShell } from '../../../components/public-shell';
 
 const ENTERPRISE_PILLARS = [
-  { icon: Building2, title: 'Multi-Organization Workspaces', desc: 'Segregate environments, business units and client workloads with strict tenant isolation at every API boundary.' },
-  { icon: Users, title: 'Granular Role-Based Access Control', desc: 'Assign Organization Owner, Admin, Developer, Billing Manager and Customer roles with scoped API keys.' },
-  { icon: Server, title: 'Dedicated Node Architecture', desc: 'Allocate dedicated Database Orbit Cloud servers with custom CPU/RAM capacity limits and isolated customer networking.' },
-  { icon: Lock, title: 'Security & Audit Governance', desc: 'Mandatory MFA enforcement, AES-256-GCM encrypted credentials at rest and immutable administrative audit logs.' },
-  { icon: Shield, title: 'Custom Service Agreements', desc: 'Tailored billing schedules, custom USD enterprise offers, budget thresholds and dedicated support channels.' },
+  { icon: Building2, title: 'Multi-Organization Workspaces', desc: 'Segregate environments, business units, and client Cloud VPS fleets with strict tenant isolation.' },
+  { icon: Users, title: 'Granular Team Access Control', desc: 'Assign Organization Owner, Admin, Developer, and Billing Manager roles with email-invite password onboarding and scoped API keys.' },
+  { icon: Server, title: 'High-Core Linux & Windows Fleets', desc: 'Scale up to 16 vCPU cores, 64 GB RAM, 1,800 GB SSD, and 900 Mbps unmetered bandwidth across 8 global regions.' },
+  { icon: Lock, title: 'Security & Audit Governance', desc: 'Google Authenticator MFA enforcement, AES-256-GCM encrypted server credentials, and immutable operational audit logs.' },
+  { icon: Shield, title: 'Custom USD Enterprise Agreements', desc: 'Tailored billing schedules, custom USD plan assignments, official PDF invoicing, and priority human engineering support.' },
 ];
 
 export default function EnterprisePage() {
@@ -19,18 +19,18 @@ export default function EnterprisePage() {
         <div className="max-w-3xl space-y-4">
           <Badge tone="blue">Database Orbit Enterprise</Badge>
           <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-            Enterprise Multi-Provider Infrastructure Governance
+            Enterprise Cloud VPS Infrastructure &amp; Team Governance
           </h1>
           <p className="text-base text-slate-600 dark:text-[#A8B3C5]">
-            Deploy and govern managed databases across multiple external providers with unified access controls,
-            transparent infrastructure cost reconciliation and custom commercial terms.
+            Deploy and govern multi-region Linux and licensed Windows Server Cloud VPS fleets with unified team access
+            controls, transparent USD billing, and dedicated human support.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link href="/contact-sales">
               <Button size="lg">Contact Sales</Button>
             </Link>
             <Link href="/pricing">
-              <Button variant="outline" size="lg">Compare Plans</Button>
+              <Button variant="outline" size="lg">Compare VPS Plans</Button>
             </Link>
           </div>
         </div>
@@ -52,14 +52,14 @@ export default function EnterprisePage() {
         <Card>
           <CardContent className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div className="space-y-2">
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Custom Enterprise Allocation</h2>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Custom Enterprise Cloud VPS Allocation</h2>
               <ul className="grid gap-1.5 text-xs text-slate-600 sm:grid-cols-2 dark:text-[#A8B3C5]">
                 {[
-                  'Custom database instance allocations',
-                  'Custom storage & transfer allowances',
-                  'Dedicated infrastructure options',
-                  'Custom deployment architecture',
-                  'Dedicated account management',
+                  'Custom Linux & Windows Cloud VPS fleets',
+                  'Dedicated IPv4 & high-speed unmetered ports',
+                  'Custom CPU, RAM & NVMe/SSD allocations',
+                  'Multi-region deployment architecture',
+                  'Direct human engineering & live agent support',
                   'Custom USD invoicing & agreements',
                 ].map((item) => (
                   <li key={item} className="flex items-center gap-2">
@@ -69,7 +69,7 @@ export default function EnterprisePage() {
               </ul>
             </div>
             <Link href="/contact-sales" className="shrink-0">
-              <Button size="lg">Request Architecture Review</Button>
+              <Button size="lg">Request Custom Quote</Button>
             </Link>
           </CardContent>
         </Card>

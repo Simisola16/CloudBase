@@ -5,19 +5,17 @@ import Link from 'next/link';
 import {
   Activity,
   BookOpen,
+  Building2,
   ChevronDown,
   Cloud,
   Code2,
-  Cpu,
-  Database,
-  HardDrive,
+  Globe,
   Menu,
+  Monitor,
   Moon,
   Search,
-  Server,
   Sun,
   Terminal,
-  Workflow,
   X,
 } from 'lucide-react';
 import { Button, CloudbaseLogo } from '@cloudbase/ui';
@@ -26,19 +24,19 @@ import { NotificationBell, useNotifications } from './notification-bell';
 import { openCookiePreferences } from './cookie-consent';
 
 const PRODUCT_LINKS = [
-  { href: '/vps', label: 'Database Orbit VPS Hosting', desc: 'Linux & Windows cloud servers, deployed in minutes', icon: Cloud },
-  { href: '/products/database', label: 'Database Orbit Managed Databases', desc: 'Dedicated PostgreSQL, MySQL & MongoDB hosting', icon: Database },
-  { href: '/products/mongodb', label: 'Database Orbit MongoDB', desc: 'Managed MongoDB 7 document databases', icon: Server },
-  { href: '/products/postgresql', label: 'Database Orbit PostgreSQL', desc: 'Managed PostgreSQL 16 & MySQL 8.0 servers', icon: Cpu },
-  { href: '/products/backend', label: 'Database Orbit Backend', desc: 'Dedicated database, API keys & RBAC stack', icon: Workflow },
-  { href: '/products/storage', label: 'Database Orbit Storage', desc: 'S3-compatible object storage with presigned access', icon: HardDrive },
+  { href: '/vps', label: 'Cloud VPS Hosting', desc: 'All Linux & Windows Server cloud plans, deployed in minutes', icon: Cloud },
+  { href: '/products/linux-vps', label: 'Linux Cloud VPS', desc: 'Ubuntu, Debian, Rocky & AlmaLinux servers with root SSH', icon: Terminal },
+  { href: '/products/windows-vps', label: 'Windows Server VPS', desc: 'Licensed Windows Server 2022 & 2025 with instant RDP', icon: Monitor },
+  { href: '/products/global-network', label: 'Global Cloud Regions', desc: 'USA, Europe, UK, Singapore, Tokyo & Sydney data centers', icon: Globe },
+  { href: '/products/developer-api', label: 'Cloud VPS REST API', desc: 'Automate deployments, power actions, RBAC & PDF invoices', icon: Code2 },
+  { href: '/solutions/enterprise', label: 'Enterprise Cloud Fleet', desc: 'Custom hardware allocations, team RBAC & custom USD billing', icon: Building2 },
 ];
 
 const DEV_LINKS = [
-  { href: '/docs', label: 'Documentation', desc: 'Architecture, providers and guides', icon: BookOpen },
-  { href: '/docs/api-reference', label: 'REST API Reference', desc: 'Versioned /v1 endpoints & OpenAPI spec', icon: Code2 },
-  { href: '/docs/sdk-guides', label: 'SDK Examples', desc: 'JavaScript, TypeScript, Python & PHP', icon: Terminal },
-  { href: '/status', label: 'System Status', desc: 'Live control-plane & provider health', icon: Activity },
+  { href: '/docs', label: 'Documentation', desc: 'Cloud VPS quickstarts, SSH/RDP and API guides', icon: BookOpen },
+  { href: '/docs/api-reference', label: 'REST API Reference', desc: 'Versioned /v1/vps endpoints & OpenAPI spec', icon: Code2 },
+  { href: '/docs/sdk-guides', label: 'SDK Examples', desc: 'JavaScript, TypeScript, Python & cURL', icon: Terminal },
+  { href: '/status', label: 'System Status', desc: 'Live Cloud VPS & billing platform health', icon: Activity },
 ];
 
 export function PublicNavbar() {
@@ -346,21 +344,20 @@ export function PublicFooter() {
           <div className="col-span-2 space-y-4">
             <CloudbaseLogo size="md" />
             <p className="max-w-xs text-xs leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-              Unified multi-provider database and backend infrastructure control plane. Provision, monitor and manage
-              cloud databases across established infrastructure providers.
+              Automated Linux &amp; licensed Windows Server Cloud VPS hosting with dedicated IPv4, custom SSH/RDP credentials,
+              team RBAC workspaces, and transparent monthly USD billing.
             </p>
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">Products</h4>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">Cloud VPS</h4>
             <ul className="mt-3 space-y-2 text-xs text-slate-600 dark:text-[#A8B3C5]">
-              <li><Link href="/vps" className="hover:text-[#3978F6]">VPS Hosting</Link></li>
-              <li><Link href="/products/database" className="hover:text-[#3978F6]">Database Hosting</Link></li>
-              <li><Link href="/products/mongodb" className="hover:text-[#3978F6]">Managed MongoDB</Link></li>
-              <li><Link href="/products/postgresql" className="hover:text-[#3978F6]">PostgreSQL Hosting</Link></li>
-              <li><Link href="/products/backend" className="hover:text-[#3978F6]">Backend Infrastructure</Link></li>
-              <li><Link href="/products/storage" className="hover:text-[#3978F6]">Object Storage</Link></li>
-              <li><Link href="/solutions/enterprise" className="hover:text-[#3978F6]">Enterprise Solutions</Link></li>
+              <li><Link href="/vps" className="hover:text-[#3978F6]">Cloud VPS Hosting</Link></li>
+              <li><Link href="/products/linux-vps" className="hover:text-[#3978F6]">Linux Cloud VPS</Link></li>
+              <li><Link href="/products/windows-vps" className="hover:text-[#3978F6]">Windows Server VPS</Link></li>
+              <li><Link href="/products/global-network" className="hover:text-[#3978F6]">Global Regions</Link></li>
+              <li><Link href="/products/developer-api" className="hover:text-[#3978F6]">Cloud VPS API</Link></li>
+              <li><Link href="/solutions/enterprise" className="hover:text-[#3978F6]">Enterprise Fleet</Link></li>
             </ul>
           </div>
 
@@ -393,7 +390,7 @@ export function PublicFooter() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center dark:border-[#24344B] dark:text-[#A8B3C5]">
           <p>&copy; {new Date().getFullYear()} Database Orbit.</p>
-          <p>Dedicated isolated database nodes with encrypted credentials, live telemetry &amp; verified backups.</p>
+          <p>Dedicated Linux &amp; Windows Cloud VPS servers with encrypted credentials, full SSH/RDP access &amp; instant USD PDF invoices.</p>
         </div>
       </div>
     </footer>

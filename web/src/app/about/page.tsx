@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Layers, Lock, Server } from 'lucide-react';
+import { Globe, Lock, Server } from 'lucide-react';
 import { Badge, Button, Card, CardContent } from '@cloudbase/ui';
 import { PublicShell } from '../../components/public-shell';
 
@@ -11,31 +11,31 @@ export default function AboutPage() {
         <div className="space-y-4">
           <Badge tone="blue">About Database Orbit</Badge>
           <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-            A Unified Control Plane for Multi-Provider Cloud Infrastructure
+            Dedicated Linux &amp; Windows Cloud VPS Hosting Built for Speed and Clarity
           </h1>
           <p className="max-w-3xl text-base leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-            Database Orbit is engineered for developers, agencies, startups and enterprises that need to provision, operate
-            and govern managed database and backend services across multiple established cloud providers without
-            fragmented tooling.
+            Database Orbit is engineered for developers, agencies, growing businesses, and enterprises that want
+            high-performance Linux and licensed Windows Server Cloud VPS hosting with transparent monthly USD pricing,
+            global data centers, team access controls, and zero infrastructure friction.
           </p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
           {[
             {
-              icon: Layers,
-              title: 'Clear Architectural Boundaries',
-              desc: 'We strictly separate Database Orbit’s control plane (identity, workspaces, billing, provisioning, metering and auditing) from external provider data planes where customer databases run.',
+              icon: Server,
+              title: 'Full-Control Cloud VPS',
+              desc: 'Every Linux and Windows Server ships with dedicated vCPU cores, fast NVMe/SSD storage, a dedicated public IPv4 address, custom login credentials, and instant power & OS reinstall controls.',
             },
             {
-              icon: Server,
-              title: 'Honest Provider Capabilities',
-              desc: 'Every provider adapter exposes explicit capabilities. Database Orbit never pretends to own external infrastructure or fakes readiness before a provider confirms state.',
+              icon: Globe,
+              title: 'Global Data Center Footprint',
+              desc: 'Deploy close to your team and customers across US East, US Central, US West, Europe, United Kingdom, Singapore, Tokyo, and Sydney with unmetered port speeds up to 900 Mbps.',
             },
             {
               icon: Lock,
               title: 'Security by Construction',
-              desc: 'Provider secrets are encrypted with AES-256-GCM on the backend, API keys are hashed and scoped, tenant boundaries are enforced on every request and destructive actions require confirmation.',
+              desc: 'Server credentials and MFA secrets are encrypted at rest with AES-256-GCM, API keys are SHA-256 hashed, company teams are isolated by RBAC workspaces, and all payments are PCI-DSS encrypted.',
             },
           ].map((item) => (
             <Card key={item.title}>
@@ -51,6 +51,9 @@ export default function AboutPage() {
         <div className="flex flex-wrap gap-3">
           <Link href="/auth/sign-up">
             <Button size="lg">Create Account</Button>
+          </Link>
+          <Link href="/vps">
+            <Button variant="outline" size="lg">Explore Cloud VPS</Button>
           </Link>
           <Link href="/contact-sales">
             <Button variant="outline" size="lg">Contact Sales</Button>

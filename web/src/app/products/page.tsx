@@ -6,40 +6,72 @@ import { PublicShell } from '../../components/public-shell';
 
 const CATALOGUE = [
   {
-    slug: 'database',
-    name: 'Database Orbit Managed Databases',
-    tagline: 'Dedicated PostgreSQL 16, MySQL 8.0 and MongoDB 7 instances on Database Orbit Cloud.',
-    providers: ['Database Orbit Cloud'],
-    features: ['Instant isolated provisioning', 'Dedicated persistent storage volumes', 'Live CPU, memory & disk telemetry', 'One-click connection URIs & password reveal', 'Database user management & password rotation', 'Verified compressed backups & restores'],
+    slug: 'linux-vps',
+    name: 'Database Orbit Linux Cloud VPS',
+    tagline: 'High-performance Ubuntu, Debian, Rocky Linux & AlmaLinux servers starting at $22/mo USD.',
+    providers: ['Linux Compute', 'SSH Root Access'],
+    features: [
+      '4 to 16 vCPU cores & 8 GB to 64 GB RAM',
+      '80 GB to 1,800 GB fast NVMe / SSD storage',
+      '200 Mbps to 900 Mbps unmetered network ports',
+      'Dedicated public IPv4 address & /64 IPv6 subnet',
+      'Custom username & password with AES-256-GCM vault',
+      '1-click Start, Stop, Reboot & clean OS Reinstall',
+    ],
   },
   {
-    slug: 'mongodb',
-    name: 'Database Orbit MongoDB',
-    tagline: 'Managed MongoDB 7 document databases with dedicated storage and live monitoring.',
-    providers: ['Database Orbit Cloud'],
-    features: ['Dedicated MongoDB 7 instances', 'Live CPU & memory scaling', 'Database user creation & password rotation', 'Authenticated connection string retrieval', 'Live container & process metrics', 'On-demand compressed mongodump snapshots & restores'],
+    slug: 'windows-vps',
+    name: 'Database Orbit Windows Server VPS',
+    tagline: 'Licensed Windows Server 2022 & 2025 Cloud VPS with Remote Desktop (RDP) ready out of the box.',
+    providers: ['Windows Server', 'RDP Ready'],
+    features: [
+      'Windows Server 2022 & 2025 Standard licenses included',
+      'Direct Remote Desktop (RDP port 3389) from any device',
+      'Custom Administrator username & password at deploy',
+      '4 to 16 vCPU cores & up to 64 GB dedicated RAM',
+      'Up to 1,800 GB SSD storage for ERP, apps & remote teams',
+      'Flat monthly USD pricing with instant PDF invoices',
+    ],
   },
   {
-    slug: 'postgresql',
-    name: 'Database Orbit PostgreSQL & MySQL',
-    tagline: 'Managed PostgreSQL 16 and MySQL 8.0 instances engineered for production workloads.',
-    providers: ['Database Orbit Cloud'],
-    features: ['PostgreSQL 16 & MySQL 8.0 provisioning', 'Dedicated endpoint & port allocation', 'Live health & resource monitoring', 'Compressed pg_dump & mysqldump snapshots', 'Encrypted credentials & live password rotation'],
+    slug: 'global-network',
+    name: 'Global Cloud Regions & Networking',
+    tagline: 'Deploy Cloud VPS servers close to your customers across 8 major data center regions worldwide.',
+    providers: ['Global Footprint', 'Dedicated IPv4'],
+    features: [
+      'United States (East, Central & West)',
+      'European Union (Germany) & United Kingdom (London)',
+      'Asia-Pacific (Singapore & Tokyo) & Australia (Sydney)',
+      'Unmetered port speeds from 200 Mbps up to 900 Mbps',
+      'Dedicated IPv4 + IPv6 included with every server',
+    ],
   },
   {
-    slug: 'backend',
-    name: 'Database Orbit Backend & Developer API',
-    tagline: 'Production database infrastructure paired with RBAC, 2FA and automation APIs.',
-    providers: ['Database Orbit Platform'],
-    features: ['Dedicated SQL & NoSQL database instances', 'Scoped SHA-256 API keys & RBAC roles', 'Idempotent REST provisioning endpoints', 'Organization workspaces & team invitations', 'Downloadable USD PDF invoices & email receipts'],
+    slug: 'developer-api',
+    name: 'Cloud VPS Control Plane & REST API',
+    tagline: 'Automate Cloud VPS deployments, power actions, and team governance via versioned /v1 APIs.',
+    providers: ['REST API v1', 'Team RBAC + 2FA'],
+    features: [
+      'Scoped SHA-256 API keys for Cloud VPS automation',
+      'Programmatic server listing, power actions & billing access',
+      'Company team workspaces with email-invite password setup',
+      'Google Authenticator TOTP 2FA & immutable audit logs',
+      'Encrypted USD card billing & instant downloadable PDF receipts',
+    ],
   },
   {
     slug: 'enterprise',
     href: '/solutions/enterprise',
-    name: 'Database Orbit Enterprise',
-    tagline: 'Dedicated multi-organization infrastructure governance and custom server allocations.',
-    providers: ['Dedicated Nodes'],
-    features: ['Multiple isolated database deployments', 'Organization & role-based access control', 'Dedicated hardware node allocations', 'Custom deployment architecture', 'Enterprise support & custom service agreements'],
+    name: 'Database Orbit Enterprise Cloud Fleet',
+    tagline: 'Custom Cloud VPS allocations, multi-server governance, and tailored USD billing agreements.',
+    providers: ['Enterprise Fleet', 'Custom USD Terms'],
+    features: [
+      'Multi-server Linux & Windows Cloud VPS fleets',
+      'Organization workspaces with granular RBAC team roles',
+      'Custom-priced USD plans assigned directly to your workspace',
+      'Priority human engineering support & live agent chat',
+      'Dedicated account management & enterprise onboarding',
+    ],
   },
 ];
 
@@ -48,13 +80,13 @@ export default function ProductsPage() {
     <PublicShell>
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="max-w-3xl space-y-3">
-          <Badge tone="blue">Product Catalogue</Badge>
+          <Badge tone="blue">Cloud VPS Catalogue</Badge>
           <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-            Unified Cloud Infrastructure Products
+            Linux &amp; Windows Cloud VPS Products
           </h1>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-            Database Orbit integrates established infrastructure providers behind one standardized control plane. Capabilities
-            reflect what each underlying provider actually supports.
+            Everything you need to deploy, connect to, and scale dedicated Linux and Windows Cloud VPS servers with
+            predictable monthly USD pricing and zero hidden fees.
           </p>
         </div>
 
@@ -83,11 +115,14 @@ export default function ProductsPage() {
                   ))}
                 </ul>
 
-                <div className="pt-2">
+                <div className="flex flex-wrap gap-2 pt-2">
                   <Link href={item.href ?? `/products/${item.slug}`}>
                     <Button variant="outline" size="sm">
                       View Details <ArrowRight className="h-3.5 w-3.5" />
                     </Button>
+                  </Link>
+                  <Link href="/pricing">
+                    <Button size="sm">Compare Pricing</Button>
                   </Link>
                 </div>
               </CardContent>

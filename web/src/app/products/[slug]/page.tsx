@@ -14,123 +14,111 @@ interface ProductSpec {
   apiExample: string;
 }
 
+const LINUX_VPS_SPEC: ProductSpec = {
+  name: 'Database Orbit Linux Cloud VPS',
+  subtitle: 'High-performance Ubuntu, Debian, Rocky Linux & AlmaLinux servers with full SSH root access.',
+  providers: ['Linux Cloud VPS', 'SSH Port 22'],
+  features: [
+    'Automated provisioning in 1–5 minutes with dedicated public IPv4 & IPv6',
+    '4 to 16 vCPU cores, 8 GB to 64 GB RAM, and 80 GB to 1,800 GB SSD storage',
+    'Unmetered port speeds from 200 Mbps up to 900 Mbps',
+    'Choose your own login username (default: administrator) and strong password',
+    '1-click Start, Stop, Reboot, and clean OS Reinstall from the console',
+    'AES-256-GCM encrypted credentials vault and instant USD PDF invoices',
+  ],
+  caveats: [
+    'Every Linux Cloud VPS runs with full sudo/root privileges so you can run Docker, Node.js, Python, web servers, or self-hosted databases cleanly.',
+    'Destructive actions such as OS reinstalls or server cancellation require explicit confirmation and are logged to your workspace audit trail.',
+  ],
+  apiExample: `POST /v1/vps
+{
+  "label": "prod-linux-01",
+  "planCode": "vps-core-16",
+  "osCode": "ubuntu-24.04",
+  "region": "us-east",
+  "username": "administrator"
+}`,
+};
+
+const WINDOWS_VPS_SPEC: ProductSpec = {
+  name: 'Database Orbit Windows Server VPS',
+  subtitle: 'Licensed Windows Server 2022 & 2025 Cloud VPS with Remote Desktop (RDP) pre-configured.',
+  providers: ['Windows Server', 'RDP Port 3389'],
+  features: [
+    'Licensed Windows Server 2022 & 2025 Standard editions ready out of the box',
+    'Direct Remote Desktop (RDP) login using your custom Administrator credentials',
+    'Dedicated public IPv4 address with unmetered bandwidth up to 900 Mbps',
+    'High-memory plans up to 16 vCPU cores, 64 GB RAM, and 1,800 GB SSD',
+    'Ideal for remote company offices, ERP/accounting apps, and Windows workloads',
+    'Self-service Start, Stop, Reboot & OS Reinstall directly in your dashboard',
+  ],
+  caveats: [
+    'Windows Server images typically complete initial provisioning and RDP configuration within 5–15 minutes.',
+    'All Windows Server licensing fees are included transparently in the monthly USD rate.',
+  ],
+  apiExample: `POST /v1/vps
+{
+  "label": "erp-win-server",
+  "planCode": "vps-pro-16",
+  "osCode": "windows-2025",
+  "region": "eu-central",
+  "username": "administrator"
+}`,
+};
+
+const GLOBAL_NETWORK_SPEC: ProductSpec = {
+  name: 'Global Cloud Regions & Networking',
+  subtitle: 'Low-latency Cloud VPS deployments across North America, Europe, UK, Asia-Pacific, and Australia.',
+  providers: ['8 Global Regions', 'Dedicated IPv4 + IPv6'],
+  features: [
+    'United States: US East, US Central, and US West data centers',
+    'Europe: European Union (Germany) and United Kingdom (London)',
+    'Asia-Pacific & Oceania: Singapore, Tokyo, and Sydney',
+    'Dedicated public IPv4 address & /64 IPv6 subnet per Cloud VPS',
+    'Unmetered network port speeds from 200 Mbps up to 900 Mbps',
+  ],
+  caveats: [
+    'Region availability is validated live via GET /v1/vps/catalog before every deployment.',
+  ],
+  apiExample: `GET /v1/vps/catalog
+// Returns live Cloud VPS plans, Linux/Windows OS images, and global regions`,
+};
+
+const DEVELOPER_API_SPEC: ProductSpec = {
+  name: 'Cloud VPS Control Plane & REST API',
+  subtitle: 'Automate Cloud VPS fleets with scoped API keys, RBAC team workspaces, and audited power controls.',
+  providers: ['REST API v1', 'Team RBAC + 2FA'],
+  features: [
+    'Scoped SHA-256 API keys bound strictly to one company organization',
+    'Programmatic server listing, credential retrieval, and power actions',
+    'Team member invitations where teammates set their own company login password',
+    'Google Authenticator TOTP 2FA and immutable audit logs',
+    'Encrypted USD card billing and downloadable PDF receipts',
+  ],
+  caveats: [
+    'API secrets are shown once at creation and stored strictly as SHA-256 hashes.',
+  ],
+  apiExample: `POST /v1/vps/:id/actions
+{
+  "action": "reboot"
+}`,
+};
+
 const SPECS: Record<string, ProductSpec> = {
-  database: {
-    name: 'Database Orbit Managed Databases',
-    subtitle: 'Dedicated PostgreSQL 16, MySQL 8.0 and MongoDB 7 hosting on Database Orbit Cloud.',
-    providers: ['Database Orbit Cloud'],
-    features: [
-      'Asynchronous idempotent provisioning with live readiness verification',
-      'Dedicated isolated persistent volumes with CPU & RAM quotas per plan',
-      'Encrypted credentials at rest with one-click Connect modal and password reveal',
-      'Database user management and live password rotation',
-      'On-demand compressed backups, retention controls and verified restores',
-      'Usage metering, budget alerts and downloadable USD PDF invoices',
-    ],
-    caveats: [
-      'Every deployment runs in an isolated container with dedicated storage and its own port, and is only marked ACTIVE after passing an engine-level readiness ping.',
-      'Destructive actions such as deletion or database restores require explicit typed name confirmation and are recorded in the audit log.',
-    ],
-    apiExample: `POST /v1/databases
-{
-  "provider": "orbit-cloud",
-  "engine": "POSTGRESQL",
-  "name": "production-db",
-  "region": "us-central",
-  "plan": "growth"
-}`,
-  },
-  mongodb: {
-    name: 'Database Orbit MongoDB',
-    subtitle: 'Managed MongoDB 7 document databases on dedicated Database Orbit Cloud nodes.',
-    providers: ['Database Orbit Cloud'],
-    features: [
-      'Isolated MongoDB 7 instances with dedicated persistent storage volumes',
-      'Live CPU and memory resizing as workloads grow',
-      'Database user creation, deletion and live password rotation',
-      'Ready-to-use authenticated mongodb:// connection strings',
-      'Live CPU, memory, process and storage usage telemetry',
-      'On-demand compressed mongodump archives and in-place restores',
-    ],
-    caveats: [
-      'Backups are marked COMPLETED only after the compressed archive is verified on disk with its exact byte size.',
-      'Restores use --drop semantics cleanly inside your target instance after typed confirmation.',
-    ],
-    apiExample: `POST /v1/databases
-{
-  "provider": "orbit-cloud",
-  "engine": "MONGODB",
-  "name": "orders-cluster",
-  "region": "us-central",
-  "plan": "professional"
-}`,
-  },
-  postgresql: {
-    name: 'Database Orbit PostgreSQL & MySQL',
-    subtitle: 'Managed PostgreSQL 16 and MySQL 8.0 hosting engineered for high reliability.',
-    providers: ['Database Orbit Cloud'],
-    features: [
-      'Dedicated PostgreSQL 16 and MySQL 8.0 instances with persistent volumes',
-      'Engine-level readiness verification (pg_isready / mysqladmin ping)',
-      'Live CPU, memory and disk telemetry directly from each instance',
-      'On-demand compressed pg_dump and mysqldump snapshots with in-place restore',
-      'Database user creation and live credential rotation',
-    ],
-    caveats: [
-      'Each instance receives its own isolated credentials encrypted at rest with AES-256-GCM.',
-      'Admin credentials can be revealed securely on demand or rotated anytime from the dashboard.',
-    ],
-    apiExample: `POST /v1/databases
-{
-  "provider": "orbit-cloud",
-  "engine": "POSTGRESQL",
-  "name": "core-postgres",
-  "region": "us-central",
-  "plan": "growth"
-}`,
-  },
-  backend: {
-    name: 'Database Orbit Backend',
-    subtitle: 'Managed database infrastructure paired with scoped API keys, RBAC workspaces and 2FA security.',
-    providers: ['Database Orbit Cloud'],
-    features: [
-      'Dedicated PostgreSQL, MySQL and MongoDB database instances',
-      'Scoped SHA-256 API keys bound strictly to one organization',
-      'Idempotent REST API v1 for automated CI/CD provisioning',
-      'Team member invitations with 8-role RBAC permissions',
-      'Real-time email notifications and downloadable USD PDF invoices',
-    ],
-    caveats: [
-      'Privileged connection endpoints require explicit databases:write permission and are logged to the immutable audit trail.',
-    ],
-    apiExample: `GET /v1/databases/:id/connection
-// Returns dedicated host, port, database, username and connection URI`,
-  },
-  storage: {
-    name: 'Database Orbit Storage',
-    subtitle: 'S3-compatible object storage with presigned access URLs and usage tracking.',
-    providers: ['S3-Compatible Storage'],
-    features: [
-      'Organization-isolated bucket creation and deletion',
-      'Time-limited presigned PUT upload and GET download URLs (max 1 hour)',
-      'Object browsing, prefix filtering and deletion',
-      'Bounded object usage metering and storage consumption monitoring',
-      'Private-by-default bucket access policies and S3-compatible endpoint access',
-    ],
-    caveats: [
-      'Storage credentials remain encrypted in Database Orbit’s backend; browser clients interact exclusively via short-lived presigned URLs.',
-    ],
-    apiExample: `POST /v1/storage/buckets
-{
-  "name": "application-assets",
-  "region": "auto",
-  "access": "PRIVATE"
-}`,
-  },
+  'linux-vps': LINUX_VPS_SPEC,
+  'windows-vps': WINDOWS_VPS_SPEC,
+  'global-network': GLOBAL_NETWORK_SPEC,
+  'developer-api': DEVELOPER_API_SPEC,
+  // Keep legacy slugs routing cleanly to Cloud VPS specs so no external links 404
+  database: LINUX_VPS_SPEC,
+  mongodb: LINUX_VPS_SPEC,
+  postgresql: LINUX_VPS_SPEC,
+  backend: DEVELOPER_API_SPEC,
+  storage: GLOBAL_NETWORK_SPEC,
 };
 
 export function generateStaticParams() {
-  return Object.keys(SPECS).map((slug) => ({ slug }));
+  return ['linux-vps', 'windows-vps', 'global-network', 'developer-api'].map((slug) => ({ slug }));
 }
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -142,7 +130,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     <PublicShell>
       <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
         <Link href="/products" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-[#3978F6] dark:text-[#A8B3C5]">
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Product Catalogue
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Cloud VPS Catalogue
         </Link>
 
         <div className="space-y-4">
@@ -156,11 +144,11 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">{spec.name}</h1>
           <p className="max-w-2xl text-base text-slate-600 dark:text-[#A8B3C5]">{spec.subtitle}</p>
           <div className="flex flex-wrap gap-3 pt-2">
-            <Link href="/auth/sign-up">
-              <Button size="lg">Get Started</Button>
+            <Link href="/dashboard/vps/new">
+              <Button size="lg">Deploy Cloud VPS</Button>
             </Link>
-            <Link href="/docs">
-              <Button variant="outline" size="lg">Read Documentation</Button>
+            <Link href="/pricing">
+              <Button variant="outline" size="lg">Compare USD Plans</Button>
             </Link>
           </div>
         </div>
@@ -168,7 +156,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
             <CardContent className="space-y-4">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Supported Capabilities</h2>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Included Capabilities</h2>
               <ul className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
                 {spec.features.map((f) => (
                   <li key={f} className="flex items-start gap-2">
@@ -188,7 +176,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               </pre>
               <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-[#24344B] dark:bg-[#08111F] dark:text-[#A8B3C5]">
                 <div className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
-                  <Info className="h-3.5 w-3.5 text-[#3978F6]" /> Operational Transparency
+                  <Info className="h-3.5 w-3.5 text-[#3978F6]" /> Operational Details
                 </div>
                 {spec.caveats.map((c) => (
                   <p key={c}>{c}</p>

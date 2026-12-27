@@ -6,14 +6,16 @@ import {
   Building2,
   Code2,
   Cpu,
-  Database,
+  Globe,
   HardDrive,
   KeyRound,
   Layers,
   Lock,
+  Monitor,
   RefreshCw,
   Server,
   ShieldCheck,
+  Terminal,
   Workflow,
 } from 'lucide-react';
 import { Badge, Button, Card, CardContent } from '@cloudbase/ui';
@@ -29,72 +31,72 @@ import {
 } from '../components/interactive-workflow';
 
 const SECURITY_STRIP = [
-  { label: 'AES-256-GCM', detail: 'Encrypted provider secrets' },
-  { label: 'TOTP MFA + RBAC', detail: '8 granular platform & org roles' },
-  { label: 'Idempotent Queue', detail: 'BullMQ + provider readiness polling' },
-  { label: 'Verified Billing', detail: 'Signed payment webhooks & USD ledger' },
-  { label: 'OpenTelemetry', detail: 'Request IDs & redacted Pino logs' },
+  { label: 'AES-256-GCM', detail: 'Encrypted VPS login vault' },
+  { label: 'TOTP MFA + RBAC', detail: 'Team roles & invite onboarding' },
+  { label: 'Dedicated IPv4', detail: 'Public IPv4 + /64 IPv6 subnet' },
+  { label: 'Verified Billing', detail: 'Encrypted USD cards & PDF invoices' },
+  { label: 'Full Root & RDP', detail: 'Custom credentials & OS reinstalls' },
 ];
 
-const PROVIDER_BENTO = [
+const VPS_BENTO = [
   {
-    href: '/products/postgresql',
-    icon: Database,
-    provider: 'Database Orbit Cloud',
-    protocol: 'PostgreSQL 16 · Dedicated Volumes',
-    title: 'Managed PostgreSQL 16',
-    desc: 'Launch isolated PostgreSQL 16 instances with dedicated CPU/RAM quotas, persistent NVMe volumes, scoped database users, live telemetry and verified compressed backups.',
+    href: '/vps',
+    icon: Terminal,
+    provider: 'Linux Cloud Compute',
+    protocol: 'Ubuntu · Debian · Rocky · AlmaLinux',
+    title: 'High-Performance Linux Cloud VPS',
+    desc: 'Launch dedicated Linux virtual servers with 4 to 16 vCPU cores, up to 64 GB RAM, 1,800 GB SSD storage, unmetered network speeds up to 900 Mbps, and instant root SSH access.',
     span: 'lg:col-span-7',
-    tags: ['PostgreSQL 16', 'Scoped DB Users', 'Live Telemetry', 'Compressed Backups'],
+    tags: ['Ubuntu 24.04', 'Debian 12', 'Rocky & Alma', 'Instant SSH'],
   },
   {
-    href: '/products/database',
-    icon: Cpu,
-    provider: 'Database Orbit Cloud',
-    protocol: 'MySQL 8.0 · High Performance',
-    title: 'Managed MySQL 8.0',
-    desc: 'Deploy production-ready MySQL 8.0 databases with dedicated connection ports, live password rotation, automated snapshots and transparent USD pricing.',
+    href: '/vps',
+    icon: Monitor,
+    provider: 'Windows Cloud Compute',
+    protocol: 'Windows Server 2022 & 2025 · RDP',
+    title: 'Licensed Windows Server VPS',
+    desc: 'Deploy ready-to-use Windows Server cloud instances with Remote Desktop (RDP), custom Administrator credentials, and dedicated IPv4 for remote offices, ERP apps, and trading.',
     span: 'lg:col-span-5',
-    tags: ['MySQL 8.0', 'Dedicated Ports', 'In-Place Restores'],
+    tags: ['Windows 2025', 'Windows 2022', 'Ready RDP'],
   },
   {
-    href: '/products/mongodb',
-    icon: Server,
-    provider: 'Database Orbit Cloud',
-    protocol: 'MongoDB 7 · Document NoSQL',
-    title: 'Managed MongoDB 7',
-    desc: 'Provision isolated MongoDB 7 document databases with authenticated connection URIs, database user management, live CPU/RAM metrics and compressed mongodump snapshots.',
+    href: '/vps',
+    icon: Globe,
+    provider: 'Global Infrastructure',
+    protocol: 'US · Europe · UK · Asia-Pacific',
+    title: 'Global Low-Latency Data Centers',
+    desc: 'Place your Cloud VPS close to your users across United States (East, Central, West), European Union, United Kingdom, Singapore, Tokyo, and Sydney.',
     span: 'lg:col-span-5',
-    tags: ['MongoDB 7', 'Document Store', 'Instant Snapshots'],
+    tags: ['USA & Europe', 'UK & Asia', 'Dedicated IPv4'],
   },
   {
-    href: '/products/backend',
-    icon: HardDrive,
+    href: '/docs/api-reference',
+    icon: Code2,
     provider: 'Database Orbit Platform',
-    protocol: 'REST API v1 · RBAC + MFA',
-    title: 'Developer Control Plane & API',
-    desc: 'Automate database lifecycles with scoped API keys, idempotent provisioning endpoints, multi-organization workspaces, audit logs and downloadable USD PDF invoices.',
+    protocol: 'REST API v1 · RBAC + 2FA',
+    title: 'Cloud Control Plane, Team Access & REST API',
+    desc: 'Automate VPS deployments, power actions, and OS reinstalls with scoped API keys, multi-user company workspaces, live audit logs, and instant downloadable USD PDF invoices.',
     span: 'lg:col-span-7',
-    tags: ['REST API v1', 'Scoped API Keys', 'RBAC + 2FA', 'USD PDF Invoices'],
+    tags: ['REST API v1', 'Scoped API Keys', 'Team RBAC', 'USD PDF Invoices'],
   },
 ];
 
 const CAPABILITIES = [
-  { icon: Database, title: 'Managed databases', desc: 'Provision MongoDB, PostgreSQL and MySQL across supported infrastructure providers from one control plane.' },
-  { icon: RefreshCw, title: 'Automated backups', desc: 'Schedule, trigger and track provider-backed snapshots and restore history wherever the underlying provider supports it.' },
-  { icon: Layers, title: 'Scalable infrastructure', desc: 'Select regions, compute tiers and high-availability options aligned with each provider’s real capabilities.' },
-  { icon: Lock, title: 'Secure connections', desc: 'Encrypted credential storage at rest, scoped API keys, MFA-enforced accounts and strict tenant isolation.' },
-  { icon: Activity, title: 'Database monitoring', desc: 'Inspect deployment readiness, reconciliation state, queue jobs and provider-reported telemetry in real time.' },
-  { icon: Code2, title: 'Developer APIs', desc: 'Versioned REST API with OpenAPI documentation, idempotency keys, request IDs and granular permission scopes.' },
+  { icon: Server, title: 'Linux & Windows Cloud VPS', desc: 'Provision Ubuntu, Debian, Rocky Linux, AlmaLinux, and licensed Windows Server 2022/2025 from one clean console.' },
+  { icon: RefreshCw, title: 'Self-Service Power & OS Reinstall', desc: 'Start, stop, reboot, or cleanly reinstall your server OS with custom login credentials anytime.' },
+  { icon: Cpu, title: 'Dedicated Compute & Fast SSD', desc: 'Scale from 4 vCPU / 8 GB RAM up to 16 vCPU / 64 GB RAM and 1,800 GB SSD with up to 900 Mbps unmetered speed.' },
+  { icon: Lock, title: 'Encrypted Access & 2FA Security', desc: 'AES-256-GCM credential vault, Google Authenticator MFA, scoped API keys, and company team workspaces.' },
+  { icon: Globe, title: 'Global Data Centers', desc: 'Deploy servers across North America, Europe, United Kingdom, Asia-Pacific, and Australia with dedicated IPv4.' },
+  { icon: Code2, title: 'Developer REST API', desc: 'Automate Cloud VPS provisioning, power controls, and billing integration via versioned /v1 API endpoints.' },
 ];
 
 const USE_CASES = [
-  { icon: Layers, name: 'SaaS Platforms', desc: 'Isolate tenant workloads, automate provisioning via API and track infrastructure cost per organization.' },
-  { icon: HardDrive, name: 'E-Commerce', desc: 'Run high-availability transactional databases paired with low-latency R2 object storage for media assets.' },
-  { icon: ShieldCheck, name: 'Financial Technology', desc: 'Enforce MFA, immutable audit trails, encrypted secrets at rest and explicit destructive-action safeguards.' },
-  { icon: Building2, name: 'Enterprise Applications', desc: 'Standardize governance across multiple teams, organizations and external cloud database vendors.' },
-  { icon: Workflow, name: 'Mobile Applications', desc: 'Provision backend projects with PostgreSQL, auth integration, realtime endpoints and file storage.' },
-  { icon: Activity, name: 'Analytics Platforms', desc: 'Combine operational databases and object storage with metered resource visibility and budget alerts.' },
+  { icon: Layers, name: 'SaaS & Web Applications', desc: 'Host production APIs, Docker containers, Node.js, Python, and full-stack apps with predictable monthly USD pricing.' },
+  { icon: Monitor, name: 'Remote Windows Workstations', desc: 'Run licensed Windows Server RDP desktops for distributed teams, accounting systems, and internal business portals.' },
+  { icon: ShieldCheck, name: 'Financial & Business Systems', desc: 'Enforce Google Authenticator 2FA, immutable audit trails, encrypted credentials, and role-based team access.' },
+  { icon: Building2, name: 'Agencies & Enterprise Teams', desc: 'Manage client servers across isolated workspaces, assign team roles, and receive instant PDF invoices.' },
+  { icon: HardDrive, name: 'High-Memory Production Workloads', desc: 'Run Docker stacks, ERP systems, high-traffic APIs, and heavy enterprise workloads with full root control and up to 1,800 GB SSD capacity.' },
+  { icon: Workflow, name: 'CI/CD & Automation Nodes', desc: 'Spin up high-core build runners, staging environments, and automation servers programmatically via REST API.' },
 ];
 
 export default function HomePage() {
@@ -111,31 +113,31 @@ export default function HomePage() {
             <div className="lg:col-span-5 space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3 py-1 text-xs font-medium text-[#3978F6] dark:border-[#3978F6]/30 dark:bg-[#3978F6]/10 dark:text-[#55A6FF]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#3978F6]" />
-                Managed Cloud Database Platform
+                Automated Linux &amp; Windows Cloud VPS
               </div>
               <h1 className="text-4xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-5xl dark:text-white leading-[1.08]">
-                Your Infrastructure. Without the Complexity.
+                High-Performance Cloud VPS. Ready in Minutes.
               </h1>
               <p className="text-base leading-relaxed text-slate-600 dark:text-[#A8B3C5]">
-                Power your applications with secure, scalable and fully managed PostgreSQL, MySQL and MongoDB databases.
-                Provision, monitor, back up and bill from one unified Database Orbit control plane.
+                Launch dedicated Linux &amp; licensed Windows Server Cloud VPS instances with full SSH/RDP root access,
+                custom credentials, unmetered network speeds, and flat monthly USD billing from one unified Database Orbit console.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link href="/auth/sign-up">
                   <Button size="lg">
-                    Get Started <ArrowRight className="h-4 w-4" />
+                    Deploy a Server <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
-                <Link href="/products">
+                <Link href="/vps">
                   <Button variant="outline" size="lg">
-                    Explore Platform
+                    Explore Cloud VPS
                   </Button>
                 </Link>
                 <OpenAssistantButton variant="ghost" size="lg" label="Ask Orbito" />
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-slate-500 dark:text-[#A8B3C5]">
                 <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#3978F6]" /> Control plane / data plane separation
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#3978F6]" /> Dedicated IPv4 &amp; encrypted credentials
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <KeyRound className="h-3.5 w-3.5 text-[#3978F6]" /> Press <kbd className="rounded border border-slate-300 px-1 font-mono text-[10px] dark:border-[#24344B]">Ctrl K</kbd> to jump anywhere
@@ -169,7 +171,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Interactive Provisioning & API Configurator */}
+      {/* Interactive Cloud VPS & API Configurator */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 space-y-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-2xl space-y-2">
@@ -177,11 +179,10 @@ export default function HomePage() {
               Developer Experience
             </h2>
             <p className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              Configure a deployment and inspect the exact REST API call.
+              Configure a Cloud VPS and inspect the exact REST API call.
             </p>
             <p className="text-sm text-slate-600 dark:text-[#A8B3C5]">
-              Switch providers, regions and plans to see honest capability differences, mapped tiers and the idempotent
-              provisioning state machine.
+              Switch between Linux and Windows Server, pick your data center region and hardware tier, and preview the live provisioning lifecycle.
             </p>
           </div>
           <Link href="/docs/api-reference" className="text-xs font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]">
@@ -192,26 +193,26 @@ export default function HomePage() {
         <InteractivePlayground />
       </section>
 
-      {/* Asymmetric Multi-Provider Adapter Bento */}
+      {/* Cloud VPS Platform Bento */}
       <section className="border-y border-slate-200 bg-white dark:border-[#24344B] dark:bg-[#0C1728]">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="max-w-2xl space-y-2">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[#3978F6] dark:text-[#55A6FF]">
-                Multi-Provider Adapter Architecture
+                Cloud VPS Architecture
               </h2>
               <p className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-                Standardized orchestration over established cloud infrastructure.
+                Built for speed, reliability, and effortless server management.
               </p>
             </div>
-            <Link href="/products" className="text-xs font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]">
-              Compare all 6 products &rarr;
+            <Link href="/vps" className="text-xs font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]">
+              Compare all Cloud VPS tiers &rarr;
             </Link>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-12">
-            {PROVIDER_BENTO.map((card) => (
-              <Link key={card.provider} href={card.href} className={`group ${card.span}`}>
+            {VPS_BENTO.map((card) => (
+              <Link key={card.title} href={card.href} className={`group ${card.span}`}>
                 <Card className="h-full transition-all group-hover:border-[#3978F6] group-hover:shadow-md">
                   <CardContent className="flex h-full flex-col justify-between space-y-5 p-6">
                     <div className="space-y-3">
@@ -235,7 +236,7 @@ export default function HomePage() {
                         ))}
                       </div>
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-[#3978F6] dark:text-[#55A6FF]">
-                        Details <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                        Explore <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </span>
                     </div>
                   </CardContent>
@@ -253,7 +254,7 @@ export default function HomePage() {
             How Database Orbit Works
           </h2>
           <p className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-            Deterministic lifecycle from registration to reconciled production.
+            From sign-up to live Linux SSH or Windows RDP in five simple steps.
           </p>
         </div>
         <InteractiveWorkflowStepper />
@@ -264,10 +265,10 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 space-y-8">
           <div className="max-w-2xl space-y-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[#3978F6] dark:text-[#55A6FF]">
-              Control Plane Console
+              Cloud VPS Control Plane
             </h2>
             <p className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              Inspect deployments, RBAC, USD ledgers and backups in one workspace.
+              Manage servers, team roles, power actions, and USD invoices in one workspace.
             </p>
           </div>
           <ConsolePreviewTabs />
@@ -282,7 +283,7 @@ export default function HomePage() {
               Core Capabilities
             </h2>
             <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              Power your applications with infrastructure built for scale.
+              Cloud compute infrastructure engineered for reliability and scale.
             </p>
           </div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -306,7 +307,7 @@ export default function HomePage() {
               Use Cases
             </h2>
             <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              Engineered for independent developers, agencies, startups and enterprises.
+              Trusted by developers, agencies, startups, and global enterprises.
             </p>
           </div>
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -330,10 +331,10 @@ export default function HomePage() {
         <div className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:px-8 space-y-8">
           <div className="space-y-2 text-center">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[#3978F6] dark:text-[#55A6FF]">
-              Architecture &amp; Operations FAQ
+              Cloud VPS FAQ
             </h2>
             <p className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
-              Clear answers on control-plane separation, security and billing.
+              Clear answers on provisioning, SSH/RDP access, security, and billing.
             </p>
           </div>
           <TechnicalFaqAccordion />
@@ -345,10 +346,10 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-16 sm:px-6 lg:flex-row lg:items-center lg:px-8">
           <div className="space-y-2">
             <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              Build on infrastructure that grows with you.
+              Launch your dedicated Cloud VPS today.
             </h2>
             <p className="text-sm text-slate-600 dark:text-[#A8B3C5]">
-              Estimate your workload in USD, explore the REST API documentation or launch your first workspace.
+              Compare Linux &amp; Windows Server monthly USD tiers, explore global regions, or create your account in under a minute.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -357,7 +358,7 @@ export default function HomePage() {
             </Link>
             <OpenAssistantButton variant="secondary" size="lg" label="Ask Orbito" />
             <Link href="/pricing">
-              <Button variant="outline" size="lg">Open USD Estimator</Button>
+              <Button variant="outline" size="lg">View VPS Pricing</Button>
             </Link>
             <Link href="/contact-sales">
               <Button variant="outline" size="lg">Contact Sales</Button>

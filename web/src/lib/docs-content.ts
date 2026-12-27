@@ -9,51 +9,51 @@ export interface DocPageData {
   snippets?: { title: string; items: CodeSnippet[] };
 }
 
-function multiLangProvision(provider: string, name: string, region: string, plan: string): CodeSnippet[] {
+function multiLangVpsOrder(label: string, planCode: string, osCode: string, region: string): CodeSnippet[] {
   return [
     {
       language: 'javascript',
       label: 'JavaScript',
-      code: `const res = await fetch("https://api.databaseorbit.com/v1/databases", {
+      code: `const res = await fetch("https://api.databaseorbit.com/v1/vps", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
-    "X-API-Key": process.env.CLOUDBASE_API_KEY,
-    "Idempotency-Key": "deploy-${name}-01"
+    "X-API-Key": process.env.DATABASE_ORBIT_API_KEY
   },
   body: JSON.stringify({
-    provider: "${provider}",
-    name: "${name}",
+    label: "${label}",
+    planCode: "${planCode}",
+    osCode: "${osCode}",
     region: "${region}",
-    plan: "${plan}"
+    username: "administrator"
   })
 });
 const { data } = await res.json();
-console.log("Job:", data.job.id, "Status:", data.instance.status);`,
+console.log("Server ID:", data.id, "Status:", data.status);`,
     },
     {
       language: 'typescript',
       label: 'TypeScript',
-      code: `interface ProvisionResponse {
-  data: { instance: { id: string; status: string }; job: { id: string } };
+      code: `interface VpsOrderResponse {
+  data: { id: string; label: string; status: string; mainIp: string | null };
 }
 
-const res = await fetch("https://api.databaseorbit.com/v1/databases", {
+const res = await fetch("https://api.databaseorbit.com/v1/vps", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
-    "X-API-Key": process.env.CLOUDBASE_API_KEY ?? "",
-    "Idempotency-Key": "deploy-${name}-01",
+    "X-API-Key": process.env.DATABASE_ORBIT_API_KEY ?? "",
   },
   body: JSON.stringify({
-    provider: "${provider}",
-    name: "${name}",
+    label: "${label}",
+    planCode: "${planCode}",
+    osCode: "${osCode}",
     region: "${region}",
-    plan: "${plan}",
+    username: "administrator",
   }),
 });
-const payload: ProvisionResponse = await res.json();
-console.log(payload.data.job.id);`,
+const payload: VpsOrderResponse = await res.json();
+console.log(payload.data.id, payload.data.status);`,
     },
     {
       language: 'python',
@@ -61,45 +61,45 @@ console.log(payload.data.job.id);`,
       code: `import os, requests
 
 response = requests.post(
-    "https://api.databaseorbit.com/v1/databases",
+    "https://api.databaseorbit.com/v1/vps",
     headers={
-        "X-API-Key": os.environ["CLOUDBASE_API_KEY"],
-        "Idempotency-Key": "deploy-${name}-01",
+        "X-API-Key": os.environ["DATABASE_ORBIT_API_KEY"],
     },
     json={
-        "provider": "${provider}",
-        "name": "${name}",
+        "label": "${label}",
+        "planCode": "${planCode}",
+        "osCode": "${osCode}",
         "region": "${region}",
-        "plan": "${plan}",
+        "username": "administrator",
     },
     timeout=15,
 )
 response.raise_for_status()
 data = response.json()["data"]
-print(data["job"]["id"], data["instance"]["status"])`,
+print(data["id"], data["status"])`,
     },
     {
       language: 'php',
       label: 'PHP',
       code: `<?php
-$ch = curl_init("https://api.databaseorbit.com/v1/databases");
+$ch = curl_init("https://api.databaseorbit.com/v1/vps");
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
         "Content-Type: application/json",
-        "X-API-Key: " . getenv("CLOUDBASE_API_KEY"),
-        "Idempotency-Key: deploy-${name}-01",
+        "X-API-Key: " . getenv("DATABASE_ORBIT_API_KEY"),
     ],
     CURLOPT_POSTFIELDS => json_encode([
-        "provider" => "${provider}",
-        "name" => "${name}",
+        "label" => "${label}",
+        "planCode" => "${planCode}",
+        "osCode" => "${osCode}",
         "region" => "${region}",
-        "plan" => "${plan}",
+        "username" => "administrator",
     ]),
 ]);
 $result = json_decode(curl_exec($ch), true);
-echo $result["data"]["job"]["id"] . PHP_EOL;`,
+echo $result["data"]["id"] . PHP_EOL;`,
     },
   ];
 }
@@ -109,19 +109,19 @@ export const DOC_PAGES: DocPageData[] = [
     slug: 'introduction',
     section: 'Fundamentals',
     title: 'Introduction',
-    summary: 'Architectural overview of Database Orbit’s multi-provider control plane and isolated external data planes.',
+    summary: 'Overview of Database Orbit’s automated Linux & Windows Cloud VPS control plane.',
     body: [
       {
-        heading: 'Control Plane vs External Data Plane',
+        heading: 'Automated Cloud VPS Platform',
         paragraphs: [
-          'Database Orbit separates infrastructure orchestration from isolated database runtimes. The Database Orbit control plane manages authentication, organization workspaces, RBAC, USD subscriptions and PDF invoicing, usage metering, idempotent provisioning jobs and audit logs.',
-          'Dedicated Database Orbit Cloud nodes run isolated PostgreSQL 16, MySQL 8.0 and MongoDB 7 instances with persistent storage volumes, live telemetry and verified compressed backups.',
+          'Database Orbit provides a unified control plane for launching, securing, operating, and billing dedicated Linux and licensed Windows Server Cloud VPS instances across global data centers.',
+          'Every Cloud VPS ships with dedicated vCPU cores (4 to 16 cores), up to 64 GB RAM, up to 1,800 GB fast SSD storage, unmetered network port speeds up to 900 Mbps, a dedicated public IPv4 address, custom login credentials, and flat monthly USD billing.',
         ],
       },
       {
-        heading: 'Honest Capability Enforcement',
+        heading: 'Control Plane Security & Transparency',
         paragraphs: [
-          'Every provider adapter registers an explicit capability manifest. Database Orbit validates every API request against the selected provider’s actual capabilities and never claims a deployment or backup succeeded before the provider confirms completion.',
+          'Server credentials and MFA secrets are encrypted at rest with AES-256-GCM. Company teams collaborate via isolated workspaces with role-based access control, email-invite password onboarding, scoped API keys, and immutable audit logs.',
         ],
       },
     ],
@@ -130,39 +130,42 @@ export const DOC_PAGES: DocPageData[] = [
     slug: 'getting-started',
     section: 'Fundamentals',
     title: 'Getting Started',
-    summary: 'Create an account, activate a subscription, generate a scoped API key and request your first database deployment.',
+    summary: 'Create an account, deploy your first Linux or Windows Cloud VPS, and connect via SSH or RDP.',
     body: [
       {
-        heading: 'Step-by-Step Workflow',
-        paragraphs: ['Follow these steps to provision infrastructure through the console or Developer API:'],
+        heading: 'Step-by-Step Deployment Guide',
+        paragraphs: ['Launch your first dedicated Cloud VPS in just a few minutes:'],
         bullets: [
-          '1. Register an account via /auth/sign-up or POST /v1/auth/register.',
-          '2. Enable an active USD subscription in Billing (/dashboard/billing).',
-          '3. Confirm an enabled, configured provider via GET /v1/providers.',
-          '4. Create a scoped API key in /dashboard/api-keys with databases:read and databases:write.',
-          '5. Submit POST /v1/databases with an Idempotency-Key header and poll GET /v1/provisioning/jobs/:id.',
+          '1. Register and verify your email address at /auth/sign-up.',
+          '2. Open Dashboard → Servers (VPS) → Deploy Cloud VPS (/dashboard/vps/new).',
+          '3. Select your Cloud VPS tier (Cloud Core 4 up to Cloud Ultra 16), operating system (Linux or Windows Server), and global data center region.',
+          '4. Set your custom login username (default: administrator) and strong password, or generate one automatically.',
+          '5. Complete encrypted USD card checkout. Once running, copy your dedicated IPv4 address and connect via SSH (port 22) or Windows RDP (port 3389).',
         ],
       },
     ],
-    snippets: { title: 'Provision a Database', items: multiLangProvision('orbit-cloud', 'production-database', 'us-central', 'growth') },
+    snippets: {
+      title: 'Deploy a Linux Cloud VPS via API',
+      items: multiLangVpsOrder('prod-web-01', 'vps-core-16', 'ubuntu-24.04', 'us-east'),
+    },
   },
   {
     slug: 'authentication',
     section: 'Fundamentals',
     title: 'Authentication',
-    summary: 'Authenticate using session Bearer tokens (with TOTP MFA support) or scoped organization API keys.',
+    summary: 'Authenticate using session Bearer tokens (with Google Authenticator MFA) or scoped organization API keys.',
     body: [
       {
         heading: 'Session Authentication & Refresh Rotation',
         paragraphs: [
-          'Browser and interactive clients authenticate via POST /v1/auth/login. Short-lived HS256 access tokens are passed in Authorization: Bearer <token>, while opaque refresh tokens rotate on every POST /v1/auth/refresh call.',
-          'Accounts with MFA enabled receive { mfaRequired: true, mfaChallenge } and must complete login with a 6-digit TOTP code or single-use recovery code.',
+          'Browser and interactive clients authenticate via POST /v1/auth/login. Short-lived HS256 access tokens are passed in Authorization: Bearer <token>, while httpOnly refresh tokens rotate automatically via POST /v1/auth/refresh.',
+          'Accounts with Google Authenticator MFA enabled receive { mfaRequired: true, mfaChallenge } and complete login with a 6-digit TOTP code or single-use recovery code.',
         ],
       },
       {
-        heading: 'Tenant Context',
+        heading: 'Organization Workspace Isolation',
         paragraphs: [
-          'Session requests targeting organization resources include X-Organization-Id: <orgId>. API keys are permanently bound to a single organization and automatically enforce tenant isolation.',
+          'Session requests targeting organization servers include X-Organization-Id: <orgId>. Scoped API keys are permanently bound to one organization and enforce strict tenant isolation.',
         ],
       },
     ],
@@ -175,7 +178,7 @@ export const DOC_PAGES: DocPageData[] = [
           code: `const res = await fetch("https://api.databaseorbit.com/v1/auth/login", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ email: "dev@company.com", password: process.env.CB_PASSWORD })
+  body: JSON.stringify({ email: "dev@company.com", password: process.env.DBO_PASSWORD })
 });
 const { data } = await res.json();`,
         },
@@ -185,7 +188,7 @@ const { data } = await res.json();`,
           code: `const res = await fetch("https://api.databaseorbit.com/v1/auth/login", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ email: "dev@company.com", password: process.env.CB_PASSWORD }),
+  body: JSON.stringify({ email: "dev@company.com", password: process.env.DBO_PASSWORD }),
 });
 const { data }: { data: { accessToken: string } } = await res.json();`,
         },
@@ -195,7 +198,7 @@ const { data }: { data: { accessToken: string } } = await res.json();`,
           code: `import os, requests
 res = requests.post(
     "https://api.databaseorbit.com/v1/auth/login",
-    json={"email": "dev@company.com", "password": os.environ["CB_PASSWORD"]},
+    json={"email": "dev@company.com", "password": os.environ["DBO_PASSWORD"]},
 )
 token = res.json()["data"]["accessToken"]`,
         },
@@ -208,7 +211,7 @@ curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
-    CURLOPT_POSTFIELDS => json_encode(["email" => "dev@company.com", "password" => getenv("CB_PASSWORD")]),
+    CURLOPT_POSTFIELDS => json_encode(["email" => "dev@company.com", "password" => getenv("DBO_PASSWORD")]),
 ]);
 $token = json_decode(curl_exec($ch), true)["data"]["accessToken"];`,
         },
@@ -219,55 +222,55 @@ $token = json_decode(curl_exec($ch), true)["data"]["accessToken"];`,
     slug: 'api-reference',
     section: 'Developer API',
     title: 'API Reference',
-    summary: 'Base URL, response envelopes, pagination, rate limiting and core endpoints.',
+    summary: 'Base URL, response envelopes, rate limiting, and core Cloud VPS REST endpoints.',
     body: [
       {
         heading: 'Base URL & Envelope',
         paragraphs: [
-          'The configurable production base URL follows https://api.<your-domain>/v1. Every response returns { data, meta: { requestId, pagination? } } and errors return { error: { code, message, details? }, meta: { requestId } }.',
-          'Interactive OpenAPI / Swagger documentation is served directly from the API server at /docs.',
+          'The production API base URL is https://api.databaseorbit.com/v1. Every response returns { data, meta: { requestId } } and errors return { error: { code, message, details? }, meta: { requestId } }.',
         ],
       },
       {
-        heading: 'Core Endpoints',
-        paragraphs: ['All endpoints enforce authentication, rate limiting, input validation and tenant isolation:'],
+        heading: 'Core Cloud VPS Endpoints',
+        paragraphs: ['All endpoints enforce authentication, rate limiting, input validation, and workspace isolation:'],
         bullets: [
-          'POST /v1/auth/register · POST /v1/auth/login · POST /v1/auth/refresh',
-          'GET /v1/databases · POST /v1/databases · GET /v1/databases/:id · PATCH /v1/databases/:id · DELETE /v1/databases/:id',
-          'GET /v1/providers · GET /v1/providers/:code',
-          'GET /v1/databases/:id/backups · POST /v1/databases/:id/backups · POST /v1/databases/:id/backups/:backupId/restore',
-          'GET /v1/usage · GET /v1/usage/summary',
-          'GET /v1/billing/subscription · GET /v1/billing/invoices',
+          'GET /v1/vps/catalog — Live Cloud VPS plans, Linux/Windows OS images, and regions',
+          'GET /v1/vps — List all Cloud VPS instances in your workspace',
+          'GET /v1/vps/:id — Inspect live server state, specs, IPv4, and renewal date',
+          'GET /v1/vps/:id/credentials — Audited retrieval of encrypted SSH/RDP credentials',
+          'POST /v1/vps/:id/actions — Execute start, stop, reboot, or reinstall OS',
+          'PATCH /v1/vps/:id — Rename server label or toggle monthly auto-renewal',
+          'GET /v1/billing/invoices — List paid USD invoices and download PDF receipts',
         ],
       },
     ],
     snippets: {
-      title: 'List Deployments',
+      title: 'List Cloud VPS Servers',
       items: [
         {
           language: 'javascript',
           label: 'JavaScript',
-          code: `const res = await fetch("https://api.databaseorbit.com/v1/databases?page=1&limit=20", {
+          code: `const res = await fetch("https://api.databaseorbit.com/v1/vps", {
   method: "GET",
   headers: {
     "Accept": "application/json",
-    "X-API-Key": process.env.CLOUDBASE_API_KEY
+    "X-API-Key": process.env.DATABASE_ORBIT_API_KEY
   }
 });
-const { data, meta } = await res.json();
-console.log(data, meta.pagination);`,
+const { data } = await res.json();
+console.log(data);`,
         },
         {
           language: 'typescript',
           label: 'TypeScript',
-          code: `const res = await fetch("https://api.databaseorbit.com/v1/databases?page=1&limit=20", {
+          code: `const res = await fetch("https://api.databaseorbit.com/v1/vps", {
   method: "GET",
   headers: {
     Accept: "application/json",
-    "X-API-Key": process.env.CLOUDBASE_API_KEY ?? "",
+    "X-API-Key": process.env.DATABASE_ORBIT_API_KEY ?? "",
   },
 });
-const { data, meta }: { data: Array<{ id: string; name: string; status: string }>; meta: { requestId: string } } = await res.json();`,
+const { data }: { data: Array<{ id: string; label: string; status: string; mainIp: string | null }> } = await res.json();`,
         },
         {
           language: 'python',
@@ -275,23 +278,21 @@ const { data, meta }: { data: Array<{ id: string; name: string; status: string }
           code: `import os, requests
 
 res = requests.get(
-    "https://api.databaseorbit.com/v1/databases",
-    params={"page": 1, "limit": 20},
-    headers={"X-API-Key": os.environ["CLOUDBASE_API_KEY"]},
+    "https://api.databaseorbit.com/v1/vps",
+    headers={"X-API-Key": os.environ["DATABASE_ORBIT_API_KEY"]},
 )
-payload = res.json()
-print(payload["data"])`,
+print(res.json()["data"])`,
         },
         {
           language: 'php',
           label: 'PHP',
           code: `<?php
-$ch = curl_init("https://api.databaseorbit.com/v1/databases?page=1&limit=20");
+$ch = curl_init("https://api.databaseorbit.com/v1/vps");
 curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_HTTPHEADER => [
         "Accept: application/json",
-        "X-API-Key: " . getenv("CLOUDBASE_API_KEY"),
+        "X-API-Key: " . getenv("DATABASE_ORBIT_API_KEY"),
     ],
 ]);
 $response = json_decode(curl_exec($ch), true);
@@ -301,125 +302,123 @@ print_r($response["data"]);`,
     },
   },
   {
-    slug: 'mongodb-integration',
-    section: 'Engines',
-    title: 'MongoDB 7 Guide',
-    summary: 'Provision and operate isolated MongoDB 7 instances on Database Orbit Cloud.',
+    slug: 'linux-vps-guide',
+    section: 'Cloud VPS',
+    title: 'Linux Cloud VPS & SSH Guide',
+    summary: 'Deploy Ubuntu, Debian, Rocky Linux, or AlmaLinux servers and connect via SSH.',
     body: [
       {
-        heading: 'Dedicated MongoDB 7 Architecture',
+        heading: 'Connecting via SSH',
         paragraphs: [
-          'Database Orbit provisions isolated MongoDB 7 instances with dedicated persistent volumes, per-tier CPU/RAM limits, and encrypted admin credentials stored via AES-256-GCM.',
-          'Manage additional database users, rotate passwords live, monitor container telemetry, and trigger compressed mongodump backups and restores via the console or /v1/databases endpoints.',
-        ],
-      },
-    ],
-    snippets: { title: 'Create a MongoDB 7 Deployment', items: multiLangProvision('orbit-cloud', 'orders-mongodb', 'us-central', 'growth') },
-  },
-  {
-    slug: 'postgresql-integration',
-    section: 'Engines',
-    title: 'PostgreSQL & MySQL Guide',
-    summary: 'Managed PostgreSQL 16 and MySQL 8.0 instances on Database Orbit Cloud.',
-    body: [
-      {
-        heading: 'PostgreSQL 16 & MySQL 8.0',
-        paragraphs: [
-          'Launch dedicated PostgreSQL 16 or MySQL 8.0 instances with engine readiness verification, scoped database users, live CPU/RAM/disk metrics, and compressed pg_dump / mysqldump snapshots.',
-        ],
-      },
-    ],
-    snippets: { title: 'Create a PostgreSQL Deployment', items: multiLangProvision('orbit-cloud', 'core-postgres', 'us-central', 'growth') },
-  },
-  {
-    slug: 'storage-integration',
-    section: 'Storage',
-    title: 'Storage Integration',
-    summary: 'S3-compatible object storage with presigned access URLs.',
-    body: [
-      {
-        heading: 'Bucket Isolation & Presigned URLs',
-        paragraphs: [
-          'Database Orbit prefixes every bucket with an organization identifier to guarantee namespace isolation. Clients request short-lived presigned PUT/GET URLs (capped at 1 hour) without ever receiving raw storage credentials.',
+          'Linux Cloud VPS instances typically boot in 1–5 minutes with SSH enabled on port 22 and your custom username (default: administrator) configured with sudo privileges.',
+          'Open any server in Dashboard → Servers (VPS), click Reveal Credentials to copy your password, and connect with ssh administrator@<your-server-ip>.',
         ],
       },
     ],
     snippets: {
-      title: 'Request Presigned Upload URL',
+      title: 'Order a Linux Cloud VPS',
+      items: multiLangVpsOrder('api-ubuntu-01', 'vps-core-16', 'ubuntu-24.04', 'us-east'),
+    },
+  },
+  {
+    slug: 'windows-vps-guide',
+    section: 'Cloud VPS',
+    title: 'Windows Server VPS & RDP Guide',
+    summary: 'Deploy licensed Windows Server 2022 & 2025 instances and connect via Remote Desktop (RDP).',
+    body: [
+      {
+        heading: 'Connecting via Windows Remote Desktop (RDP)',
+        paragraphs: [
+          'Windows Server Cloud VPS instances include the Windows Server Standard license and complete setup in 5–15 minutes.',
+          'Open Remote Desktop Connection on Windows (mstsc) or Windows App on macOS/iOS/Android, enter your dedicated IPv4 address (port 3389), and sign in with your chosen Administrator username and password.',
+        ],
+      },
+    ],
+    snippets: {
+      title: 'Order a Windows Server Cloud VPS',
+      items: multiLangVpsOrder('erp-windows-01', 'vps-pro-16', 'windows-2025', 'eu-central'),
+    },
+  },
+  {
+    slug: 'power-and-reinstall',
+    section: 'Operations',
+    title: 'Power Controls & OS Reinstall',
+    summary: 'Start, stop, reboot, or cleanly reinstall any Linux or Windows Cloud VPS.',
+    body: [
+      {
+        heading: 'Self-Service Server Lifecycle',
+        paragraphs: [
+          'Trigger Start, Stop, Reboot, or Reinstall OS directly from your server console or via POST /v1/vps/:id/actions.',
+          'When reinstalling, you can keep or change your login username and password; new credentials are encrypted with AES-256-GCM and stored in your server console.',
+        ],
+      },
+    ],
+    snippets: {
+      title: 'Reboot a Cloud VPS via API',
       items: [
         {
           language: 'javascript',
           label: 'JavaScript',
-          code: `const res = await fetch("https://api.databaseorbit.com/v1/storage/buckets/BUCKET_ID/upload-url", {
+          code: `const res = await fetch("https://api.databaseorbit.com/v1/vps/SERVER_ID/actions", {
   method: "POST",
-  headers: { "Content-Type": "application/json", "X-API-Key": process.env.CLOUDBASE_API_KEY },
-  body: JSON.stringify({ key: "exports/report.csv", contentType: "text/csv" })
+  headers: {
+    "Content-Type": "application/json",
+    "X-API-Key": process.env.DATABASE_ORBIT_API_KEY
+  },
+  body: JSON.stringify({ action: "reboot" })
 });
-const { data } = await res.json();
-// PUT binary file directly to data.url`,
+const { data } = await res.json();`,
         },
         {
           language: 'typescript',
           label: 'TypeScript',
-          code: `const res = await fetch("https://api.databaseorbit.com/v1/storage/buckets/BUCKET_ID/upload-url", {
+          code: `const res = await fetch("https://api.databaseorbit.com/v1/vps/SERVER_ID/actions", {
   method: "POST",
-  headers: { "Content-Type": "application/json", "X-API-Key": process.env.CLOUDBASE_API_KEY ?? "" },
-  body: JSON.stringify({ key: "exports/report.csv", contentType: "text/csv" }),
+  headers: {
+    "Content-Type": "application/json",
+    "X-API-Key": process.env.DATABASE_ORBIT_API_KEY ?? "",
+  },
+  body: JSON.stringify({ action: "reboot" }),
 });
-const { data }: { data: { url: string; expiresIn: number } } = await res.json();`,
+const { data }: { data: { status: string } } = await res.json();`,
         },
         {
           language: 'python',
           label: 'Python',
           code: `import os, requests
 res = requests.post(
-    "https://api.databaseorbit.com/v1/storage/buckets/BUCKET_ID/upload-url",
-    headers={"X-API-Key": os.environ["CLOUDBASE_API_KEY"]},
-    json={"key": "exports/report.csv", "contentType": "text/csv"},
+    "https://api.databaseorbit.com/v1/vps/SERVER_ID/actions",
+    headers={"X-API-Key": os.environ["DATABASE_ORBIT_API_KEY"]},
+    json={"action": "reboot"},
 )
-upload_url = res.json()["data"]["url"]`,
+print(res.json()["data"])`,
         },
         {
           language: 'php',
           label: 'PHP',
           code: `<?php
-$ch = curl_init("https://api.databaseorbit.com/v1/storage/buckets/BUCKET_ID/upload-url");
+$ch = curl_init("https://api.databaseorbit.com/v1/vps/SERVER_ID/actions");
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_HTTPHEADER => ["Content-Type: application/json", "X-API-Key: " . getenv("CLOUDBASE_API_KEY")],
-    CURLOPT_POSTFIELDS => json_encode(["key" => "exports/report.csv", "contentType" => "text/csv"]),
+    CURLOPT_HTTPHEADER => ["Content-Type: application/json", "X-API-Key: " . getenv("DATABASE_ORBIT_API_KEY")],
+    CURLOPT_POSTFIELDS => json_encode(["action" => "reboot"]),
 ]);
-$url = json_decode(curl_exec($ch), true)["data"]["url"];`,
+echo curl_exec($ch);`,
         },
       ],
     },
   },
   {
-    slug: 'database-provisioning',
-    section: 'Operations',
-    title: 'Database Provisioning',
-    summary: 'Lifecycle states, BullMQ asynchronous execution, idempotency and reconciliation.',
-    body: [
-      {
-        heading: 'Job States & Idempotency',
-        paragraphs: [
-          'Provisioning jobs move through PENDING, QUEUED, PROVISIONING, ACTIVE, UPDATING, DELETING, FAILED and SUSPENDED. Supply an Idempotency-Key header so retried API calls collapse safely into the original job.',
-          'Database Orbit polls the external provider until it confirms readiness and periodically reconciles records against provider state.',
-        ],
-      },
-    ],
-  },
-  {
     slug: 'connection-management',
     section: 'Operations',
-    title: 'Connection Management',
-    summary: 'Retrieve connection metadata, manage database users and rotate credentials safely.',
+    title: 'Credentials & SSH/RDP Access',
+    summary: 'Retrieve encrypted server credentials and enforce audited access.',
     body: [
       {
-        heading: 'Zero Credential Leakage',
+        heading: 'AES-256-GCM Credential Vault',
         paragraphs: [
-          'GET /v1/databases/:id/connection returns hostnames, ports and credential-free URIs. Newly created database user passwords and rotated passwords are returned exactly once at creation/rotation time.',
+          'GET /v1/vps/:id/credentials returns your server IPv4 address, port (22 for SSH, 3389 for RDP), username, decrypted password, and ready-to-paste connection command. Every reveal is recorded in your workspace audit log.',
         ],
       },
     ],
@@ -428,16 +427,16 @@ $url = json_decode(curl_exec($ch), true)["data"]["url"];`,
     slug: 'api-keys',
     section: 'Operations',
     title: 'API Keys',
-    summary: 'Issue least-privilege scoped API keys for CI/CD and backend automation.',
+    summary: 'Issue least-privilege Cloud VPS API keys for CI/CD and server automation.',
     body: [
       {
-        heading: 'Permission Scopes',
-        paragraphs: ['API keys are hashed with SHA-256 and never displayed again after initial creation. Available scopes:'],
+        heading: 'Cloud VPS API Permissions',
+        paragraphs: ['API keys are hashed with SHA-256 and shown once at creation in /dashboard/api-keys. Available permissions:'],
         bullets: [
-          'databases:read, databases:write, databases:delete',
-          'backups:read, backups:write',
-          'storage:read, storage:write',
-          'usage:read, billing:read, providers:read',
+          'Read Cloud Servers — list servers, live status, specs, and IPv4 addresses',
+          'Manage Power & Reinstall — start, stop, reboot, rename, or reinstall OS',
+          'Read & Manage Snapshots — view and trigger snapshots',
+          'Read Billing & Invoices — read billing schedules and PDF invoices',
         ],
       },
     ],
@@ -445,13 +444,13 @@ $url = json_decode(curl_exec($ch), true)["data"]["url"];`,
   {
     slug: 'usage-and-billing',
     section: 'Operations',
-    title: 'Usage and Billing',
-    summary: 'USD subscriptions, idempotent metering, budget limits and estimated vs finalized charges.',
+    title: 'Billing & PDF Invoices',
+    summary: 'Flat monthly USD Cloud VPS billing, saved cards, auto-renewal, and PDF receipts.',
     body: [
       {
-        heading: 'Billing Ledger & Reconciliation',
+        heading: 'Predictable Monthly USD Billing',
         paragraphs: [
-          'Estimated mid-period usage is displayed separately from finalized invoice charges. Metering writes deterministic idempotency keys per resource and hour to prevent double charging.',
+          'Every Cloud VPS plan is billed at a flat monthly USD rate via PCI-DSS encrypted card checkout. Manage saved cards, set your invoice receipt email, and inspect upcoming server renewal dates in Dashboard → Payment Settings.',
         ],
       },
     ],
@@ -460,17 +459,17 @@ $url = json_decode(curl_exec($ch), true)["data"]["url"];`,
     slug: 'error-handling',
     section: 'Developer API',
     title: 'Error Handling',
-    summary: 'Structured error codes, HTTP statuses and request ID tracing.',
+    summary: 'Structured error codes, HTTP statuses, and request ID tracing.',
     body: [
       {
         heading: 'Error Envelope & Standard Codes',
-        paragraphs: ['Every error includes an X-Request-Id header and meta.requestId for support diagnostics:'],
+        paragraphs: ['Every error includes an X-Request-Id header and meta.requestId for fast support diagnostics:'],
         bullets: [
-          'VALIDATION_FAILED (400) — invalid payload or missing destructive confirmation',
+          'VALIDATION_FAILED (400) — invalid payload, username/password policy, or missing confirmation',
           'UNAUTHENTICATED (401) — expired token or revoked API key',
-          'PAYMENT_REQUIRED / PLAN_LIMIT_REACHED (402) — active subscription or quota required',
-          'FORBIDDEN (403) — insufficient role, scope or cross-tenant access attempt',
-          'PROVIDER_UNCONFIGURED / CAPABILITY_UNSUPPORTED (409) — provider awaiting credentials or unsupported operation',
+          'PAYMENT_REQUIRED (402) — payment verification required before provisioning',
+          'FORBIDDEN (403) — insufficient workspace role, API scope, or cross-tenant attempt',
+          'NOT_FOUND (404) — Cloud VPS instance or invoice not found in active workspace',
           'RATE_LIMITED (429) — request throttle exceeded',
         ],
       },
@@ -479,13 +478,13 @@ $url = json_decode(curl_exec($ch), true)["data"]["url"];`,
   {
     slug: 'webhooks',
     section: 'Developer API',
-    title: 'Webhooks',
-    summary: 'Cryptographically verified payment webhooks, server-side charge verification, PDF invoices and idempotent deduplication.',
+    title: 'Billing Webhooks & Verification',
+    summary: 'Cryptographically verified payment webhooks, server-side capture confirmation, and PDF invoices.',
     body: [
       {
-        heading: 'Verified Payment State Transitions',
+        heading: 'Server-Side Payment Verification',
         paragraphs: [
-          'Database Orbit never trusts frontend checkout state as proof of payment. Every card capture and webhook event is verified cryptographically server-side, deduplicated via a unique WebhookEvent record, posted to an immutable USD billing ledger, and accompanied by a downloadable PDF invoice delivered automatically to your billing email.',
+          'Database Orbit never trusts client browser redirects as proof of payment. Every card capture and renewal event is verified cryptographically server-side, deduplicated via unique webhook tracking, recorded in the USD billing ledger, and paired with an official PDF invoice emailed automatically.',
         ],
       },
     ],
@@ -494,16 +493,19 @@ $url = json_decode(curl_exec($ch), true)["data"]["url"];`,
     slug: 'sdk-guides',
     section: 'Developer API',
     title: 'SDK Guides',
-    summary: 'Idiomatic client integration patterns in JavaScript, TypeScript, Python and PHP.',
+    summary: 'Idiomatic Cloud VPS API integration patterns in JavaScript, TypeScript, Python, and PHP.',
     body: [
       {
         heading: 'Recommended Client Patterns',
         paragraphs: [
-          'Always attach an Idempotency-Key on mutating requests, handle 429/503 responses with exponential backoff, store API keys in a dedicated secret manager and poll GET /v1/provisioning/jobs/:id rather than assuming immediate readiness.',
+          'Store your Database Orbit API key in a secret manager, handle 429/503 responses with exponential backoff, and poll GET /v1/vps/:id until status transitions from PROVISIONING to ACTIVE before connecting over SSH or RDP.',
         ],
       },
     ],
-    snippets: { title: 'Poll Job Readiness', items: multiLangProvision('aws-rds', 'ledger-postgres', 'us-east', 'business') },
+    snippets: {
+      title: 'Create & Track a Cloud VPS',
+      items: multiLangVpsOrder('worker-node-01', 'vps-ultra-16', 'ubuntu-24.04', 'us-east'),
+    },
   },
 ];
 

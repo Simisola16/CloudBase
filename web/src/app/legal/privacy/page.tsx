@@ -18,10 +18,11 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">2. Isolation of Control Plane &amp; Customer Data</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">2. Isolation of Control Plane &amp; Customer Servers</h2>
           <p>
-            Customer application data stored inside managed databases resides in isolated per-instance volumes provisioned
-            on Database Orbit Cloud. Database Orbit does not inspect application records stored in customer databases.
+            Customer files, operating systems, and workloads hosted on Cloud VPS servers reside on isolated virtual server
+            volumes allocated exclusively to your workspace. Database Orbit does not inspect files or application records
+            stored inside your Cloud VPS instances.
           </p>
         </section>
 

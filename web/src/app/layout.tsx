@@ -5,11 +5,11 @@ import { AppProviders } from '../components/providers';
 export const metadata: Metadata = {
   metadataBase: new URL('https://databaseorbit.com'),
   title: {
-    default: 'Database Orbit — Managed Cloud Database Infrastructure',
+    default: 'Database Orbit — Linux & Windows Cloud VPS Hosting',
     template: '%s | Database Orbit',
   },
   description:
-    'Power your applications with secure, scalable and fully managed PostgreSQL, MySQL and MongoDB database infrastructure on Database Orbit Cloud.',
+    'Deploy dedicated Linux and licensed Windows Server Cloud VPS instances with custom login credentials, dedicated IPv4, global data centers, and flat monthly USD billing.',
   openGraph: {
     siteName: 'Database Orbit',
     url: 'https://databaseorbit.com',
