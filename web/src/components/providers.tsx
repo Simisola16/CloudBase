@@ -16,6 +16,7 @@ import {
 } from '../lib/api-client';
 import { CommandPalette } from './command-palette';
 import { ChatAssistant } from './chat-assistant';
+import { CookieConsentBanner } from './cookie-consent';
 import { PresenceTracker } from './presence-tracker';
 import { NotificationsProvider } from './notification-bell';
 
@@ -380,6 +381,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 isAdmin={Boolean(user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role))}
               />
               <ChatAssistant openExternal={chatOpen} onOpenChange={setChatOpen} />
+              <CookieConsentBanner />
               <PresenceTracker />
             </ToastProvider>
           </NotificationsProvider>

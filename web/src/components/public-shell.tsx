@@ -23,6 +23,7 @@ import {
 import { Button, CloudbaseLogo } from '@cloudbase/ui';
 import { useAuth, useCommandPalette, useTheme } from './providers';
 import { NotificationBell, useNotifications } from './notification-bell';
+import { openCookiePreferences } from './cookie-consent';
 
 const PRODUCT_LINKS = [
   { href: '/vps', label: 'Database Orbit VPS Hosting', desc: 'Linux & Windows cloud servers, deployed in minutes', icon: Cloud },
@@ -381,6 +382,11 @@ export function PublicFooter() {
               <li><Link href="/contact-sales" className="hover:text-[#3978F6]">Contact Sales</Link></li>
               <li><Link href="/legal/privacy" className="hover:text-[#3978F6]">Privacy Policy</Link></li>
               <li><Link href="/legal/terms" className="hover:text-[#3978F6]">Terms of Service</Link></li>
+              <li>
+                <button type="button" onClick={openCookiePreferences} className="hover:text-[#3978F6]">
+                  Cookie Preferences
+                </button>
+              </li>
             </ul>
           </div>
         </div>
