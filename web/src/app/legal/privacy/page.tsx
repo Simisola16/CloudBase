@@ -6,7 +6,7 @@ export default function PrivacyPolicyPage() {
     <PublicShell>
       <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8 space-y-6 text-sm leading-relaxed text-slate-700 dark:text-[#A8B3C5]">
         <h1 className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Privacy Policy</h1>
-        <p className="text-xs text-slate-500">Effective Date: {new Date().getFullYear()}</p>
+        <p className="text-xs text-slate-500">Effective Date: 2019</p>
 
         <section className="space-y-2">
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">1. Information We Collect</h2>
