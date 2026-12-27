@@ -47,6 +47,7 @@ import {
 import { useAuth } from '../../../../components/providers';
 import { apiRequest } from '../../../../lib/api-client';
 import {
+  VPS_BACKUP_ADDON_PRICE_CENTS,
   formatBandwidth,
   formatRam,
   formatStorage,
@@ -120,6 +121,7 @@ export default function DeployVpsPage() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [osFamily, setOsFamily] = useState<VpsOsFamily>('LINUX');
   const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
+  const [includeBackup, setIncludeBackup] = useState<boolean>(false);
   const [selectedPlanCode, setSelectedPlanCode] = useState<string>('');
   const [selectedOsCode, setSelectedOsCode] = useState<string>('');
   const [selectedRegionCode, setSelectedRegionCode] = useState<string>('');
@@ -310,8 +312,11 @@ export default function DeployVpsPage() {
     return selectedPlan.monthlyPriceCents;
   }, [selectedPlan, osFamily]);
 
-  const yearlyPriceCents = activePriceCents * 12;
-  const dueTodayCents = billingCycle === 'ANNUAL' ? yearlyPriceCents : activePriceCents;
+  const backupMonthlyCents = includeBackup ? VPS_BACKUP_ADDON_PRICE_CENTS : 0;
+  const backupCycleCents = billingCycle === 'ANNUAL' ? backupMonthlyCents * 12 : backupMonthlyCents;
+  const combinedMonthlyCents = activePriceCents + backupMonthlyCents;
+  const yearlyPriceCents = combinedMonthlyCents * 12;
+  const dueTodayCents = billingCycle === 'ANNUAL' ? yearlyPriceCents : combinedMonthlyCents;
 
   const normalizedUsername = adminUsername.trim().toLowerCase() || 'administrator';
   const usernameValid = /^[a-z][a-z0-9_-]{2,31}$/.test(normalizedUsername);
@@ -348,9 +353,10 @@ export default function DeployVpsPage() {
     const amountCents = order.amountCents ?? order.priceCents;
     const isAnnual = order.interval === 'ANNUAL';
     const monthlyRate = isAnnual ? Math.round(amountCents / 12) : amountCents;
+    const hasBackup = Boolean(order.backup?.enabled);
     setCheckoutPlan({
       code: order.plan.code,
-      name: order.plan.name,
+      name: hasBackup ? `${order.plan.name} + Backup` : order.plan.name,
       interval: order.interval,
       amountCents,
       monthlyPriceCents: monthlyRate,
@@ -360,7 +366,11 @@ export default function DeployVpsPage() {
         `${formatBandwidth(order.plan.bandwidthGb)} bandwidth`,
         `OS: ${order.os.name}${order.os.family === 'WINDOWS' ? ' (Windows license included)' : ''}`,
         `Region: ${order.region.name}`,
-        `Access: ${order.os.family === 'WINDOWS' ? `RDP (port ${order.connectPort})` : `SSH (port ${order.connectPort})`}`,
+        ...(hasBackup
+          ? [
+              `Automated Cloud Backup: ${formatUsd(VPS_BACKUP_ADDON_PRICE_CENTS, { showCents: true })}/mo (${formatUsd(VPS_BACKUP_ADDON_PRICE_CENTS * 12, { showCents: true })}/yr)`,
+            ]
+          : []),
         isAnnual
           ? `Yearly Billing: ${formatUsd(monthlyRate, { showCents: true })} × 12 = ${formatUsd(amountCents, { showCents: true })}/yr`
           : `Server: ${order.label}`,
@@ -382,7 +392,7 @@ export default function DeployVpsPage() {
     }
 
     const trimmedLabel = serverLabel.trim();
-    const fingerprint = `${selectedPlan.code}|${selectedOs.code}|${selectedRegion.code}|${billingCycle}|${trimmedLabel}|${normalizedUsername}|${rootPassword.length}:${rootPassword ? rootPassword.slice(0, 2) + rootPassword.slice(-2) : 'auto'}`;
+    const fingerprint = `${selectedPlan.code}|${selectedOs.code}|${selectedRegion.code}|${billingCycle}|${includeBackup ? 'bk1' : 'bk0'}|${trimmedLabel}|${normalizedUsername}|${rootPassword.length}:${rootPassword ? rootPassword.slice(0, 2) + rootPassword.slice(-2) : 'auto'}`;
 
     // Reuse existing unpaid draft if the user reopened checkout without modifying options
     if (draftOrder && draftOrder.fingerprint === fingerprint) {
@@ -399,6 +409,7 @@ export default function DeployVpsPage() {
           osCode: selectedOs.code,
           region: selectedRegion.code,
           interval: billingCycle,
+          includeBackup,
           username: normalizedUsername,
           ...(trimmedLabel ? { label: trimmedLabel } : {}),
           ...(rootPassword ? { rootPassword } : {}),
@@ -431,7 +442,7 @@ export default function DeployVpsPage() {
         activePriceCents > 0
           ? billingCycle === 'ANNUAL'
             ? `${formatUsd(yearlyPriceCents, { showCents: true })}/yr`
-            : `${formatUsd(activePriceCents, { showCents: true })}/mo · ${formatUsd(yearlyPriceCents, { showCents: true })}/yr`
+            : `${formatUsd(combinedMonthlyCents, { showCents: true })}/mo · ${formatUsd(yearlyPriceCents, { showCents: true })}/yr`
           : 'Summary',
     },
   ];
@@ -476,7 +487,7 @@ export default function DeployVpsPage() {
               </div>
               <div className="font-mono text-[11px] text-slate-500 dark:text-[#A8B3C5]">
                 {billingCycle === 'ANNUAL'
-                  ? `${formatUsd(activePriceCents, { showCents: true })} × 12 months`
+                  ? `${formatUsd(combinedMonthlyCents, { showCents: true })} × 12 months`
                   : `Yearly: ${formatUsd(yearlyPriceCents, { showCents: true })} / yr`}
               </div>
             </div>
@@ -1193,7 +1204,7 @@ export default function DeployVpsPage() {
                               {billingCycle === 'MONTHLY' && <Check className="h-3.5 w-3.5 text-[#3978F6]" />}
                             </div>
                             <div className="mt-1 font-mono text-sm font-bold text-slate-900 dark:text-white">
-                              {formatUsd(activePriceCents, { showCents: true })}
+                              {formatUsd(combinedMonthlyCents, { showCents: true })}
                               <span className="text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">/mo</span>
                             </div>
                             <div className="mt-0.5 text-[10px] text-slate-500 dark:text-[#A8B3C5]">Pay month-to-month</div>
@@ -1219,8 +1230,63 @@ export default function DeployVpsPage() {
                               <span className="text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">/yr</span>
                             </div>
                             <div className="mt-0.5 font-mono text-[10px] text-slate-500 dark:text-[#A8B3C5]">
-                              {formatUsd(activePriceCents, { showCents: true })} × 12 mos
+                              {formatUsd(combinedMonthlyCents, { showCents: true })} × 12 mos
                             </div>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Optional Automated Cloud Backup Upsell Prompt ($1/mo) */}
+                      <div
+                        className={`rounded-xl border p-3.5 transition-all ${
+                          includeBackup
+                            ? 'border-emerald-500/50 bg-emerald-500/[0.07]'
+                            : 'border-slate-200 bg-slate-50/70 dark:border-[#24344B] dark:bg-[#08111F]'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-2">
+                            <ShieldCheck className={`mt-0.5 h-4 w-4 shrink-0 ${includeBackup ? 'text-emerald-500' : 'text-[#3978F6]'}`} />
+                            <div>
+                              <div className="font-semibold text-slate-900 dark:text-white">
+                                Would you like to add Automated Cloud Backup?
+                              </div>
+                              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                                Daily automated full-disk backups &amp; off-site encrypted snapshots for just{' '}
+                                <strong className="font-mono text-slate-900 dark:text-white">
+                                  {formatUsd(VPS_BACKUP_ADDON_PRICE_CENTS, { showCents: true })}/mo
+                                </strong>
+                                .
+                              </p>
+                            </div>
+                          </div>
+                          {includeBackup && <Badge tone="green">Added</Badge>}
+                        </div>
+                        <div className="mt-2.5 grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setIncludeBackup(true)}
+                            aria-pressed={includeBackup}
+                            className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-semibold transition-colors ${
+                              includeBackup
+                                ? 'border-emerald-500 bg-emerald-500 text-white'
+                                : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-500/60 dark:border-[#24344B] dark:bg-[#101D30] dark:text-slate-200'
+                            }`}
+                          >
+                            {includeBackup && <Check className="h-3.5 w-3.5" />}
+                            Yes, Add (+{formatUsd(billingCycle === 'ANNUAL' ? VPS_BACKUP_ADDON_PRICE_CENTS * 12 : VPS_BACKUP_ADDON_PRICE_CENTS, { showCents: true })}/{billingCycle === 'ANNUAL' ? 'yr' : 'mo'})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIncludeBackup(false)}
+                            aria-pressed={!includeBackup}
+                            className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-semibold transition-colors ${
+                              !includeBackup
+                                ? 'border-[#3978F6] bg-[#3978F6]/10 text-[#3978F6] dark:text-[#55A6FF]'
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-[#24344B] dark:bg-[#101D30] dark:text-[#A8B3C5]'
+                            }`}
+                          >
+                            No, Server Only
                           </button>
                         </div>
                       </div>
@@ -1234,11 +1300,21 @@ export default function DeployVpsPage() {
                             {formatUsd(activePriceCents, { showCents: true })} / mo
                           </span>
                         </div>
+                        {includeBackup && (
+                          <div className="flex justify-between">
+                            <span className="text-emerald-700 dark:text-emerald-400">
+                              Automated Cloud Backup
+                            </span>
+                            <span className="font-mono font-medium text-emerald-700 dark:text-emerald-400">
+                              +{formatUsd(backupCycleCents, { showCents: true })} / {billingCycle === 'ANNUAL' ? 'yr' : 'mo'}
+                            </span>
+                          </div>
+                        )}
                         <div className="flex items-center justify-between rounded-md border border-[#3978F6]/25 bg-[#3978F6]/[0.06] px-3 py-2 dark:border-[#3978F6]/30 dark:bg-[#3978F6]/10">
                           <div>
                             <div className="font-medium text-slate-900 dark:text-white">Yearly Price (12 Months)</div>
                             <div className="font-mono text-[10px] text-slate-500 dark:text-[#A8B3C5]">
-                              {formatUsd(activePriceCents, { showCents: true })} × 12
+                              {formatUsd(combinedMonthlyCents, { showCents: true })} × 12
                             </div>
                           </div>
                           <span className="font-mono text-sm font-bold text-[#3978F6] dark:text-[#55A6FF]">

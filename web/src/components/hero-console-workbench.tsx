@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { apiRequest } from '../lib/api-client';
+import { formatBandwidth, formatRam, formatStorage, formatVpsPrice, type VpsCatalogDto } from '../lib/vps-types';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -162,13 +164,41 @@ export function HeroConsoleWorkbench() {
   const [tab, setTab] = useState<WorkbenchTab>('servers');
   const [selectedSrvId, setSelectedSrvId] = useState<string>(PREVIEW_SERVERS[0].id);
   const [deployOs, setDeployOs] = useState<QuickOsId>('ubuntu-24.04');
-  const [deployPlan, setDeployPlan] = useState<PlanId>('vps-core-16');
+  const [livePlans, setLivePlans] = useState<
+    Record<string, { name: string; linuxPrice: string; windowsPrice: string; specs: string; network: string }>
+  >(() => ({ ...PLANS }));
+  const [deployPlan, setDeployPlan] = useState<string>('vps-core-4');
   const [deployRegion, setDeployRegion] = useState<string>('us-east');
   const [snippetMode, setSnippetMode] = useState<SnippetMode>('ssh');
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    apiRequest<VpsCatalogDto>('/vps/catalog')
+      .then((cat) => {
+        if (!active || !cat?.plans?.length) return;
+        const next: Record<string, { name: string; linuxPrice: string; windowsPrice: string; specs: string; network: string }> = {};
+        for (const p of cat.plans.slice(0, 4)) {
+          next[p.code] = {
+            name: p.name,
+            linuxPrice: formatVpsPrice(p.monthlyPriceCents),
+            windowsPrice: formatVpsPrice(p.windowsMonthlyPriceCents ?? p.monthlyPriceCents),
+            specs: `${p.vcpu} vCPU · ${formatRam(p.ramMb)} RAM · ${formatStorage(p.diskGb)} SSD`,
+            network: formatBandwidth(p.bandwidthGb),
+          };
+        }
+        setLivePlans(next);
+        setDeployPlan((curr) => (next[curr] ? curr : Object.keys(next)[0]));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const selectedSrv = PREVIEW_SERVERS.find((s) => s.id === selectedSrvId) ?? PREVIEW_SERVERS[0];
-  const currentPlan = PLANS[deployPlan];
+  const planEntries = Object.entries(livePlans);
+  const currentPlan = livePlans[deployPlan] ?? planEntries[0]?.[1] ?? PLANS['vps-core-4'];
   const isWindowsQuick = deployOs.startsWith('windows');
   const quickPrice = isWindowsQuick ? currentPlan.windowsPrice : currentPlan.linuxPrice;
   const snippet = buildServerSnippet(selectedSrv, snippetMode);
@@ -403,8 +433,7 @@ export function HeroConsoleWorkbench() {
                 <div>
                   <div className="text-xs font-semibold text-slate-900 dark:text-white">2. Cloud VPS Tier</div>
                   <div className="mt-2 grid grid-cols-2 gap-1.5">
-                    {(Object.keys(PLANS) as PlanId[]).map((pid) => {
-                      const p = PLANS[pid];
+                    {planEntries.map(([pid, p]) => {
                       const active = deployPlan === pid;
                       const price = isWindowsQuick ? p.windowsPrice : p.linuxPrice;
                       return (

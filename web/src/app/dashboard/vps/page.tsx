@@ -279,7 +279,7 @@ export default function VpsListPage() {
             {formatUsd(s.priceCents, { showCents: true })}/{s.interval === 'ANNUAL' ? 'yr' : 'mo'}
           </div>
           <div className="text-[10px] text-slate-500 dark:text-[#A8B3C5]">
-            {s.backup?.enabled ? '+ $30/mo Backup · ' : ''}
+            {s.backup?.enabled ? `+ ${formatUsd(s.backup.priceCents, { showCents: false })}/mo Backup · ` : ''}
             {s.cancelAtPeriodEnd
               ? `Ends ${formatDate(s.currentPeriodEnd)}`
               : s.currentPeriodEnd

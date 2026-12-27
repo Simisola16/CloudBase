@@ -58,6 +58,7 @@ import {
 import { useAuth } from '../../../../components/providers';
 import { apiRequest } from '../../../../lib/api-client';
 import {
+  VPS_BACKUP_ADDON_PRICE_CENTS,
   VPS_STATUS_LABEL,
   VPS_STATUS_TONE,
   formatBandwidth,
@@ -144,6 +145,7 @@ export default function VpsDetailPage() {
 
   // Billing & lifecycle actions
   const [togglingAutoRenew, setTogglingAutoRenew] = useState(false);
+  const [togglingDraftBackup, setTogglingDraftBackup] = useState(false);
   const [cancelPeriodEndOpen, setCancelPeriodEndOpen] = useState(false);
   const [cancelingPeriodEnd, setCancelingPeriodEnd] = useState(false);
   const [terminateOpen, setTerminateOpen] = useState(false);
@@ -508,6 +510,28 @@ export default function VpsDetailPage() {
     }
   };
 
+  const getPendingTotalCents = (target: VpsInstanceDto) => {
+    const bkMonthly = target.backup?.priceCents ?? VPS_BACKUP_ADDON_PRICE_CENTS;
+    const bkCharge = target.backup?.enabled ? (target.interval === 'ANNUAL' ? bkMonthly * 12 : bkMonthly) : 0;
+    return target.priceCents + bkCharge;
+  };
+
+  const handleToggleDraftBackup = async (nextInclude: boolean) => {
+    if (!vps || vps.status !== 'PENDING_PAYMENT' || togglingDraftBackup) return;
+    setTogglingDraftBackup(true);
+    try {
+      const updated = await apiRequest<VpsInstanceDto>(`/vps/${encodeURIComponent(vps.id)}`, {
+        method: 'PATCH',
+        body: { includeBackup: nextInclude },
+      });
+      setVps(updated);
+    } catch (err) {
+      notify({ tone: 'error', title: 'Could not update backup option', description: (err as Error).message });
+    } finally {
+      setTogglingDraftBackup(false);
+    }
+  };
+
   const openPayNowModal = () => {
     if (!vps) return;
     if (!billing?.billingConfigured || !billing?.paypalClientId) {
@@ -519,18 +543,21 @@ export default function VpsDetailPage() {
       return;
     }
     const isAnnual = vps.interval === 'ANNUAL';
+    const hasBackup = Boolean(vps.backup?.enabled);
+    const totalCents = getPendingTotalCents(vps);
     setCheckoutPlan({
       code: vps.plan.code,
-      name: vps.plan.name,
+      name: hasBackup ? `${vps.plan.name} + Backup` : vps.plan.name,
       interval: vps.interval,
-      amountCents: vps.priceCents,
-      monthlyPriceCents: isAnnual ? Math.round(vps.priceCents / 12) : vps.priceCents,
+      amountCents: totalCents,
+      monthlyPriceCents: isAnnual ? Math.round(totalCents / 12) : totalCents,
       description: `${vps.os.name} in ${vps.region.name}`,
       features: [
         planSpecLine(vps.plan),
         `${formatBandwidth(vps.plan.bandwidthGb)} bandwidth`,
         `OS: ${vps.os.name}${vps.os.family === 'WINDOWS' ? ' (Windows license included)' : ''}`,
         `Region: ${vps.region.name}`,
+        ...(hasBackup ? [`Automated Cloud Backup (${formatUsd(VPS_BACKUP_ADDON_PRICE_CENTS, { showCents: true })}/mo)`] : []),
         `Server: ${vps.label}`,
       ],
       autoRenewRecommended: true,
@@ -834,9 +861,34 @@ export default function VpsDetailPage() {
                     <div>
                       <div className="text-[10px] uppercase tracking-wider text-slate-400">Amount Due</div>
                       <div className="mt-1 font-mono text-lg font-bold text-slate-900 dark:text-white">
-                        {formatUsd(vps.priceCents, { showCents: true })}
-                        <span className="text-xs font-normal text-slate-500">/mo</span>
+                        {formatUsd(getPendingTotalCents(vps), { showCents: true })}
+                        <span className="text-xs font-normal text-slate-500">/{vps.interval === 'ANNUAL' ? 'yr' : 'mo'}</span>
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Ask whether client wants to add $1/mo Automated Cloud Backup before paying */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3.5 dark:border-[#24344B] dark:bg-[#08111F]">
+                    <div className="flex items-start gap-2.5">
+                      <ShieldCheck className={`mt-0.5 h-4 w-4 shrink-0 ${vps.backup?.enabled ? 'text-emerald-500' : 'text-[#3978F6]'}`} />
+                      <div>
+                        <div className="font-semibold text-slate-900 dark:text-white">
+                          Add Automated Cloud Backup? (+{formatUsd(vps.interval === 'ANNUAL' ? VPS_BACKUP_ADDON_PRICE_CENTS * 12 : VPS_BACKUP_ADDON_PRICE_CENTS, { showCents: true })}/{vps.interval === 'ANNUAL' ? 'yr' : 'mo'})
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                          Daily automated full-disk backups &amp; off-site snapshots for {formatUsd(VPS_BACKUP_ADDON_PRICE_CENTS, { showCents: true })}/mo.
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant={vps.backup?.enabled ? 'primary' : 'outline'}
+                        loading={togglingDraftBackup}
+                        onClick={() => void handleToggleDraftBackup(!vps.backup?.enabled)}
+                      >
+                        {vps.backup?.enabled ? 'Backup Added (Remove)' : 'Yes, Add Backup (+$1/mo)'}
+                      </Button>
                     </div>
                   </div>
 
@@ -853,7 +905,7 @@ export default function VpsDetailPage() {
                       onClick={openPayNowModal}
                     >
                       <CreditCard className="h-4 w-4" />
-                      Pay Now — {formatUsd(vps.priceCents, { showCents: true })} USD
+                      Pay Now — {formatUsd(getPendingTotalCents(vps), { showCents: true })} USD
                     </Button>
                     <Button variant="outline" onClick={() => setDiscardOpen(true)}>
                       <Trash2 className="h-3.5 w-3.5 text-red-500" /> Discard Order
@@ -1206,7 +1258,7 @@ export default function VpsDetailPage() {
                             href={`/dashboard/backups?vps=${encodeURIComponent(vps.id)}`}
                             className="font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]"
                           >
-                            Add Backup ($30/mo) →
+                            Add Backup ($1/mo) →
                           </Link>
                         ) : (
                           <span className="text-slate-400">Not enabled</span>

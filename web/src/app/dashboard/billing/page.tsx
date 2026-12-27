@@ -40,9 +40,11 @@ import { PayPalCardCheckoutModal, preloadPayPalCheckout, type CheckoutPlanSelect
 import { useAuth } from '../../../components/providers';
 import { apiDownloadBlob, apiRequest } from '../../../lib/api-client';
 import {
+  VPS_BACKUP_ADDON_PRICE_CENTS,
   formatBandwidth,
   formatRam,
   formatStorage,
+  formatVpsPrice,
   type VpsCatalogDto,
   type VpsInstanceDto,
   type VpsOsFamily,
@@ -311,7 +313,7 @@ export default function BillingPage() {
     0,
   );
   const activeBackupMonthlyCents = activeBackupList.reduce(
-    (sum, s) => sum + (s.backup?.priceCents ?? 3000),
+    (sum, s) => sum + (s.backup?.priceCents ?? VPS_BACKUP_ADDON_PRICE_CENTS),
     0,
   );
   const combinedMonthlyCents = activeVpsMonthlyCents + activeBackupMonthlyCents;
@@ -552,7 +554,7 @@ export default function BillingPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Link href="/dashboard/backups">
                   <Button variant="outline" size="sm">
-                    <ShieldCheck className="h-3.5 w-3.5" /> Add Backup ($30/mo)
+                    <ShieldCheck className="h-3.5 w-3.5" /> Add Backup ($1/mo)
                   </Button>
                 </Link>
                 <Link href="/dashboard/vps/new">
@@ -595,7 +597,7 @@ export default function BillingPage() {
                       />
                     </div>
                     <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
-                      {formatUsd(srv.backup?.priceCents ?? 3000, { showCents: true })} / mo
+                      {formatUsd(srv.backup?.priceCents ?? VPS_BACKUP_ADDON_PRICE_CENTS, { showCents: true })} / mo
                     </div>
                   </div>
                 ))}
@@ -651,7 +653,7 @@ export default function BillingPage() {
 
                       <div>
                         <div className="text-2xl font-semibold text-slate-900 dark:text-white">
-                          {formatUsd(priceCents, { showCents: false })}
+                          {formatVpsPrice(priceCents)}
                           <span className="text-xs font-normal text-slate-500">/mo</span>
                         </div>
                         <div className="mt-0.5 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
@@ -741,7 +743,7 @@ export default function BillingPage() {
                   <div className="text-[11px] font-medium text-slate-500 dark:text-[#A8B3C5]">Linux Monthly Rate</div>
                   <div className="mt-1 flex items-baseline gap-1">
                     <span className="text-2xl font-bold text-slate-900 dark:text-white">
-                      {formatUsd(detailsVpsPlan.monthlyPriceCents, { showCents: false })}
+                      {formatVpsPrice(detailsVpsPlan.monthlyPriceCents)}
                     </span>
                     <span className="text-slate-500">/ mo USD</span>
                   </div>
@@ -752,7 +754,7 @@ export default function BillingPage() {
                     <div className="text-[11px] font-medium text-slate-500 dark:text-[#A8B3C5]">Windows Server Monthly Rate</div>
                     <div className="mt-1 flex items-baseline gap-1">
                       <span className="text-2xl font-bold text-slate-900 dark:text-white">
-                        {formatUsd(detailsVpsPlan.windowsMonthlyPriceCents, { showCents: false })}
+                        {formatVpsPrice(detailsVpsPlan.windowsMonthlyPriceCents)}
                       </span>
                       <span className="text-slate-500">/ mo USD</span>
                     </div>

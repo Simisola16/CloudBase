@@ -1442,7 +1442,7 @@ export default function AdminVpsPage() {
                                 Linux
                               </div>
                               <div className="font-mono font-semibold text-slate-900 dark:text-white">
-                                {formatUsd(plan.monthlyPriceCents, { showCents: false })}/mo
+                                {formatUsd(plan.monthlyPriceCents, { showCents: plan.monthlyPriceCents % 100 !== 0 })}/mo
                                 <span className="ml-1.5 font-normal text-[11px] text-slate-500 dark:text-[#A8B3C5]">
                                   (est. {formatUsd(plan.estimatedCostCents, { showCents: true })})
                                 </span>
@@ -1462,7 +1462,7 @@ export default function AdminVpsPage() {
                               </div>
                               {plan.windowsMonthlyPriceCents != null ? (
                                 <div className="font-mono font-semibold text-slate-900 dark:text-white">
-                                  {formatUsd(plan.windowsMonthlyPriceCents, { showCents: false })}/mo
+                                  {formatUsd(plan.windowsMonthlyPriceCents, { showCents: plan.windowsMonthlyPriceCents % 100 !== 0 })}/mo
                                   {plan.estimatedWindowsCostCents != null && (
                                     <span className="ml-1.5 font-normal text-[11px] text-slate-500 dark:text-[#A8B3C5]">
                                       (est. {formatUsd(plan.estimatedWindowsCostCents, { showCents: true })})

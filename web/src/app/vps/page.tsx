@@ -31,6 +31,7 @@ import {
   formatBandwidth,
   formatRam,
   formatStorage,
+  formatVpsPrice,
   type VpsCatalogDto,
   type VpsOsDto,
   type VpsOsFamily,
@@ -528,7 +529,7 @@ export default function PublicVpsPage() {
                         <div>
                           <div className="flex items-baseline gap-1">
                             <span className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                              {formatUsd(priceCents, { showCents: false })}
+                              {formatVpsPrice(priceCents)}
                             </span>
                             <span className="text-xs text-slate-500 dark:text-[#A8B3C5]">/month</span>
                           </div>
@@ -536,7 +537,7 @@ export default function PublicVpsPage() {
                             {osFamily === 'WINDOWS'
                               ? 'Windows Server license included · Billed monthly in USD'
                               : plan.windowsMonthlyPriceCents !== null
-                                ? `Windows Server also available (${formatUsd(plan.windowsMonthlyPriceCents, { showCents: false })}/mo)`
+                                ? `Windows Server also available (${formatVpsPrice(plan.windowsMonthlyPriceCents)}/mo)`
                                 : 'Linux only · Billed monthly in USD'}
                           </p>
                         </div>

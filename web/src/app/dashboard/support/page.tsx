@@ -152,7 +152,7 @@ export default function SupportPage() {
                   <div key={m.id} className="rounded-lg border border-slate-200 p-3 text-xs dark:border-[#24344B]">
                     <div className="flex justify-between text-slate-500">
                       <strong className="text-slate-900 dark:text-white">
-                        {m.author?.name} {m.author?.isStaff ? '(Database Orbit Support)' : ''}
+                        {m.author?.isStaff ? 'Agent' : m.author?.name}
                       </strong>
                       <span>{new Date(m.createdAt).toLocaleString()}</span>
                     </div>

@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Monitor, Play, RotateCcw, Terminal } from 'lucide-react';
 import { Badge, Button, CodeBlock, Select } from '@cloudbase/ui';
-import { formatUsd } from '@cloudbase/shared';
+import { apiRequest } from '../lib/api-client';
+import { formatBandwidth, formatRam, formatStorage, formatVpsPrice, type VpsCatalogDto } from '../lib/vps-types';
 
 type OsFamilyKey = 'linux' | 'windows';
 
@@ -99,13 +100,37 @@ export function InteractivePlayground() {
   const [osFamily, setOsFamily] = useState<OsFamilyKey>('linux');
   const [osCode, setOsCode] = useState('ubuntu-24.04');
   const [region, setRegion] = useState('us-east');
-  const [planCode, setPlanCode] = useState<(typeof VPS_PLANS)[number]['code']>('vps-core-16');
+  const [livePlans, setLivePlans] = useState<
+    Array<{ code: string; name: string; specs: string; linuxCents: number; windowsCents: number }>
+  >(() => VPS_PLANS.map((p) => ({ ...p })));
+  const [planCode, setPlanCode] = useState<string>('vps-core-4');
   const [label, setLabel] = useState('prod-web-01');
   const [username, setUsername] = useState('administrator');
   const [simStep, setSimStep] = useState<number>(-1);
 
+  useEffect(() => {
+    let active = true;
+    apiRequest<VpsCatalogDto>('/vps/catalog')
+      .then((cat) => {
+        if (!active || !cat?.plans?.length) return;
+        const mapped = cat.plans.map((p) => ({
+          code: p.code,
+          name: p.name,
+          specs: `${p.vcpu} vCPU · ${formatRam(p.ramMb)} RAM · ${formatStorage(p.diskGb)} SSD · ${formatBandwidth(p.bandwidthGb)}`,
+          linuxCents: p.monthlyPriceCents,
+          windowsCents: p.windowsMonthlyPriceCents ?? p.monthlyPriceCents,
+        }));
+        setLivePlans(mapped);
+        setPlanCode((curr) => (mapped.some((m) => m.code === curr) ? curr : mapped[0].code));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const profile = OS_PROFILES[osFamily];
-  const selectedPlan = VPS_PLANS.find((p) => p.code === planCode) ?? VPS_PLANS[2];
+  const selectedPlan = livePlans.find((p) => p.code === planCode) ?? livePlans[0];
   const monthlyCents = osFamily === 'windows' ? selectedPlan.windowsCents : selectedPlan.linuxCents;
 
   const handleFamilyChange = (next: OsFamilyKey) => {
@@ -253,14 +278,14 @@ res = requests.post(
               <Select
                 id="vps-pg-plan"
                 value={planCode}
-                onChange={(e) => setPlanCode(e.target.value as (typeof VPS_PLANS)[number]['code'])}
+                onChange={(e) => setPlanCode(e.target.value)}
                 className="h-8 py-1 text-xs"
               >
-                {VPS_PLANS.map((p) => {
+                {livePlans.map((p) => {
                   const price = osFamily === 'windows' ? p.windowsCents : p.linuxCents;
                   return (
                     <option key={p.code} value={p.code}>
-                      {p.name} ({formatUsd(price, { showCents: false })}/mo)
+                      {p.name} ({formatVpsPrice(price)}/mo)
                     </option>
                   );
                 })}
@@ -285,7 +310,7 @@ res = requests.post(
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-2.5 dark:border-[#24344B] dark:bg-[#08111F]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-slate-500 dark:text-[#A8B3C5]">Allocated Hardware</span>
-              <Badge tone="blue">{formatUsd(monthlyCents, { showCents: false })}/mo USD</Badge>
+              <Badge tone="blue">{formatVpsPrice(monthlyCents)}/mo USD</Badge>
             </div>
             <div className="font-mono text-[11px] font-semibold text-slate-900 dark:text-white">
               {selectedPlan.specs}

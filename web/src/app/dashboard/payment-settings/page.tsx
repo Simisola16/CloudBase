@@ -36,7 +36,7 @@ import { DashboardShell } from '../../../components/dashboard-shell';
 import { AddPaymentMethodModal, type SavedPaymentMethodItem } from '../../../components/add-payment-method-modal';
 import { useAuth } from '../../../components/providers';
 import { apiRequest } from '../../../lib/api-client';
-import type { VpsInstanceDto } from '../../../lib/vps-types';
+import { VPS_BACKUP_ADDON_PRICE_CENTS, type VpsInstanceDto } from '../../../lib/vps-types';
 
 interface PaymentSettingsResponse {
   autoPayEnabled: boolean;
@@ -224,7 +224,7 @@ export default function PaymentSettingsPage() {
     0,
   );
   const activeBackupsMonthlyCents = activeBackupVps.reduce(
-    (sum, s) => sum + (s.backup?.priceCents ?? 3000),
+    (sum, s) => sum + (s.backup?.priceCents ?? VPS_BACKUP_ADDON_PRICE_CENTS),
     0,
   );
   const totalMonthlyEquivalentCents = activeVpsMonthlyCents + activeBackupsMonthlyCents;

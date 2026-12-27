@@ -28,6 +28,7 @@ import {
   formatBandwidth,
   formatRam,
   formatStorage,
+  formatVpsPrice,
   type VpsCatalogDto,
   type VpsOsFamily,
   type VpsPlanDto,
@@ -309,15 +310,15 @@ export default function PricingPage() {
                       <div>
                         <div className="flex items-baseline gap-1">
                           <span className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                            {formatUsd(priceCents, { showCents: false })}
+                            {formatVpsPrice(priceCents)}
                           </span>
                           <span className="text-xs text-slate-500 dark:text-[#A8B3C5]">/month USD</span>
                         </div>
                         <p className="mt-1 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
                           {osFamily === 'WINDOWS'
-                            ? `Windows Server license included · Linux from ${formatUsd(plan.monthlyPriceCents, { showCents: false })}/mo`
+                            ? `Windows Server license included · Linux from ${formatVpsPrice(plan.monthlyPriceCents)}/mo`
                             : plan.windowsMonthlyPriceCents !== null
-                              ? `Windows Server available at ${formatUsd(plan.windowsMonthlyPriceCents, { showCents: false })}/mo`
+                              ? `Windows Server available at ${formatVpsPrice(plan.windowsMonthlyPriceCents)}/mo`
                               : 'Linux only · Billed monthly in USD'}
                         </p>
                       </div>
@@ -419,11 +420,11 @@ export default function PricingPage() {
                       <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{formatStorage(p.diskGb)}</td>
                       <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{formatBandwidth(p.bandwidthGb)}</td>
                       <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-white">
-                        {formatUsd(p.monthlyPriceCents, { showCents: false })}/mo
+                        {formatVpsPrice(p.monthlyPriceCents)}/mo
                       </td>
                       <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-white">
                         {p.windowsMonthlyPriceCents !== null
-                          ? `${formatUsd(p.windowsMonthlyPriceCents, { showCents: false })}/mo`
+                          ? `${formatVpsPrice(p.windowsMonthlyPriceCents)}/mo`
                           : '—'}
                       </td>
                       <td className="px-4 py-3 text-right">

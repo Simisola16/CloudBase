@@ -54,7 +54,17 @@ export interface VpsCatalogDto {
   regions: VpsRegionDto[];
 }
 
-export const VPS_BACKUP_ADDON_PRICE_CENTS = 3000;
+import { formatUsd } from '@cloudbase/shared';
+
+export const VPS_BACKUP_ADDON_PRICE_CENTS = 100;
+
+/**
+ * Formats Admin-configured VPS prices accurately without rounding fractional cents
+ * (e.g. 1093 cents renders as "$10.93", 6000 cents renders as "$60").
+ */
+export function formatVpsPrice(cents: number): string {
+  return formatUsd(cents, { showCents: cents % 100 !== 0 });
+}
 
 export interface VpsBackupAddonDto {
   enabled: boolean;

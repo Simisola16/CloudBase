@@ -297,9 +297,7 @@ export function ChatAssistant({
         const mapped: AgentChatBubble[] = (detail.messages ?? []).map((m) => ({
           id: m.id,
           sender: m.author?.isStaff ? 'agent' : 'client',
-          authorName: m.author?.isStaff
-            ? m.author?.name || 'Database Orbit Agent'
-            : m.author?.name || user?.name || 'You',
+          authorName: m.author?.isStaff ? 'Agent' : m.author?.name || user?.name || 'You',
           body: m.author?.isStaff ? m.body : extractPrimarySupportMessage(m.body),
           createdAt: m.createdAt,
         }));
@@ -1115,12 +1113,13 @@ export function ChatAssistant({
                         className={`flex flex-col ${m.sender === 'client' ? 'items-end' : 'items-start'}`}
                       >
                         <div className="mb-1 flex items-center gap-1.5 px-1 text-[10px] text-slate-500 dark:text-[#7E90AC]">
-                          {m.sender === 'agent' && (
+                          {m.sender === 'agent' ? (
                             <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-semibold uppercase text-emerald-700 dark:text-emerald-400">
                               Agent
                             </span>
+                          ) : (
+                            <span className="font-medium">{m.authorName}</span>
                           )}
-                          <span className="font-medium">{m.authorName}</span>
                           <span>·</span>
                           <span>{formatShortTime(m.createdAt)}</span>
                         </div>
