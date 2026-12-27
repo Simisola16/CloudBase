@@ -107,7 +107,7 @@ export default function BackupsPage() {
       setError(null);
     } catch (err) {
       if (!silent) {
-        setError((err as Error).message || 'Failed to load virtual servers for backup protection.');
+        setError((err as Error).message || 'Failed to load virtual servers for cloud backups.');
       }
     } finally {
       setLoading(false);
@@ -144,7 +144,7 @@ export default function BackupsPage() {
       notify({
         tone: 'info',
         title: 'Backup checkout canceled',
-        description: 'No charge was completed. You can activate backup protection anytime.',
+        description: 'No charge was completed. You can activate cloud backups anytime.',
       });
       window.history.replaceState({}, '', '/dashboard/backups');
       return;
@@ -161,7 +161,7 @@ export default function BackupsPage() {
             res.cardBrand && res.cardLastDigits ? ` (${res.cardBrand} •••• ${res.cardLastDigits})` : '';
           notify({
             tone: 'success',
-            title: 'Backup Protection activated',
+            title: 'Cloud Backup activated',
             description: `Charged ${formatUsd(res.amountCents, { showCents: true })} USD${cardNote}. Automated backups are now active and listed in Active Subscriptions.`,
           });
           return load({ silent: true });
@@ -246,7 +246,7 @@ export default function BackupsPage() {
       monthlyPriceCents: VPS_BACKUP_ADDON_PRICE_CENTS,
       description: `Automated Cloud Backup for ${target.label} (${target.plan.name})`,
       features: [
-        `Protected Server: ${target.label}`,
+        `Backup Server: ${target.label}`,
         `Specs: ${planSpecLine(target.plan)}`,
         `Region: ${target.region.name}`,
         'Daily automated full-disk backups',
@@ -280,7 +280,7 @@ export default function BackupsPage() {
             ? 'Backup auto-renew enabled'
             : 'Backup auto-renew paused',
         description: patch.cancelAtPeriodEnd
-          ? `Backup protection for ${srv.label} will remain active until ${formatDate(updated.backup?.periodEnd)}.`
+          ? `Automated backup for ${srv.label} will remain active until ${formatDate(updated.backup?.periodEnd)}.`
           : `Updated backup billing preferences for ${srv.label}.`,
       });
     } catch (err) {
@@ -307,7 +307,7 @@ export default function BackupsPage() {
               <Badge tone="blue">$30 / mo per VPS</Badge>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-[#A8B3C5]">
-              Purchase automated off-site backup protection for any Cloud VPS in your workspace. Active backup plans appear automatically in your Active Subscriptions.
+              Purchase automated off-site cloud backups for any Cloud VPS in your workspace. Active backup plans appear automatically in your Active Subscriptions.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -330,7 +330,7 @@ export default function BackupsPage() {
         {verifying3ds && (
           <div className="flex items-center gap-2.5 rounded-lg border border-blue-300 bg-blue-50 p-3.5 text-xs text-blue-900 dark:border-[#3978F6]/40 dark:bg-[#3978F6]/10 dark:text-blue-200">
             <ShieldCheck className="h-4 w-4 shrink-0 animate-pulse text-[#3978F6]" />
-            <span>Confirming your Backup Protection card payment server-side…</span>
+            <span>Confirming your Cloud Backup card payment server-side…</span>
           </div>
         )}
 
@@ -349,7 +349,7 @@ export default function BackupsPage() {
               <Card>
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
-                    <span>Protected Servers</span>
+                    <span>Backup Servers</span>
                     <ShieldCheck className="h-4 w-4 text-emerald-500" />
                   </div>
                   <div className="mt-1.5 text-2xl font-semibold text-slate-900 dark:text-white">
@@ -363,14 +363,14 @@ export default function BackupsPage() {
               <Card>
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#A8B3C5]">
-                    <span>Available to Protect</span>
+                    <span>Available for Backup</span>
                     <Server className="h-4 w-4 text-[#3978F6]" />
                   </div>
                   <div className="mt-1.5 text-2xl font-semibold text-slate-900 dark:text-white">
                     {unprotectedServers.length}
                   </div>
                   <div className="mt-0.5 text-[11px] text-slate-500">
-                    {unprotectedServers.length === 0 ? 'All active servers covered' : 'Select a server below to add'}
+                    {unprotectedServers.length === 0 ? 'All active servers have backups' : 'Select a server below to add backup'}
                   </div>
                 </CardContent>
               </Card>
@@ -385,7 +385,7 @@ export default function BackupsPage() {
                     {formatUsd(VPS_BACKUP_ADDON_PRICE_CENTS, { showCents: false })}
                     <span className="text-xs font-normal text-slate-500"> / mo</span>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-500">Flat USD per protected VPS</div>
+                  <div className="mt-0.5 text-[11px] text-slate-500">Flat USD per VPS backup</div>
                 </CardContent>
               </Card>
 
@@ -408,7 +408,7 @@ export default function BackupsPage() {
               <EmptyState
                 icon={<Server className="h-5 w-5" />}
                 title="No active Cloud VPS servers yet"
-                description="Deploy a Linux or Windows Cloud VPS first, then return here to purchase $30/mo Automated Backup Protection for your server."
+                description="Deploy a Linux or Windows Cloud VPS first, then return here to purchase $30/mo Automated Cloud Backup for your server."
                 action={
                   <Link href="/dashboard/vps/new">
                     <Button>
@@ -427,7 +427,7 @@ export default function BackupsPage() {
                       <CardTitle>Buy Automated Cloud Backup ($30/mo)</CardTitle>
                       <CardDescription>
                         {eligibleServers.length > 1
-                          ? 'Choose which Cloud VPS server you want to add Automated Backup Protection to.'
+                          ? 'Choose which Cloud VPS server you want to add Automated Cloud Backup to.'
                           : 'Select your Cloud VPS server below to activate daily automated off-site backups.'}
                       </CardDescription>
                     </CardHeader>
@@ -436,9 +436,9 @@ export default function BackupsPage() {
                         <div className="flex items-start gap-3 rounded-xl border border-emerald-500/35 bg-emerald-500/[0.07] p-4 text-xs text-emerald-800 dark:text-emerald-200">
                           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
                           <div className="space-y-1">
-                            <div className="font-semibold">All active Cloud VPS servers are protected</div>
+                            <div className="font-semibold">All active Cloud VPS servers have backups</div>
                             <p className="leading-relaxed opacity-90">
-                              Every active server in your workspace already has Automated Backup Protection enabled. Need another server? Deploy a new VPS and add backups anytime.
+                              Every active server in your workspace already has Automated Cloud Backup enabled. Need another server? Deploy a new VPS and add backups anytime.
                             </p>
                           </div>
                         </div>
@@ -558,7 +558,7 @@ export default function BackupsPage() {
                           <Badge tone="blue">Monthly USD</Badge>
                         </div>
                         <CardDescription>
-                          Flat monthly protection billed in USD with automatic renewal.
+                          Flat monthly cloud backup billed in USD with automatic renewal.
                         </CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-4 text-xs">
@@ -578,7 +578,7 @@ export default function BackupsPage() {
                                 </span>
                               </div>
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-slate-500 dark:text-[#A8B3C5]">Backup Protection</span>
+                                <span className="text-slate-500 dark:text-[#A8B3C5]">Automated Cloud Backup</span>
                                 <span className="font-mono font-semibold text-slate-900 dark:text-white">
                                   {formatUsd(VPS_BACKUP_ADDON_PRICE_CENTS, { showCents: true })} / mo
                                 </span>
@@ -620,7 +620,7 @@ export default function BackupsPage() {
                           </>
                         ) : (
                           <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-slate-500 dark:border-[#24344B] dark:text-[#A8B3C5]">
-                            Every active server is already covered by Automated Backup Protection.
+                            Every active server already has Automated Cloud Backup enabled.
                           </div>
                         )}
                       </CardContent>
@@ -636,7 +636,7 @@ export default function BackupsPage() {
                         <CreditCard className="h-4 w-4" />
                         {selectedServer
                           ? `Buy Backup for ${selectedServer.label} ($30.00)`
-                          : 'All Servers Protected'}
+                          : 'All Servers Backed Up'}
                       </Button>
                       {!billingReady && billing && (
                         <p className="flex items-center justify-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-300">
@@ -667,7 +667,7 @@ export default function BackupsPage() {
                     {protectedServers.length === 0 ? (
                       <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500 dark:border-[#24344B] dark:text-[#A8B3C5]">
                         No active backup subscriptions yet. Select a Cloud VPS above and click{' '}
-                        <strong className="text-slate-900 dark:text-white">Buy Backup ($30.00)</strong> to activate protection immediately.
+                        <strong className="text-slate-900 dark:text-white">Buy Backup ($30.00)</strong> to activate cloud backups immediately.
                       </div>
                     ) : (
                       <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-[#24344B] dark:border-[#24344B]">
@@ -702,7 +702,7 @@ export default function BackupsPage() {
                                 <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
                                   Activated {formatDate(bk.purchasedAt ?? bk.periodStart)} ·{' '}
                                   {bk.cancelAtPeriodEnd
-                                    ? `Protection ends ${formatDate(bk.periodEnd)}`
+                                    ? `Backup ends ${formatDate(bk.periodEnd)}`
                                     : `Next renewal ${formatDate(bk.periodEnd)} (${bk.autoRenew ? 'Auto-Renew' : 'Manual'})`}
                                 </div>
                                 {bk.lastChargeError && (
@@ -775,7 +775,7 @@ export default function BackupsPage() {
               res.cardBrand && res.cardLastDigits ? ` (${res.cardBrand} •••• ${res.cardLastDigits})` : '';
             notify({
               tone: 'success',
-              title: 'Backup Protection active',
+              title: 'Cloud Backup active',
               description: `Charged ${formatUsd(res.amountCents, { showCents: true })} USD${cardNote}. Automated backups are now active for ${label} and shown in Active Subscriptions.`,
             });
             setCheckoutPlan(null);
