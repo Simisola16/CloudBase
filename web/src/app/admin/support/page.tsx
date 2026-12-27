@@ -412,24 +412,33 @@ export default function AdminSupportPage() {
                   {(selectedLead.replies ?? []).length > 0 && (
                     <div className="space-y-2">
                       <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        Previous Email Replies Sent
+                        Live Conversation &amp; Email Replies
                       </div>
-                      {selectedLead.replies.map((rep: any) => (
-                        <div
-                          key={rep.id}
-                          className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/10"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                            <strong className="text-slate-900 dark:text-white">
-                              {rep.metadata?.replyAuthor ?? 'Admin'} · {rep.metadata?.subject}
-                            </strong>
-                            <span>{new Date(rep.createdAt).toLocaleString()}</span>
+                      {selectedLead.replies.map((rep: any) => {
+                        const isGuestMsg = rep.action === 'guest.lead.message';
+                        return (
+                          <div
+                            key={rep.id}
+                            className={`rounded-lg border p-3 ${
+                              isGuestMsg
+                                ? 'border-[#3978F6]/30 bg-[#3978F6]/[0.06] dark:bg-[#3978F6]/10'
+                                : 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                              <strong className="text-slate-900 dark:text-white">
+                                {isGuestMsg
+                                  ? `${rep.metadata?.senderName ?? selectedLead.name} (Live Agent Chat)`
+                                  : `${rep.metadata?.replyAuthor ?? 'Admin'} · ${rep.metadata?.subject ?? 'Staff Reply'}`}
+                              </strong>
+                              <span>{new Date(rep.createdAt).toLocaleString()}</span>
+                            </div>
+                            <p className="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-200">
+                              {rep.metadata?.message}
+                            </p>
                           </div>
-                          <p className="mt-1 whitespace-pre-wrap text-slate-700 dark:text-slate-200">
-                            {rep.metadata?.message}
-                          </p>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
 
