@@ -1,5 +1,5 @@
-/* Database Orbit Support Desk — Service Worker (Web Push + Mobile PWA) */
-const STATIC_CACHE = 'orbit-support-pwa-v1';
+/* Orbit — Service Worker (Web Push + Mobile PWA) */
+const STATIC_CACHE = 'orbit-support-pwa-v2';
 const STATIC_ASSETS = [
   '/admin-support-manifest.webmanifest',
   '/pwa/icon-192.png',
@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
 // Receive real Web Push notifications (works even when the phone screen is locked or app is closed)
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'Orbit Support Desk',
+    title: 'Orbit',
     body: 'New customer support message received.',
     url: '/admin/support',
     tag: 'orbit-support',
@@ -87,7 +87,7 @@ self.addEventListener('push', (event) => {
   };
 
   const work = async () => {
-    await self.registration.showNotification(payload.title || 'Orbit Support Desk', options);
+    await self.registration.showNotification(payload.title || 'Orbit', options);
 
     // Update home-screen icon badge on supported Android/iOS/Desktop devices
     if (typeof self.navigator !== 'undefined' && typeof self.navigator.setAppBadge === 'function') {

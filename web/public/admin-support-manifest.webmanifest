@@ -1,7 +1,7 @@
 {
   "id": "/admin/support",
-  "name": "Database Orbit Support Desk",
-  "short_name": "Orbit Support",
+  "name": "Orbit",
+  "short_name": "Orbit",
   "description": "Fast mobile support desk & live client chat for Database Orbit administrators with instant push notifications.",
   "start_url": "/admin/support?source=pwa",
   "scope": "/admin/",

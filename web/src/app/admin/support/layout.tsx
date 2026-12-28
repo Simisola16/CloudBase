@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Orbit Support Desk',
+  title: 'Orbit',
   description: 'Fast mobile-first support desk & live client chat for Database Orbit administrators.',
   manifest: '/admin-support-manifest.webmanifest',
-  applicationName: 'Orbit Support',
+  applicationName: 'Orbit',
   appleWebApp: {
     capable: true,
-    title: 'Orbit Support',
+    title: 'Orbit',
     statusBarStyle: 'black-translucent',
   },
   icons: {

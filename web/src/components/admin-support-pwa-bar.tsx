@@ -130,8 +130,8 @@ export function AdminSupportPwaBar({
       setIsStandalone(true);
       notify({
         tone: 'success',
-        title: 'Orbit Support installed!',
-        description: 'Open Orbit Support from your Home Screen and tap Enable Push Alerts.',
+        title: 'Orbit installed!',
+        description: 'Open Orbit from your Home Screen and tap Enable Push.',
       });
     };
 
@@ -226,7 +226,7 @@ export function AdminSupportPwaBar({
       notify({
         tone: 'info',
         title: 'Add to Home Screen first on iPhone',
-        description: 'Apple iOS requires adding Orbit Support to your Home Screen before enabling push alerts.',
+        description: 'Apple iOS requires adding Orbit to your Home Screen before enabling push alerts.',
       });
       return;
     }
@@ -234,7 +234,7 @@ export function AdminSupportPwaBar({
       notify({
         tone: 'error',
         title: 'Push notifications not supported',
-        description: 'Open Orbit Support in Chrome (Android/Desktop) or install to Home Screen on iOS 16.4+.',
+        description: 'Open Orbit in Chrome (Android/Desktop) or install to Home Screen on iOS 16.4+.',
       });
       return;
     }
@@ -346,7 +346,7 @@ export function AdminSupportPwaBar({
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-semibold text-white">Orbit Support App</span>
+              <span className="font-semibold text-white">Orbit</span>
               {isStandalone ? (
                 <Badge tone="green" className="text-[10px]">Installed</Badge>
               ) : (
@@ -433,7 +433,7 @@ export function AdminSupportPwaBar({
           <div className="flex items-center gap-2">
             <Share className="h-3.5 w-3.5 shrink-0 text-amber-400" />
             <span>
-              <strong>iPhone Tip:</strong> Tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong> to install Orbit Support and unlock iOS Push Notifications.
+              <strong>iPhone Tip:</strong> Tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong> to install Orbit and unlock iOS Push Notifications.
             </span>
           </div>
           <button
@@ -451,8 +451,8 @@ export function AdminSupportPwaBar({
       <Modal
         open={installHelpOpen}
         onClose={() => setInstallHelpOpen(false)}
-        title="Install Orbit Support Desk on Your Phone"
-        description="Add the Admin Support Desk directly to your phone's Home Screen for 1-tap fast replies and real push notifications."
+        title="Install Orbit on Your Phone"
+        description="Add Orbit directly to your phone's Home Screen for 1-tap fast replies and real push notifications."
         maxWidthClassName="max-w-md"
       >
         <div className="space-y-4 text-xs text-slate-700 dark:text-slate-200">
@@ -461,7 +461,7 @@ export function AdminSupportPwaBar({
             <ol className="list-decimal space-y-1 pl-4 text-slate-600 dark:text-[#A8B3C5]">
               <li>Open <strong className="font-mono">databaseorbit.com/admin/support</strong> in Chrome.</li>
               <li>Tap the <strong>⋮ menu</strong> at top-right &rarr; <strong>Add to Home screen</strong> / <strong>Install app</strong>.</li>
-              <li>Open <strong>Orbit Support</strong> from your phone and tap <strong>Enable Push</strong>.</li>
+              <li>Open <strong>Orbit</strong> from your phone and tap <strong>Enable Push</strong>.</li>
             </ol>
           </div>
 
@@ -470,7 +470,7 @@ export function AdminSupportPwaBar({
             <ol className="list-decimal space-y-1 pl-4 text-slate-600 dark:text-[#A8B3C5]">
               <li>Open <strong className="font-mono">databaseorbit.com/admin/support</strong> in Safari.</li>
               <li>Tap the <strong>Share</strong> button (<Share className="inline h-3 w-3" />) &rarr; <strong>Add to Home Screen</strong> &rarr; <strong>Add</strong>.</li>
-              <li>Launch <strong>Orbit Support</strong> from your Home Screen and tap <strong>Enable Push</strong> to receive real iOS lock-screen alerts.</li>
+              <li>Launch <strong>Orbit</strong> from your Home Screen and tap <strong>Enable Push</strong> to receive real iOS lock-screen alerts.</li>
             </ol>
           </div>
 
