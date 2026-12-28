@@ -25,26 +25,37 @@ type MapTileMode = 'auto' | 'dark' | 'light' | 'satellite';
 
 const TILE_CONFIGS: Record<
   Exclude<MapTileMode, 'auto'>,
-  { url: string; attribution: string; subdomains?: string; maxZoom: number; bg: string }
+  {
+    url: string;
+    overlayUrl?: string;
+    attribution: string;
+    subdomains?: string;
+    maxZoom: number;
+    maxNativeZoom?: number;
+    bg: string;
+  }
 > = {
   dark: {
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd',
-    maxZoom: 19,
-    bg: '#09111E',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    overlayUrl:
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; Esri &mdash; Dark Gray Canvas',
+    maxZoom: 18,
+    maxNativeZoom: 16,
+    bg: '#1D2228',
   },
   light: {
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd',
-    maxZoom: 19,
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; Esri &mdash; World Street Map',
+    maxZoom: 18,
+    maxNativeZoom: 18,
     bg: '#E8EFF7',
   },
   satellite: {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: '&copy; Esri &mdash; World Imagery',
     maxZoom: 18,
+    maxNativeZoom: 18,
     bg: '#081324',
   },
 };
@@ -89,6 +100,7 @@ export function LiveLocationsMap({
   const leafletRef = useRef<typeof LeafletNS | null>(null);
   const mapRef = useRef<LeafletNS.Map | null>(null);
   const tileLayerRef = useRef<LeafletNS.TileLayer | null>(null);
+  const overlayTileLayerRef = useRef<LeafletNS.TileLayer | null>(null);
   const markersLayerRef = useRef<LeafletNS.LayerGroup | null>(null);
   const hasAutoFittedRef = useRef(false);
   const onSelectRef = useRef(onSelect);
@@ -171,6 +183,7 @@ export function LiveLocationsMap({
         mapRef.current = null;
       }
       tileLayerRef.current = null;
+      overlayTileLayerRef.current = null;
       markersLayerRef.current = null;
     };
   }, []);
@@ -186,14 +199,28 @@ export function LiveLocationsMap({
       map.removeLayer(tileLayerRef.current);
       tileLayerRef.current = null;
     }
+    if (overlayTileLayerRef.current) {
+      map.removeLayer(overlayTileLayerRef.current);
+      overlayTileLayerRef.current = null;
+    }
 
     const layer = L.tileLayer(cfg.url, {
       attribution: cfg.attribution,
       maxZoom: cfg.maxZoom,
+      ...(cfg.maxNativeZoom ? { maxNativeZoom: cfg.maxNativeZoom } : {}),
       ...(cfg.subdomains ? { subdomains: cfg.subdomains } : {}),
     });
     layer.addTo(map);
     tileLayerRef.current = layer;
+
+    if (cfg.overlayUrl) {
+      const overlay = L.tileLayer(cfg.overlayUrl, {
+        maxZoom: cfg.maxZoom,
+        ...(cfg.maxNativeZoom ? { maxNativeZoom: cfg.maxNativeZoom } : {}),
+      });
+      overlay.addTo(map);
+      overlayTileLayerRef.current = overlay;
+    }
   }, [mapReady, effectiveStyle]);
 
   // Render & update client pins whenever snapshot or selection updates
