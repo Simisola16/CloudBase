@@ -28,6 +28,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{window.__orbitInstallPrompt=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__orbitInstallPrompt=e;window.dispatchEvent(new Event('orbit:install-prompt-ready'));});window.addEventListener('appinstalled',function(){window.__orbitInstallPrompt=null;window.dispatchEvent(new Event('orbit:app-installed'));});if('serviceWorker' in navigator&&location.pathname.indexOf('/admin')===0){navigator.serviceWorker.register('/sw-admin-support.js',{scope:'/'}).catch(function(){});}}catch(_){}})();`,
+          }}
+        />
       </head>
       <body className="min-h-screen antialiased">
         <AppProviders>{children}</AppProviders>

@@ -21,6 +21,12 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+declare global {
+  interface Window {
+    __orbitInstallPrompt?: BeforeInstallPromptEvent | null;
+  }
+}
+
 interface PushStatusResponse {
   configured: boolean;
   publicKey: string;
@@ -104,7 +110,7 @@ export function AdminSupportPwaBar({
   const [testingPush, setTestingPush] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
-  // Detect standalone mode, iOS, install prompt, and Service Worker support
+  // Detect standalone mode, iOS, install prompt (including early pre-hydration capture), and register SW immediately
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const standalone =
@@ -121,11 +127,29 @@ export function AdminSupportPwaBar({
       setPermission('unsupported');
     }
 
+    // Register Service Worker immediately on mount so Chrome installability evaluates without waiting for API calls
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw-admin-support.js', { scope: '/' }).catch(() => {});
+    }
+
+    // Pick up any beforeinstallprompt captured by <head> before React hydrated
+    if (window.__orbitInstallPrompt) {
+      setDeferredPrompt(window.__orbitInstallPrompt);
+    }
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      const promptEvent = e as BeforeInstallPromptEvent;
+      window.__orbitInstallPrompt = promptEvent;
+      setDeferredPrompt(promptEvent);
+    };
+    const onEarlyPromptReady = () => {
+      if (window.__orbitInstallPrompt) {
+        setDeferredPrompt(window.__orbitInstallPrompt);
+      }
     };
     const onAppInstalled = () => {
+      window.__orbitInstallPrompt = null;
       setDeferredPrompt(null);
       setIsStandalone(true);
       notify({
@@ -136,10 +160,14 @@ export function AdminSupportPwaBar({
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('orbit:install-prompt-ready', onEarlyPromptReady);
     window.addEventListener('appinstalled', onAppInstalled);
+    window.addEventListener('orbit:app-installed', onAppInstalled);
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('orbit:install-prompt-ready', onEarlyPromptReady);
       window.removeEventListener('appinstalled', onAppInstalled);
+      window.removeEventListener('orbit:app-installed', onAppInstalled);
     };
   }, [notify]);
 
@@ -208,15 +236,22 @@ export function AdminSupportPwaBar({
   }, [onPushMessageReceived, onNotificationNavigate]);
 
   const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
+    const promptEvent = deferredPrompt || (typeof window !== 'undefined' ? window.__orbitInstallPrompt : null);
+    if (promptEvent) {
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice.outcome === 'accepted') {
+          window.__orbitInstallPrompt = null;
+          setDeferredPrompt(null);
+        }
+        return;
+      } catch {
+        window.__orbitInstallPrompt = null;
         setDeferredPrompt(null);
       }
-    } else {
-      setInstallHelpOpen(true);
     }
+    setInstallHelpOpen(true);
   };
 
   const handleTogglePush = async () => {

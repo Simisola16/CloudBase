@@ -11,6 +11,7 @@
   "background_color": "#08111F",
   "theme_color": "#08111F",
   "categories": ["business", "productivity", "utilities"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/pwa/icon-192.png",
@@ -36,13 +37,13 @@
       "name": "Open Tickets",
       "short_name": "Tickets",
       "url": "/admin/support?tab=tickets",
-      "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Live Client Chats",
       "short_name": "Live Chats",
       "url": "/admin/support?tab=leads",
-      "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

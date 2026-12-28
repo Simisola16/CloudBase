@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
         source: '/admin-support-manifest.webmanifest',
         headers: [
           { key: 'Content-Type', value: 'application/manifest+json; charset=utf-8' },
-          { key: 'Cache-Control', value: 'public, max-age=3600' },
+          { key: 'Cache-Control', value: 'no-cache, must-revalidate' },
         ],
       },
     ];

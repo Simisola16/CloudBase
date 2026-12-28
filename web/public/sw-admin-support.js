@@ -1,11 +1,35 @@
 /* Orbit — Service Worker (Web Push + Mobile PWA) */
-const STATIC_CACHE = 'orbit-support-pwa-v2';
+const STATIC_CACHE = 'orbit-support-pwa-v3';
 const STATIC_ASSETS = [
   '/admin-support-manifest.webmanifest',
   '/pwa/icon-192.png',
   '/pwa/icon-512.png',
   '/pwa/badge-72.png',
 ];
+
+const OFFLINE_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#08111F" />
+  <title>Orbit — Offline</title>
+  <style>
+    body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#08111F;color:#fff;font-family:system-ui,-apple-system,sans-serif;padding:24px;text-align:center}
+    .card{max-width:340px;background:#0F1E36;border:1px solid #24344B;border-radius:16px;padding:28px 22px}
+    h1{margin:0 0 8px;font-size:18px}
+    p{margin:0 0 18px;font-size:13px;color:#A8B3C5;line-height:1.5}
+    button{background:#3978F6;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:600;font-size:13px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Orbit is Offline</h1>
+    <p>Reconnect to the internet to load live client chats and support tickets.</p>
+    <button onclick="location.reload()">Try Again</button>
+  </div>
+</body>
+</html>`;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -32,21 +56,42 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first fetch handler (never caches authenticated API calls; caches static PWA icons/manifest for reliability)
+// Network-first navigation handler for /admin/* (satisfies Chrome PWA installability) + static icon caching
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  if (req.mode === 'navigate' && url.pathname.startsWith('/admin')) {
+    event.respondWith(
+      fetch(req).catch(
+        () =>
+          new Response(OFFLINE_HTML, {
+            status: 503,
+            headers: { 'Content-Type': 'text/html; charset=utf-8' },
+          }),
+      ),
+    );
+    return;
+  }
+
   if (url.pathname.startsWith('/pwa/') || url.pathname === '/admin-support-manifest.webmanifest') {
     event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req).then((res) => {
-        if (res && res.ok) {
-          const clone = res.clone();
-          caches.open(STATIC_CACHE).then((c) => c.put(req, clone)).catch(() => {});
-        }
-        return res;
-      })),
+      caches.match(req).then(
+        (cached) =>
+          cached ||
+          fetch(req).then((res) => {
+            if (res && res.ok) {
+              const clone = res.clone();
+              caches
+                .open(STATIC_CACHE)
+                .then((c) => c.put(req, clone))
+                .catch(() => {});
+            }
+            return res;
+          }),
+      ),
     );
   }
 });
