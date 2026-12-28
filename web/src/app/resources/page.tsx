@@ -11,7 +11,8 @@ const CAPABILITY_ROWS = [
   ['Self-Service Start / Stop / Reboot', 'Yes (Console & API)', 'Yes (Console & API)'],
   ['Clean OS Reinstall Anytime', 'Ubuntu, Debian, Rocky, Alma', 'Windows Server 2022 & 2025'],
   ['Unmetered Network Port Speeds', '200 Mbps – 900 Mbps', '200 Mbps – 900 Mbps'],
-  ['Monthly USD Pricing & PDF Invoices', 'From $22/mo', 'From $39/mo (License Included)'],
+  ['Automated Cloud Backups (Optional)', '$1.00/mo per VPS', '$1.00/mo per VPS'],
+  ['Billing Cycles & PDF Invoices', 'Monthly or Annual (×12) USD', 'Monthly or Annual (×12) USD (License Included)'],
 ];
 
 export default function ResourcesPage() {
@@ -31,9 +32,9 @@ export default function ResourcesPage() {
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {[
             { href: '/docs/getting-started', icon: Terminal, title: 'VPS Quickstart Guide', desc: 'Create your workspace, deploy your first Cloud VPS, and connect via SSH or RDP.' },
-            { href: '/docs/api-reference', icon: Code2, title: 'REST API Reference', desc: 'Complete /v1/vps endpoint specification for automation and power actions.' },
-            { href: '/docs/sdk-guides', icon: FileCode2, title: 'Multi-Language Examples', desc: 'Copy-ready examples in cURL, TypeScript, JavaScript, and Python.' },
-            { href: '/docs/webhooks', icon: BookOpen, title: 'Billing & Security Guides', desc: 'Saved cards, auto-renewal, PDF invoices, 2FA, and team RBAC.' },
+            { href: '/docs/api-reference', icon: Code2, title: 'REST API Reference', desc: 'Live /v1/vps endpoints, API key permissions, and error handling.' },
+            { href: '/docs/api-examples', icon: FileCode2, title: 'API Automation Examples', desc: 'Copy-ready workflows in cURL, TypeScript, JavaScript, and Python.' },
+            { href: '/docs/billing-and-invoices', icon: BookOpen, title: 'Backups, Billing & Security', desc: 'Automated $1/mo backups, saved cards, PDF invoices, 2FA, and team invites.' },
           ].map((item) => (
             <Link key={item.title} href={item.href}>
               <Card className="h-full transition-colors hover:border-[#3978F6]">

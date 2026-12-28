@@ -84,7 +84,7 @@ export function CommandPalette({
       label: `Docs: ${doc.title}`,
       group: 'Documentation',
       keywords: `${doc.section} ${doc.summary} ${doc.slug}`,
-      icon: doc.section === 'Developer API' ? Terminal : BookOpen,
+      icon: doc.section.includes('API') ? Terminal : BookOpen,
       href: `/docs/${doc.slug}`,
     }));
 

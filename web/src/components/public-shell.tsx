@@ -33,9 +33,9 @@ const PRODUCT_LINKS = [
 ];
 
 const DEV_LINKS = [
-  { href: '/docs', label: 'Documentation', desc: 'Cloud VPS quickstarts, SSH/RDP and API guides', icon: BookOpen },
-  { href: '/docs/api-reference', label: 'REST API Reference', desc: 'Versioned /v1/vps endpoints & OpenAPI spec', icon: Code2 },
-  { href: '/docs/sdk-guides', label: 'SDK Examples', desc: 'JavaScript, TypeScript, Python & cURL', icon: Terminal },
+  { href: '/docs', label: 'Documentation', desc: 'Cloud VPS quickstarts, SSH/RDP, backups & billing', icon: BookOpen },
+  { href: '/docs/api-reference', label: 'REST API Reference', desc: 'Live /v1/vps endpoints, scopes & error codes', icon: Code2 },
+  { href: '/docs/api-examples', label: 'API Automation Examples', desc: 'cURL, JavaScript, TypeScript & Python workflows', icon: Terminal },
   { href: '/status', label: 'System Status', desc: 'Live Cloud VPS & billing platform health', icon: Activity },
 ];
 
