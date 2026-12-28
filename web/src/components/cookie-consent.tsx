@@ -76,6 +76,9 @@ export function CookieConsentBanner() {
 
   const dismissWithAnimation = (choice: CookieConsentChoice) => {
     persistConsent(choice);
+    if (choice.status === 'accepted' || choice.analytics) {
+      window.dispatchEvent(new CustomEvent('cb:consent-accepted'));
+    }
     setClosing(true);
     window.setTimeout(() => {
       setVisible(false);

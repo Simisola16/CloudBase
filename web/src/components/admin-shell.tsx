@@ -32,7 +32,7 @@ import { NotificationBell, PageNotificationStrip, useNotifications } from './not
 const ADMIN_NAV = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
   { href: '/admin/customers', label: 'Customers', icon: Users },
-  { href: '/admin/locations', label: 'Live Locations', icon: MapPin },
+  { href: '/admin/locations', label: 'Visitors & Locations', icon: MapPin },
   { href: '/admin/vps', label: 'VPS Servers', icon: HardDrive },
   { href: '/admin/products', label: 'Products', icon: Package },
   { href: '/admin/subscriptions', label: 'Subscriptions', icon: Receipt },

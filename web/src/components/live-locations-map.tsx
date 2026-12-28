@@ -6,11 +6,13 @@ import type * as LeafletNS from 'leaflet';
 import { Crosshair, Layers, Maximize2, Minus, Plus } from 'lucide-react';
 import { useTheme } from './providers';
 
-export interface LiveMapClient {
-  userId: string;
+export interface LiveMapPin {
+  id: string;
+  kind: 'client' | 'visitor';
   name: string;
-  email: string;
+  subtitle: string;
   presenceStatus: 'ONLINE' | 'IDLE' | 'OFFLINE';
+  district: string | null;
   city: string | null;
   region: string | null;
   country: string | null;
@@ -18,6 +20,7 @@ export interface LiveMapClient {
   latitude: number | null;
   longitude: number | null;
   locationSource: string | null;
+  accuracyMeters: number | null;
   currentPath: string | null;
 }
 
@@ -69,28 +72,41 @@ function escapeHtml(raw: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function pinColor(status: LiveMapClient['presenceStatus']): string {
+function pinColor(kind: 'client' | 'visitor', status: LiveMapPin['presenceStatus']): string {
+  if (kind === 'visitor') {
+    if (status === 'ONLINE') return '#8B5CF6';
+    if (status === 'IDLE') return '#06B6D4';
+    return '#6366F1';
+  }
   if (status === 'ONLINE') return '#10B981';
   if (status === 'IDLE') return '#F59E0B';
   return '#64748B';
 }
 
-function statusPillLabel(status: LiveMapClient['presenceStatus']): string {
-  if (status === 'ONLINE') return 'Online';
-  if (status === 'IDLE') return 'Idle';
-  return 'Offline';
+function statusPillLabel(kind: 'client' | 'visitor', status: LiveMapPin['presenceStatus']): string {
+  const prefix = kind === 'visitor' ? 'Visitor · ' : '';
+  if (status === 'ONLINE') return `${prefix}Online`;
+  if (status === 'IDLE') return `${prefix}Idle`;
+  return `${prefix}Recent`;
+}
+
+function sourceTag(src: string | null, accuracyMeters: number | null): string {
+  if (src === 'BROWSER_GPS') return accuracyMeters ? `GPS ±${Math.round(accuracyMeters)}m` : 'Exact GPS';
+  if (src === 'EDGE_HEADER') return 'Edge Geo';
+  if (src === 'IP_GEO') return 'IP Approx';
+  return '';
 }
 
 export function LiveLocationsMap({
-  clients,
+  pins,
   selectedId,
   focusTrigger,
   onSelect,
 }: {
-  clients: LiveMapClient[];
+  pins: LiveMapPin[];
   selectedId: string | null;
   focusTrigger: number;
-  onSelect: (userId: string) => void;
+  onSelect: (id: string) => void;
 }) {
   const { theme } = useTheme();
   const [tileMode, setTileMode] = useState<MapTileMode>('auto');
@@ -102,6 +118,7 @@ export function LiveLocationsMap({
   const tileLayerRef = useRef<LeafletNS.TileLayer | null>(null);
   const overlayTileLayerRef = useRef<LeafletNS.TileLayer | null>(null);
   const markersLayerRef = useRef<LeafletNS.LayerGroup | null>(null);
+  const accuracyCircleRef = useRef<LeafletNS.Circle | null>(null);
   const hasAutoFittedRef = useRef(false);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
@@ -111,32 +128,35 @@ export function LiveLocationsMap({
 
   const mappable = useMemo(
     () =>
-      clients.filter(
-        (c): c is LiveMapClient & { latitude: number; longitude: number } =>
+      pins.filter(
+        (c): c is LiveMapPin & { latitude: number; longitude: number } =>
           typeof c.latitude === 'number' &&
           Number.isFinite(c.latitude) &&
           typeof c.longitude === 'number' &&
           Number.isFinite(c.longitude),
       ),
-    [clients],
+    [pins],
   );
 
-  // Slight spiral offset when multiple clients share identical coordinates so pins stay individually clickable
-  const positionedClients = useMemo(() => {
+  // Slight spiral offset ONLY for overlapping IP-level pins (never offset exact GPS pins!)
+  const positionedPins = useMemo(() => {
     const groups = new Map<string, number>();
-    return mappable.map((c) => {
-      const key = `${c.latitude.toFixed(3)},${c.longitude.toFixed(3)}`;
+    return mappable.map((pin) => {
+      if (pin.locationSource === 'BROWSER_GPS') {
+        return { pin, lat: pin.latitude, lon: pin.longitude };
+      }
+      const key = `${pin.latitude.toFixed(3)},${pin.longitude.toFixed(3)}`;
       const idx = groups.get(key) ?? 0;
       groups.set(key, idx + 1);
       if (idx === 0) {
-        return { client: c, lat: c.latitude, lon: c.longitude };
+        return { pin, lat: pin.latitude, lon: pin.longitude };
       }
       const angle = (idx * 2.39996) % (Math.PI * 2);
-      const radius = 0.08 * Math.min(idx, 6);
+      const radius = 0.04 * Math.min(idx, 6);
       return {
-        client: c,
-        lat: Math.max(-82, Math.min(82, c.latitude + Math.sin(angle) * radius)),
-        lon: Math.max(-178, Math.min(178, c.longitude + Math.cos(angle) * radius)),
+        pin,
+        lat: Math.max(-82, Math.min(82, pin.latitude + Math.sin(angle) * radius)),
+        lon: Math.max(-178, Math.min(178, pin.longitude + Math.cos(angle) * radius)),
       };
     });
   }, [mappable]);
@@ -152,7 +172,6 @@ export function LiveLocationsMap({
       const L = (mod.default ?? mod) as typeof LeafletNS;
       leafletRef.current = L;
 
-      // Guard against React StrictMode remount remnants
       const existing = (containerRef.current as unknown as { _leaflet_id?: number })._leaflet_id;
       if (existing) {
         delete (containerRef.current as unknown as { _leaflet_id?: number })._leaflet_id;
@@ -185,6 +204,7 @@ export function LiveLocationsMap({
       tileLayerRef.current = null;
       overlayTileLayerRef.current = null;
       markersLayerRef.current = null;
+      accuracyCircleRef.current = null;
     };
   }, []);
 
@@ -223,7 +243,7 @@ export function LiveLocationsMap({
     }
   }, [mapReady, effectiveStyle]);
 
-  // Render & update client pins whenever snapshot or selection updates
+  // Render & update client + visitor pins and GPS accuracy ring
   useEffect(() => {
     if (!mapReady || !mapRef.current || !leafletRef.current || !markersLayerRef.current) return;
     const L = leafletRef.current;
@@ -231,17 +251,23 @@ export function LiveLocationsMap({
     const group = markersLayerRef.current;
 
     group.clearLayers();
+    if (accuracyCircleRef.current) {
+      map.removeLayer(accuracyCircleRef.current);
+      accuracyCircleRef.current = null;
+    }
 
-    positionedClients.forEach(({ client, lat, lon }) => {
-      const isSelected = client.userId === selectedId;
-      const color = pinColor(client.presenceStatus);
-      const place = [client.city, client.country].filter(Boolean).join(', ') || 'Active Session';
+    positionedPins.forEach(({ pin, lat, lon }) => {
+      const isSelected = pin.id === selectedId;
+      const color = pinColor(pin.kind, pin.presenceStatus);
+      const place =
+        [pin.district, pin.city, pin.country].filter(Boolean).join(', ') || 'Active Session';
+      const src = sourceTag(pin.locationSource, pin.accuracyMeters);
 
       const iconHtml = `
         <div class="cb-map-pin-wrap">
-          ${client.presenceStatus === 'ONLINE' ? `<span class="cb-map-pin-pulse" style="background:${color};"></span>` : ''}
-          ${isSelected ? `<span class="cb-map-pin-ring"></span>` : ''}
-          <span class="cb-map-pin-dot" style="background:${color};${isSelected ? 'width:14px;height:14px;' : ''}"></span>
+          ${pin.presenceStatus === 'ONLINE' ? `<span class="cb-map-pin-pulse" style="background:${color};"></span>` : ''}
+          ${isSelected ? `<span class="cb-map-pin-ring" style="border-color:${color};"></span>` : ''}
+          <span class="cb-map-pin-dot" style="background:${color};${isSelected ? 'width:14px;height:14px;' : ''}${pin.kind === 'visitor' ? 'border-radius:4px;transform:translate(-50%,-50%) rotate(45deg);' : ''}"></span>
         </div>
       `;
 
@@ -254,20 +280,29 @@ export function LiveLocationsMap({
 
       const marker = L.marker([lat, lon], {
         icon,
-        zIndexOffset: isSelected ? 1000 : client.presenceStatus === 'ONLINE' ? 500 : 100,
+        zIndexOffset: isSelected
+          ? 1000
+          : pin.presenceStatus === 'ONLINE'
+            ? pin.kind === 'visitor'
+              ? 600
+              : 500
+            : 100,
       });
 
       const tooltipHtml = `
-        <div style="min-width:130px;">
+        <div style="min-width:155px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;">
-            <span>${escapeHtml(client.name)}</span>
+            <span>${escapeHtml(pin.name)}</span>
             <span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:${color};">
               <span style="width:6px;height:6px;border-radius:9999px;background:${color};display:inline-block;"></span>
-              ${statusPillLabel(client.presenceStatus)}
+              ${statusPillLabel(pin.kind, pin.presenceStatus)}
             </span>
           </div>
-          <div style="opacity:0.8;margin-top:2px;">${escapeHtml(place)}</div>
-          ${client.currentPath ? `<div style="font-family:monospace;font-size:10px;color:#55A6FF;margin-top:2px;">${escapeHtml(client.currentPath)}</div>` : ''}
+          <div style="opacity:0.85;margin-top:2px;">${escapeHtml(place)}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;">
+            ${pin.currentPath ? `<span style="font-family:monospace;font-size:10px;color:#55A6FF;">${escapeHtml(pin.currentPath)}</span>` : '<span></span>'}
+            ${src ? `<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(57,120,246,0.2);color:${pin.locationSource === 'BROWSER_GPS' ? '#34D399' : '#93C5FD'};">${escapeHtml(src)}</span>` : ''}
+          </div>
         </div>
       `;
 
@@ -279,35 +314,48 @@ export function LiveLocationsMap({
       });
 
       marker.on('click', () => {
-        onSelectRef.current(client.userId);
+        onSelectRef.current(pin.id);
       });
 
       marker.addTo(group);
+
+      // Draw true GPS accuracy radius circle around the selected GPS-pinned user
+      if (isSelected && pin.locationSource === 'BROWSER_GPS' && pin.accuracyMeters && pin.accuracyMeters > 0) {
+        const radius = Math.min(Math.max(pin.accuracyMeters, 15), 2500);
+        accuracyCircleRef.current = L.circle([lat, lon], {
+          radius,
+          color,
+          fillColor: color,
+          fillOpacity: 0.14,
+          weight: 1.5,
+          dashArray: '4 4',
+        }).addTo(map);
+      }
     });
 
-    // Auto-fit once on initial coordinate load
-    if (!hasAutoFittedRef.current && positionedClients.length > 0) {
+    if (!hasAutoFittedRef.current && positionedPins.length > 0) {
       hasAutoFittedRef.current = true;
-      if (positionedClients.length === 1) {
-        const only = positionedClients[0];
-        map.setView([only.lat, only.lon], 5, { animate: false });
+      if (positionedPins.length === 1) {
+        const only = positionedPins[0];
+        map.setView([only.lat, only.lon], only.pin.locationSource === 'BROWSER_GPS' ? 13 : 6, { animate: false });
       } else {
-        const bounds = L.latLngBounds(positionedClients.map((p) => [p.lat, p.lon] as [number, number]));
-        map.fitBounds(bounds, { padding: [56, 56], maxZoom: 6, animate: false });
+        const bounds = L.latLngBounds(positionedPins.map((p) => [p.lat, p.lon] as [number, number]));
+        map.fitBounds(bounds, { padding: [56, 56], maxZoom: 11, animate: false });
       }
     }
-  }, [mapReady, positionedClients, selectedId]);
+  }, [mapReady, positionedPins, selectedId]);
 
-  // Smooth flyTo whenever the user explicitly focuses a client (or clicks Locate)
+  // Smooth flyTo whenever the admin explicitly focuses a client or visitor
   useEffect(() => {
     if (!mapReady || !mapRef.current || focusTrigger === 0) return;
-    const hit = positionedClients.find((p) => p.client.userId === selectedId);
+    const hit = positionedPins.find((p) => p.pin.id === selectedId);
     if (!hit) return;
-    mapRef.current.flyTo([hit.lat, hit.lon], Math.max(mapRef.current.getZoom(), 9), {
+    const targetZoom = hit.pin.locationSource === 'BROWSER_GPS' ? 15 : 10;
+    mapRef.current.flyTo([hit.lat, hit.lon], Math.max(mapRef.current.getZoom(), targetZoom), {
       duration: 0.9,
       easeLinearity: 0.25,
     });
-  }, [focusTrigger, mapReady, positionedClients, selectedId]);
+  }, [focusTrigger, mapReady, positionedPins, selectedId]);
 
   const handleZoomIn = () => mapRef.current?.zoomIn();
   const handleZoomOut = () => mapRef.current?.zoomOut();
@@ -316,30 +364,31 @@ export function LiveLocationsMap({
     const map = mapRef.current;
     const L = leafletRef.current;
     if (!map || !L) return;
-    if (positionedClients.length === 0) {
+    if (positionedPins.length === 0) {
       map.flyTo([22, 12], 2, { duration: 0.7 });
       return;
     }
-    if (positionedClients.length === 1) {
-      map.flyTo([positionedClients[0].lat, positionedClients[0].lon], 5, { duration: 0.8 });
+    if (positionedPins.length === 1) {
+      const only = positionedPins[0];
+      map.flyTo([only.lat, only.lon], only.pin.locationSource === 'BROWSER_GPS' ? 14 : 6, { duration: 0.8 });
       return;
     }
-    const bounds = L.latLngBounds(positionedClients.map((p) => [p.lat, p.lon] as [number, number]));
-    map.flyToBounds(bounds, { padding: [56, 56], maxZoom: 6, duration: 0.8 });
+    const bounds = L.latLngBounds(positionedPins.map((p) => [p.lat, p.lon] as [number, number]));
+    map.flyToBounds(bounds, { padding: [56, 56], maxZoom: 11, duration: 0.8 });
   };
 
   const handleFocusSelected = () => {
     const map = mapRef.current;
     if (!map) return;
-    const hit = positionedClients.find((p) => p.client.userId === selectedId);
+    const hit = positionedPins.find((p) => p.pin.id === selectedId);
     if (!hit) {
       handleFitAll();
       return;
     }
-    map.flyTo([hit.lat, hit.lon], 11, { duration: 0.9 });
+    map.flyTo([hit.lat, hit.lon], hit.pin.locationSource === 'BROWSER_GPS' ? 15 : 11, { duration: 0.9 });
   };
 
-  const selectedHasCoords = positionedClients.some((p) => p.client.userId === selectedId);
+  const selectedHasCoords = positionedPins.some((p) => p.pin.id === selectedId);
 
   return (
     <div
@@ -350,10 +399,14 @@ export function LiveLocationsMap({
 
       {/* Floating Legend Pill (Top-Left) */}
       <div className="pointer-events-none absolute left-3 top-3 z-[400] flex flex-wrap items-center gap-2">
-        <div className="pointer-events-auto inline-flex items-center gap-3 rounded-lg border border-slate-200/80 bg-white/88 px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm backdrop-blur-md dark:border-[#24344B] dark:bg-[#0B1526]/88 dark:text-slate-200">
+        <div className="pointer-events-auto inline-flex flex-wrap items-center gap-3 rounded-lg border border-slate-200/80 bg-white/88 px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm backdrop-blur-md dark:border-[#24344B] dark:bg-[#0B1526]/88 dark:text-slate-200">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10B981]" />
-            Online
+            Client
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rotate-45 rounded-[2px] bg-violet-500 shadow-[0_0_8px_#8B5CF6]" />
+            Visitor
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-amber-500" />
@@ -368,7 +421,6 @@ export function LiveLocationsMap({
 
       {/* Floating Map Controls (Top-Right) */}
       <div className="absolute right-3 top-3 z-[400] flex flex-col items-end gap-2">
-        {/* Map Layer Switcher */}
         <div className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200/80 bg-white/90 p-1 text-[11px] shadow-sm backdrop-blur-md dark:border-[#24344B] dark:bg-[#0B1526]/90">
           <Layers className="mx-1.5 h-3.5 w-3.5 text-slate-400" />
           {(
@@ -396,7 +448,6 @@ export function LiveLocationsMap({
           })}
         </div>
 
-        {/* Zoom & Focus Buttons */}
         <div className="flex flex-col overflow-hidden rounded-lg border border-slate-200/80 bg-white/90 shadow-sm backdrop-blur-md dark:border-[#24344B] dark:bg-[#0B1526]/90">
           <button
             type="button"
@@ -429,8 +480,8 @@ export function LiveLocationsMap({
             type="button"
             onClick={handleFocusSelected}
             disabled={!selectedHasCoords}
-            title={selectedHasCoords ? 'Zoom to selected client' : 'Selected client has no coordinates'}
-            aria-label="Zoom to selected client"
+            title={selectedHasCoords ? 'Zoom to selected pin' : 'Selected item has no coordinates'}
+            aria-label="Zoom to selected pin"
             className="flex h-8 w-8 items-center justify-center text-[#3978F6] transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-[#55A6FF] dark:hover:bg-[#16263E]"
           >
             <Crosshair className="h-3.5 w-3.5" />
@@ -438,11 +489,10 @@ export function LiveLocationsMap({
         </div>
       </div>
 
-      {/* Empty Coordinate State Overlay */}
-      {mapReady && positionedClients.length === 0 && (
+      {mapReady && positionedPins.length === 0 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-5 z-[400] flex justify-center px-4">
           <div className="rounded-lg border border-slate-200/80 bg-white/92 px-4 py-2 text-center text-xs text-slate-600 shadow-lg backdrop-blur-md dark:border-[#24344B] dark:bg-[#0B1526]/92 dark:text-[#A8B3C5]">
-            No client coordinates reported yet — pins appear automatically as clients sign in.
+            No coordinates reported yet — pins appear automatically as visitors browse or clients sign in.
           </div>
         </div>
       )}
