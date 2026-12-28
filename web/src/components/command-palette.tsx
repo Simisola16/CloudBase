@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Activity,
   Bell,
   BookOpen,
   CreditCard,
@@ -57,7 +56,6 @@ export function CommandPalette({
       { id: 'vps-public', label: 'Cloud VPS Hosting (Public)', group: 'Navigate', keywords: 'vps virtual servers cloud hosting linux windows', icon: Server, href: '/vps' },
       { id: 'pricing', label: 'Cloud Server Pricing (USD)', group: 'Navigate', keywords: 'pricing plans usd billing calculator', icon: CreditCard, href: '/pricing' },
       { id: 'enterprise', label: 'Enterprise Solutions', group: 'Navigate', keywords: 'enterprise governance dedicated sla', icon: Shield, href: '/solutions/enterprise' },
-      { id: 'status', label: 'System Status', group: 'Navigate', keywords: 'status health outage incidents', icon: Activity, href: '/status' },
       { id: 'dash', label: 'Customer Console Overview', group: 'Console', keywords: 'dashboard console overview', icon: LayoutDashboard, href: '/dashboard' },
       { id: 'dash-vps', label: 'Virtual Servers (VPS)', group: 'Console', keywords: 'vps virtual servers compute linux windows ssh rdp', icon: Server, href: '/dashboard/vps' },
       { id: 'dash-vps-new', label: 'Deploy a Server', group: 'Console', keywords: 'deploy create new vps virtual server order', icon: Plus, href: '/dashboard/vps/new' },

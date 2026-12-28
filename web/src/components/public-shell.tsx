@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  Activity,
   BookOpen,
   Building2,
   ChevronDown,
@@ -36,7 +35,6 @@ const DEV_LINKS = [
   { href: '/docs', label: 'Documentation', desc: 'Cloud VPS quickstarts, SSH/RDP, backups & billing', icon: BookOpen },
   { href: '/docs/api-reference', label: 'REST API Reference', desc: 'Live /v1/vps endpoints, scopes & error codes', icon: Code2 },
   { href: '/docs/api-examples', label: 'API Automation Examples', desc: 'cURL, JavaScript, TypeScript & Python workflows', icon: Terminal },
-  { href: '/status', label: 'System Status', desc: 'Live Cloud VPS & billing platform health', icon: Activity },
 ];
 
 export function PublicNavbar() {
@@ -76,8 +74,8 @@ export function PublicNavbar() {
         <span className="inline-flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-[#3978F6]" />
           <span>High-Performance Linux &amp; Windows Cloud VPS Servers on Database Orbit Cloud</span>
-          <Link href="/status" className="font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]">
-            System Status &rarr;
+          <Link href="/vps" className="font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]">
+            Explore Plans &rarr;
           </Link>
         </span>
       </div>
@@ -294,7 +292,6 @@ export function PublicNavbar() {
               ['/docs', 'Documentation'],
               ['/resources', 'Developer Resources'],
               ['/about', 'About'],
-              ['/status', 'System Status'],
               ['/contact-sales', 'Contact Sales'],
             ].map(([href, label]) => (
               <Link
@@ -367,7 +364,6 @@ export function PublicFooter() {
               <li><Link href="/docs" className="hover:text-[#3978F6]">Documentation</Link></li>
               <li><Link href="/docs/api-reference" className="hover:text-[#3978F6]">API Reference</Link></li>
               <li><Link href="/resources" className="hover:text-[#3978F6]">Developer Resources</Link></li>
-              <li><Link href="/status" className="hover:text-[#3978F6]">System Status</Link></li>
               <li><Link href="/pricing" className="hover:text-[#3978F6]">Pricing (USD)</Link></li>
             </ul>
           </div>
