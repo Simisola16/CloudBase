@@ -127,12 +127,12 @@ export function CookieConsentBanner() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="dbo-cookie-title"
-      className={`fixed inset-0 z-[80] flex items-end justify-center bg-[#040914]/70 p-4 backdrop-blur-sm sm:items-center sm:p-6 ${
+      className={`fixed inset-0 z-[80] flex items-end justify-center bg-[#040914]/65 px-3 pt-6 pb-3 backdrop-blur-sm sm:px-6 sm:pb-6 ${
         closing ? 'cb-consent-backdrop-out' : 'cb-consent-backdrop-in'
       }`}
     >
       <div
-        className={`relative w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_25px_70px_-15px_rgba(4,9,20,0.65)] dark:border-[#24344B] dark:bg-[#0D182A] ${
+        className={`relative w-full max-w-3xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-[0_-20px_70px_-15px_rgba(4,9,20,0.65)] dark:border-[#24344B] dark:bg-[#0D182A] ${
           closing ? 'cb-consent-modal-out' : 'cb-consent-modal-in'
         }`}
       >
