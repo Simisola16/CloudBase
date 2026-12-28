@@ -220,3 +220,12 @@ html:not(.dark) .cb-map-tooltip.leaflet-tooltip-top::before {
 .cb-consent-modal-out {
   animation: cb-consent-modal-out 220ms ease-in forwards;
 }
+
+/* Hide scrollbars on touch horizontal chip rails (e.g. mobile Support PWA) */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

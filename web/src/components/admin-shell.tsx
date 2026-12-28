@@ -139,7 +139,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             : 'This private operations portal requires authorized Database Orbit staff authentication. All access attempts are logged.'}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Link href="/admin/login">
+          <Link href={pathname && pathname.startsWith('/admin') && pathname !== '/admin/login' ? `/admin/login?next=${encodeURIComponent(pathname)}` : '/admin/login'}>
             <Button>Private Admin Sign In</Button>
           </Link>
           {user && (
@@ -175,8 +175,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex flex-1 flex-col lg:pl-64 min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur dark:border-[#24344B] dark:bg-[#08111F]/90 lg:px-6">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur dark:border-[#24344B] dark:bg-[#08111F]/90 lg:px-6">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -185,10 +185,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             >
               <Menu className="h-4 w-4" />
             </button>
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-[#A8B3C5]">
+            <span className="truncate text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-[#A8B3C5]">
               Private Operations Console
             </span>
-            <Badge tone="amber">INTERNAL ONLY</Badge>
+            <Badge tone="amber" className="hidden sm:inline-flex">INTERNAL ONLY</Badge>
           </div>
           <div className="flex items-center gap-2">
             <NotificationBell />

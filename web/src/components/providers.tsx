@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { ToastProvider } from '@cloudbase/ui';
 import {
   apiRequest,
@@ -110,6 +111,8 @@ export function useAuth() {
 }
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isAdminRoute = Boolean(pathname?.startsWith('/admin'));
   const [theme, setThemeState] = useState<Theme>('dark');
   const [commandOpen, setCommandOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -380,8 +383,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 toggleTheme={toggleTheme}
                 isAdmin={Boolean(user && ['SUPPORT_AGENT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(user.role))}
               />
-              <ChatAssistant openExternal={chatOpen} onOpenChange={setChatOpen} />
-              <CookieConsentBanner />
+              {!isAdminRoute && <ChatAssistant openExternal={chatOpen} onOpenChange={setChatOpen} />}
+              {!isAdminRoute && <CookieConsentBanner />}
               <PresenceTracker />
             </ToastProvider>
           </NotificationsProvider>

@@ -21,9 +21,15 @@ export default function PrivateAdminLoginPage() {
   const [deniedError, setDeniedError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const getNextAdminPath = () => {
+    if (typeof window === 'undefined') return '/admin';
+    const next = new URLSearchParams(window.location.search).get('next')?.trim() || '';
+    return next.startsWith('/admin') && !next.startsWith('/admin/login') ? next : '/admin';
+  };
+
   useEffect(() => {
     if (user && STAFF_ROLES.includes(user.role)) {
-      router.replace('/admin');
+      router.replace(getNextAdminPath());
     }
   }, [user, router]);
 
@@ -77,7 +83,7 @@ export default function PrivateAdminLoginPage() {
           title: 'Private session verified',
           description: `Signed in as ${res.user.name} (${res.user.role}).`,
         });
-        router.push('/admin');
+        router.push(getNextAdminPath());
       }
     } catch (err) {
       setDeniedError((err as Error).message);
