@@ -20,7 +20,7 @@ const LINUX_VPS_SPEC: ProductSpec = {
   providers: ['Linux Cloud VPS', 'SSH Port 22'],
   features: [
     'Automated provisioning in 1–5 minutes with dedicated public IPv4 & IPv6',
-    '4 to 16 vCPU cores, 8 GB to 64 GB RAM, and 80 GB to 1,800 GB SSD storage',
+    '4 to 16 vCPU cores, 8 GB to 64 GB RAM, and 80 GB to 1800 GB SSD storage',
     'Unmetered port speeds from 200 Mbps up to 900 Mbps',
     'Choose your own login username (default: administrator) and strong password',
     '1-click Start, Stop, Reboot, and clean OS Reinstall from the console',
@@ -48,7 +48,7 @@ const WINDOWS_VPS_SPEC: ProductSpec = {
     'Licensed Windows Server 2022 & 2025 Standard editions ready out of the box',
     'Direct Remote Desktop (RDP) login using your custom Administrator credentials',
     'Dedicated public IPv4 address with unmetered bandwidth up to 900 Mbps',
-    'High-memory plans up to 16 vCPU cores, 64 GB RAM, and 1,800 GB SSD',
+    'High-memory plans up to 16 vCPU cores, 64 GB RAM, and 1800 GB SSD',
     'Ideal for remote company offices, ERP/accounting apps, and Windows workloads',
     'Self-service Start, Stop, Reboot & OS Reinstall directly in your dashboard',
   ],

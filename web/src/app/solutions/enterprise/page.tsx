@@ -7,7 +7,7 @@ import { PublicShell } from '../../../components/public-shell';
 const ENTERPRISE_PILLARS = [
   { icon: Building2, title: 'Multi-Organization Workspaces', desc: 'Segregate environments, business units, and client Cloud VPS fleets with strict tenant isolation.' },
   { icon: Users, title: 'Granular Team Access Control', desc: 'Assign Organization Owner, Admin, Developer, and Billing Manager roles with email-invite password onboarding and scoped API keys.' },
-  { icon: Server, title: 'High-Core Linux & Windows Fleets', desc: 'Scale up to 16 vCPU cores, 64 GB RAM, 1,800 GB SSD, and 900 Mbps unmetered bandwidth across 8 global regions.' },
+  { icon: Server, title: 'High-Core Linux & Windows Fleets', desc: 'Scale up to 16 vCPU cores, 64 GB RAM, 1800 GB SSD, and 900 Mbps unmetered bandwidth across 8 global regions.' },
   { icon: Lock, title: 'Security & Audit Governance', desc: 'Google Authenticator MFA enforcement, AES-256-GCM encrypted server credentials, and immutable operational audit logs.' },
   { icon: Shield, title: 'Custom USD Enterprise Agreements', desc: 'Tailored billing schedules, custom USD plan assignments, official PDF invoicing, and priority human engineering support.' },
 ];

@@ -62,28 +62,28 @@ const VPS_PLANS = [
   {
     code: 'vps-core-14',
     name: 'Cloud Core 14',
-    specs: '14 vCPU · 14 GB RAM · 1,200 GB SSD · 300 Mbps',
+    specs: '14 vCPU · 14 GB RAM · 1200 GB SSD · 300 Mbps',
     linuxCents: 6000,
     windowsCents: 8900,
   },
   {
     code: 'vps-core-16',
     name: 'Cloud Core 16',
-    specs: '16 vCPU · 40 GB RAM · 1,200 GB SSD · 500 Mbps',
+    specs: '16 vCPU · 40 GB RAM · 1200 GB SSD · 500 Mbps',
     linuxCents: 7200,
     windowsCents: 11900,
   },
   {
     code: 'vps-pro-16',
     name: 'Cloud Pro 16',
-    specs: '16 vCPU · 60 GB RAM · 1,800 GB SSD · 750 Mbps',
+    specs: '16 vCPU · 60 GB RAM · 1800 GB SSD · 750 Mbps',
     linuxCents: 8000,
     windowsCents: 14900,
   },
   {
     code: 'vps-ultra-16',
     name: 'Cloud Ultra 16',
-    specs: '16 vCPU · 64 GB RAM · 1,800 GB SSD · 900 Mbps',
+    specs: '16 vCPU · 64 GB RAM · 1800 GB SSD · 900 Mbps',
     linuxCents: 8700,
     windowsCents: 16500,
   },
@@ -123,7 +123,7 @@ export function InteractivePlayground() {
         setLivePlans(mapped);
         setPlanCode((curr) => (mapped.some((m) => m.code === curr) ? curr : mapped[0].code));
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -207,22 +207,20 @@ res = requests.post(
           <button
             type="button"
             onClick={() => handleFamilyChange('linux')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-              osFamily === 'linux'
-                ? 'bg-[#3978F6] text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:border-[#3978F6] dark:border-[#24344B] dark:bg-[#101D30] dark:text-[#A8B3C5] dark:hover:text-white'
-            }`}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${osFamily === 'linux'
+              ? 'bg-[#3978F6] text-white'
+              : 'border border-slate-200 bg-white text-slate-600 hover:border-[#3978F6] dark:border-[#24344B] dark:bg-[#101D30] dark:text-[#A8B3C5] dark:hover:text-white'
+              }`}
           >
             <Terminal className="h-3 w-3" /> Linux Server (SSH)
           </button>
           <button
             type="button"
             onClick={() => handleFamilyChange('windows')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-              osFamily === 'windows'
-                ? 'bg-[#3978F6] text-white'
-                : 'border border-slate-200 bg-white text-slate-600 hover:border-[#3978F6] dark:border-[#24344B] dark:bg-[#101D30] dark:text-[#A8B3C5] dark:hover:text-white'
-            }`}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${osFamily === 'windows'
+              ? 'bg-[#3978F6] text-white'
+              : 'border border-slate-200 bg-white text-slate-600 hover:border-[#3978F6] dark:border-[#24344B] dark:bg-[#101D30] dark:text-[#A8B3C5] dark:hover:text-white'
+              }`}
           >
             <Monitor className="h-3 w-3" /> Windows Server (RDP)
           </button>
@@ -371,17 +369,15 @@ res = requests.post(
                 return (
                   <div
                     key={stage.state}
-                    className={`rounded-md border px-2.5 py-2 transition-colors ${
-                      reached
-                        ? 'border-[#3978F6] bg-[#3978F6]/10'
-                        : 'border-slate-200 bg-white dark:border-[#24344B] dark:bg-[#101D30]'
-                    }`}
+                    className={`rounded-md border px-2.5 py-2 transition-colors ${reached
+                      ? 'border-[#3978F6] bg-[#3978F6]/10'
+                      : 'border-slate-200 bg-white dark:border-[#24344B] dark:bg-[#101D30]'
+                      }`}
                   >
                     <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold">
                       <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          reached ? (current ? 'bg-[#55A6FF] animate-pulse' : 'bg-emerald-500') : 'bg-slate-400'
-                        }`}
+                        className={`h-1.5 w-1.5 rounded-full ${reached ? (current ? 'bg-[#55A6FF] animate-pulse' : 'bg-emerald-500') : 'bg-slate-400'
+                          }`}
                       />
                       <span className={reached ? 'text-[#3978F6] dark:text-[#55A6FF]' : 'text-slate-600 dark:text-[#A8B3C5]'}>
                         {stage.state}

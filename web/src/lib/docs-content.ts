@@ -66,7 +66,7 @@ export const DOC_PAGES: DocPageData[] = [
         table: {
           headers: ['Platform Area', 'What Is Included'],
           rows: [
-            ['Compute & Storage', '4 to 16 vCPU cores, 8 GB to 64 GB RAM, 80 GB to 1,800 GB SSD storage'],
+            ['Compute & Storage', '4 to 16 vCPU cores, 8 GB to 64 GB RAM, 80 GB to 1800 GB SSD storage'],
             ['Operating Systems', 'Ubuntu, Debian, Rocky Linux, AlmaLinux, and licensed Windows Server 2022 & 2025'],
             ['Networking', 'Dedicated public IPv4, /64 IPv6 subnet, and unmetered port speeds (200 Mbps – 900 Mbps)'],
             ['Access & Security', 'Custom SSH/RDP credentials, AES-256-GCM encrypted vault, Google Authenticator 2FA'],
@@ -170,10 +170,10 @@ export const DOC_PAGES: DocPageData[] = [
           headers: ['Plan', 'vCPU Cores', 'RAM', 'SSD Storage', 'Unmetered Port Speed'],
           rows: [
             ['Cloud Core 4', '4 CPU Cores', '8 GB RAM', '80 GB SSD', '200 Mbps'],
-            ['Cloud Core 14', '14 CPU Cores', '14 GB RAM', '1,200 GB SSD', '300 Mbps'],
-            ['Cloud Core 16', '16 CPU Cores', '40 GB RAM', '1,200 GB SSD', '500 Mbps'],
-            ['Cloud Pro 16', '16 CPU Cores', '60 GB RAM', '1,800 GB SSD', '750 Mbps'],
-            ['Cloud Ultra 16', '16 CPU Cores', '64 GB RAM', '1,800 GB SSD', '900 Mbps'],
+            ['Cloud Core 14', '14 CPU Cores', '14 GB RAM', '1200 GB SSD', '300 Mbps'],
+            ['Cloud Core 16', '16 CPU Cores', '40 GB RAM', '1200 GB SSD', '500 Mbps'],
+            ['Cloud Pro 16', '16 CPU Cores', '60 GB RAM', '1800 GB SSD', '750 Mbps'],
+            ['Cloud Ultra 16', '16 CPU Cores', '64 GB RAM', '1800 GB SSD', '900 Mbps'],
           ],
         },
       },

@@ -45,7 +45,7 @@ const VPS_BENTO = [
     provider: 'Linux Cloud Compute',
     protocol: 'Ubuntu · Debian · Rocky · AlmaLinux',
     title: 'High-Performance Linux Cloud VPS',
-    desc: 'Launch dedicated Linux virtual servers with 4 to 16 vCPU cores, up to 64 GB RAM, 1,800 GB SSD storage, unmetered network speeds up to 900 Mbps, and instant root SSH access.',
+    desc: 'Launch dedicated Linux virtual servers with 4 to 16 vCPU cores, up to 64 GB RAM, 1800 GB SSD storage, unmetered network speeds up to 900 Mbps, and instant root SSH access.',
     span: 'lg:col-span-7',
     tags: ['Ubuntu 24.04', 'Debian 12', 'Rocky & Alma', 'Instant SSH'],
   },
@@ -84,7 +84,7 @@ const VPS_BENTO = [
 const CAPABILITIES = [
   { icon: Server, title: 'Linux & Windows Cloud VPS', desc: 'Provision Ubuntu, Debian, Rocky Linux, AlmaLinux, and licensed Windows Server 2022/2025 from one clean console.' },
   { icon: RefreshCw, title: 'Self-Service Power & OS Reinstall', desc: 'Start, stop, reboot, or cleanly reinstall your server OS with custom login credentials anytime.' },
-  { icon: Cpu, title: 'Dedicated Compute & Fast SSD', desc: 'Scale from 4 vCPU / 8 GB RAM up to 16 vCPU / 64 GB RAM and 1,800 GB SSD with up to 900 Mbps unmetered speed.' },
+  { icon: Cpu, title: 'Dedicated Compute & Fast SSD', desc: 'Scale from 4 vCPU / 8 GB RAM up to 16 vCPU / 64 GB RAM and 1800 GB SSD with up to 900 Mbps unmetered speed.' },
   { icon: Lock, title: 'Encrypted Access & 2FA Security', desc: 'AES-256-GCM credential vault, Google Authenticator MFA, scoped API keys, and company team workspaces.' },
   { icon: Globe, title: 'Global Data Centers', desc: 'Deploy servers across North America, Europe, United Kingdom, Asia-Pacific, and Australia with dedicated IPv4.' },
   { icon: Code2, title: 'Developer REST API', desc: 'Automate Cloud VPS provisioning, power controls, and billing integration via versioned /v1 API endpoints.' },
@@ -95,7 +95,7 @@ const USE_CASES = [
   { icon: Monitor, name: 'Remote Windows Workstations', desc: 'Run licensed Windows Server RDP desktops for distributed teams, accounting systems, and internal business portals.' },
   { icon: ShieldCheck, name: 'Financial & Business Systems', desc: 'Enforce Google Authenticator 2FA, immutable audit trails, encrypted credentials, and role-based team access.' },
   { icon: Building2, name: 'Agencies & Enterprise Teams', desc: 'Manage client servers across isolated workspaces, assign team roles, and receive instant PDF invoices.' },
-  { icon: HardDrive, name: 'High-Memory Production Workloads', desc: 'Run Docker stacks, ERP systems, high-traffic APIs, and heavy enterprise workloads with full root control and up to 1,800 GB SSD capacity.' },
+  { icon: HardDrive, name: 'High-Memory Production Workloads', desc: 'Run Docker stacks, ERP systems, high-traffic APIs, and heavy enterprise workloads with full root control and up to 1800 GB SSD capacity.' },
   { icon: Workflow, name: 'CI/CD & Automation Nodes', desc: 'Spin up high-core build runners, staging environments, and automation servers programmatically via REST API.' },
 ];
 

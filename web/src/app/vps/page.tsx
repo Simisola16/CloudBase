@@ -59,7 +59,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
   {
     code: 'vps-core-14',
     name: 'Cloud Core 14',
-    description: '14 CPU Cores, 14 GB RAM, 1,200 GB SSD, and 300 Mbps speed for demanding workloads.',
+    description: '14 CPU Cores, 14 GB RAM, 1200 GB SSD, and 300 Mbps speed for demanding workloads.',
     vcpu: 14,
     ramMb: 14336,
     diskGb: 1200,
@@ -67,7 +67,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
     monthlyPriceCents: 6000,
     windowsMonthlyPriceCents: 8900,
     highlights: [
-      '14 CPU Cores · 14 GB RAM · 1,200 GB SSD',
+      '14 CPU Cores · 14 GB RAM · 1200 GB SSD',
       '300 Mbps Unmetered Network · Dedicated IPv4',
       'Full Linux SSH or Windows RDP Administrator access',
     ],
@@ -75,7 +75,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
   {
     code: 'vps-core-16',
     name: 'Cloud Core 16',
-    description: '16 CPU Cores, 40 GB RAM, 1,200 GB SSD, and 500 Mbps speed for production apps and remote teams.',
+    description: '16 CPU Cores, 40 GB RAM, 1200 GB SSD, and 500 Mbps speed for production apps and remote teams.',
     vcpu: 16,
     ramMb: 40960,
     diskGb: 1200,
@@ -83,7 +83,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
     monthlyPriceCents: 7200,
     windowsMonthlyPriceCents: 11900,
     highlights: [
-      '16 CPU Cores · 40 GB RAM · 1,200 GB SSD',
+      '16 CPU Cores · 40 GB RAM · 1200 GB SSD',
       '500 Mbps Unmetered Network · Dedicated IPv4',
       'Full Linux SSH or Windows RDP Administrator access',
     ],
@@ -91,7 +91,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
   {
     code: 'vps-pro-16',
     name: 'Cloud Pro 16',
-    description: '16 CPU Cores, 60 GB RAM, 1,800 GB SSD, and 750 Mbps high-throughput compute.',
+    description: '16 CPU Cores, 60 GB RAM, 1800 GB SSD, and 750 Mbps high-throughput compute.',
     vcpu: 16,
     ramMb: 61440,
     diskGb: 1800,
@@ -99,7 +99,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
     monthlyPriceCents: 8000,
     windowsMonthlyPriceCents: 14900,
     highlights: [
-      '16 CPU Cores · 60 GB RAM · 1,800 GB SSD',
+      '16 CPU Cores · 60 GB RAM · 1800 GB SSD',
       '750 Mbps Unmetered Network · Dedicated IPv4',
       'Full Linux SSH or Windows RDP Administrator access',
     ],
@@ -107,7 +107,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
   {
     code: 'vps-ultra-16',
     name: 'Cloud Ultra 16',
-    description: 'Flagship 16 CPU Cores, 64 GB RAM, 1,800 GB SSD, and 900 Mbps enterprise cloud server.',
+    description: 'Flagship 16 CPU Cores, 64 GB RAM, 1800 GB SSD, and 900 Mbps enterprise cloud server.',
     vcpu: 16,
     ramMb: 65536,
     diskGb: 1800,
@@ -115,7 +115,7 @@ const FALLBACK_PLANS: VpsPlanDto[] = [
     monthlyPriceCents: 8700,
     windowsMonthlyPriceCents: 16500,
     highlights: [
-      '16 CPU Cores · 64 GB RAM · 1,800 GB SSD',
+      '16 CPU Cores · 64 GB RAM · 1800 GB SSD',
       '900 Mbps Unmetered Network · Dedicated IPv4',
       'Full Linux SSH or Windows RDP Administrator access',
     ],
@@ -434,11 +434,10 @@ export default function PublicVpsPage() {
                 role="tab"
                 aria-selected={osFamily === 'LINUX'}
                 onClick={() => setOsFamily('LINUX')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${
-                  osFamily === 'LINUX'
-                    ? 'bg-[#3978F6] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-[#A8B3C5] dark:hover:text-white'
-                }`}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${osFamily === 'LINUX'
+                  ? 'bg-[#3978F6] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-[#A8B3C5] dark:hover:text-white'
+                  }`}
               >
                 <Terminal className="h-3.5 w-3.5" /> Linux (SSH)
               </button>
@@ -447,11 +446,10 @@ export default function PublicVpsPage() {
                 role="tab"
                 aria-selected={osFamily === 'WINDOWS'}
                 onClick={() => setOsFamily('WINDOWS')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${
-                  osFamily === 'WINDOWS'
-                    ? 'bg-[#3978F6] text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-[#A8B3C5] dark:hover:text-white'
-                }`}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${osFamily === 'WINDOWS'
+                  ? 'bg-[#3978F6] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-[#A8B3C5] dark:hover:text-white'
+                  }`}
               >
                 <Monitor className="h-3.5 w-3.5" /> Windows Server (RDP)
               </button>
@@ -485,9 +483,8 @@ export default function PublicVpsPage() {
             </Card>
           ) : (
             <div
-              className={`grid gap-5 md:grid-cols-2 ${
-                visiblePlans.length === 4 ? 'lg:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3'
-              }`}
+              className={`grid gap-5 md:grid-cols-2 ${visiblePlans.length === 4 ? 'lg:grid-cols-2 xl:grid-cols-4' : 'lg:grid-cols-3'
+                }`}
             >
               {visiblePlans.map((plan) => {
                 const priceCents =
@@ -500,11 +497,10 @@ export default function PublicVpsPage() {
                 return (
                   <Card
                     key={plan.code}
-                    className={`flex flex-col justify-between transition-colors ${
-                      isPopular
-                        ? 'border-[#3978F6] ring-1 ring-[#3978F6]/30'
-                        : 'hover:border-slate-300 dark:hover:border-[#334A6B]'
-                    }`}
+                    className={`flex flex-col justify-between transition-colors ${isPopular
+                      ? 'border-[#3978F6] ring-1 ring-[#3978F6]/30'
+                      : 'hover:border-slate-300 dark:hover:border-[#334A6B]'
+                      }`}
                   >
                     <CardContent className="flex h-full flex-col justify-between space-y-6">
                       <div className="space-y-4">
@@ -813,9 +809,8 @@ export default function PublicVpsPage() {
                   >
                     <span>{item.q}</span>
                     <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 text-[#3978F6]' : ''
-                      }`}
+                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#3978F6]' : ''
+                        }`}
                     />
                   </button>
                   {isOpen && (
