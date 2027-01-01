@@ -12,7 +12,7 @@ const CATALOGUE = [
     providers: ['Linux Compute', 'SSH Root Access'],
     features: [
       '4 to 16 vCPU cores & 8 GB to 64 GB RAM',
-      '80 GB to 1,800 GB fast NVMe / SSD storage',
+      '80 GB to 1800 GB fast NVMe / SSD storage',
       '200 Mbps to 900 Mbps unmetered network ports',
       'Dedicated public IPv4 address & /64 IPv6 subnet',
       'Custom username & password with AES-256-GCM vault',
@@ -29,7 +29,7 @@ const CATALOGUE = [
       'Direct Remote Desktop (RDP port 3389) from any device',
       'Custom Administrator username & password at deploy',
       '4 to 16 vCPU cores & up to 64 GB dedicated RAM',
-      'Up to 1,800 GB SSD storage for ERP, apps & remote teams',
+      'Up to 1800 GB SSD storage for ERP, apps & remote teams',
       'Flat monthly USD pricing with instant PDF invoices',
     ],
   },

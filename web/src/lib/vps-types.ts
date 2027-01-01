@@ -189,7 +189,7 @@ export function formatRam(ramMb: number): string {
 }
 
 export function formatStorage(gb: number): string {
-  return `${gb.toLocaleString('en-US')} GB`;
+  return `${gb} GB`;
 }
 
 /**
