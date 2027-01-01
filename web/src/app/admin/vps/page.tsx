@@ -860,7 +860,13 @@ export default function AdminVpsPage() {
         return (
           <div className="min-w-[130px] font-mono text-xs">
             <div className="font-semibold text-slate-900 dark:text-white">
-              {formatUsd(r.priceCents, { showCents: true })}/{r.interval === 'ANNUAL' ? 'yr' : 'mo'}
+              {r.trial?.active ? (
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  $0 trial → {formatUsd(r.priceCents, { showCents: true })}/{r.interval === 'ANNUAL' ? 'yr' : 'mo'}
+                </span>
+              ) : (
+                `${formatUsd(r.priceCents, { showCents: true })}/${r.interval === 'ANNUAL' ? 'yr' : 'mo'}`
+              )}
             </div>
             {r.backup?.enabled && (
               <div className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -883,7 +889,9 @@ export default function AdminVpsPage() {
       render: (r) => (
         <div className="min-w-[115px] text-xs">
           <div className="text-slate-900 dark:text-white">{formatDateShort(r.currentPeriodEnd)}</div>
-          {r.cancelAtPeriodEnd ? (
+          {r.trial?.active ? (
+            <div className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">Trial ends · auto-bills</div>
+          ) : r.cancelAtPeriodEnd ? (
             <div className="text-[10px] text-amber-600 dark:text-amber-400">Cancels at period end</div>
           ) : !r.autoRenew ? (
             <div className="text-[10px] text-slate-500 dark:text-[#A8B3C5]">Auto-renew off</div>

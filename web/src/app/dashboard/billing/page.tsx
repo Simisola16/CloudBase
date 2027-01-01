@@ -309,7 +309,7 @@ export default function BillingPage() {
   );
   const activeBackupList = activeVpsList.filter((s) => Boolean(s.backup?.enabled));
   const activeVpsMonthlyCents = activeVpsList.reduce(
-    (sum, s) => sum + (s.interval === 'ANNUAL' ? Math.round(s.priceCents / 12) : s.priceCents ?? 0),
+    (sum, s) => sum + (s.trial?.active ? 0 : s.interval === 'ANNUAL' ? Math.round(s.priceCents / 12) : s.priceCents ?? 0),
     0,
   );
   const activeBackupMonthlyCents = activeBackupList.reduce(

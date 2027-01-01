@@ -800,6 +800,31 @@ export default function VpsDetailPage() {
               </div>
             )}
 
+            {vps.trial?.active && vps.status !== 'CANCELED' && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/50 bg-emerald-50 p-3.5 text-xs text-emerald-950 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-100">
+                <div className="flex items-start gap-2.5">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <div>
+                    <div className="font-semibold">
+                      Free Trial Server — $0.00 until {formatDateTime(vps.trial.endsAt ?? vps.currentPeriodEnd)}
+                    </div>
+                    <p className="mt-0.5 text-[11px] opacity-90">
+                      When your Free Trial ends, your default saved card will be billed{' '}
+                      <strong>
+                        {formatUsd(vps.priceCents, { showCents: true })}/{vps.interval === 'ANNUAL' ? 'yr' : 'mo'} USD
+                      </strong>{' '}
+                      automatically to keep this server online. Cancel anytime before then if you do not wish to continue.
+                    </p>
+                  </div>
+                </div>
+                <Link href="/dashboard/payment-settings">
+                  <Button size="sm" variant="outline">
+                    Payment Settings →
+                  </Button>
+                </Link>
+              </div>
+            )}
+
             {vps.pastDueSince && vps.status === 'ACTIVE' && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200">
                 <div className="flex items-center gap-2">
@@ -1272,10 +1297,16 @@ export default function VpsDetailPage() {
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-slate-500 dark:text-[#A8B3C5]">
-                          {vps.cancelAtPeriodEnd ? 'Scheduled End Date' : 'Next Renewal'}
+                          {vps.trial?.active
+                            ? 'Trial Ends (Auto-Bills)'
+                            : vps.cancelAtPeriodEnd
+                              ? 'Scheduled End Date'
+                              : 'Next Renewal'}
                         </span>
                         <span className="font-medium text-slate-900 dark:text-white">
-                          {vps.status === 'CANCELED' ? 'Ended' : formatDateTime(vps.currentPeriodEnd)}
+                          {vps.status === 'CANCELED'
+                            ? 'Ended'
+                            : formatDateTime(vps.trial?.active ? vps.trial.endsAt ?? vps.currentPeriodEnd : vps.currentPeriodEnd)}
                         </span>
                       </div>
                     </div>

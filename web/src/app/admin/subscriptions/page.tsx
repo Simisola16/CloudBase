@@ -35,7 +35,7 @@ import {
 import { formatUsd } from '@cloudbase/shared';
 import { AdminShell, useAdminAccess } from '../../../components/admin-shell';
 import { apiRequest } from '../../../lib/api-client';
-import type { VpsAdminInstanceDto } from '../../../lib/vps-types';
+import { formatVpsPrice, type VpsAdminInstanceDto, type VpsCatalogDto } from '../../../lib/vps-types';
 
 interface AssignFormState {
   organizationId: string;
@@ -53,6 +53,14 @@ interface FreeTrialFormState {
   endDate: string;
   note: string;
   sendEmail: boolean;
+  includeVps: boolean;
+  vpsPlanCode: string;
+  vpsOsCode: string;
+  vpsRegion: string;
+  vpsInterval: 'MONTHLY' | 'ANNUAL';
+  vpsLabel: string;
+  vpsUsername: string;
+  vpsPassword: string;
 }
 
 type UnifiedRowKind = 'VPS' | 'VPS_BACKUP' | 'FREE_TRIAL' | 'CUSTOM';
@@ -122,6 +130,7 @@ export default function AdminSubscriptionsPage() {
   const { isAdmin } = useAdminAccess();
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [vpsInstances, setVpsInstances] = useState<VpsAdminInstanceDto[]>([]);
+  const [vpsCatalog, setVpsCatalog] = useState<VpsCatalogDto | null>(null);
   const [organizations, setOrganizations] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [filterKind, setFilterKind] = useState<'ALL' | UnifiedRowKind>('ALL');
@@ -142,6 +151,14 @@ export default function AdminSubscriptionsPage() {
       endDate: addDaysYmd(today, 7),
       note: '',
       sendEmail: true,
+      includeVps: true,
+      vpsPlanCode: '',
+      vpsOsCode: 'ubuntu-24.04',
+      vpsRegion: 'EU',
+      vpsInterval: 'MONTHLY',
+      vpsLabel: '',
+      vpsUsername: 'administrator',
+      vpsPassword: '',
     };
   });
 
@@ -149,16 +166,18 @@ export default function AdminSubscriptionsPage() {
     if (!isAdmin) return;
     setLoading(true);
     try {
-      const [subs, vps, orgs, planList] = await Promise.all([
+      const [subs, vps, orgs, planList, cat] = await Promise.all([
         apiRequest<any[]>('/admin/subscriptions').catch(() => []),
         apiRequest<VpsAdminInstanceDto[]>('/admin/vps').catch(() => []),
         apiRequest<any[]>('/admin/organizations?pageSize=200').catch(() => []),
         apiRequest<any[]>('/admin/plans').catch(() => []),
+        apiRequest<VpsCatalogDto>('/vps/catalog').catch(() => null),
       ]);
       setSubscriptions(Array.isArray(subs) ? subs : []);
       setVpsInstances(Array.isArray(vps) ? vps : []);
       setOrganizations(Array.isArray(orgs) ? orgs : []);
       setPlans(Array.isArray(planList) ? planList : []);
+      setVpsCatalog(cat);
     } catch (err) {
       notify({ tone: 'error', title: 'Failed to load subscriptions', description: (err as Error).message });
     } finally {
@@ -191,8 +210,21 @@ export default function AdminSubscriptionsPage() {
     setModalOpen(true);
   };
 
-  const openFreeTrialModal = (existing?: any, presetOrgId?: string) => {
+  const openFreeTrialModal = (existing?: any, presetOrgId?: string, opts?: { includeVps?: boolean }) => {
     const today = toYmd(new Date());
+    const defaultPlanCode = vpsCatalog?.plans?.[0]?.code ?? '';
+    const defaultOsCode = vpsCatalog?.operatingSystems?.[0]?.code ?? 'ubuntu-24.04';
+    const defaultRegion = vpsCatalog?.regions?.[0]?.code ?? 'EU';
+    const baseVps = {
+      includeVps: opts?.includeVps ?? !existing,
+      vpsPlanCode: defaultPlanCode,
+      vpsOsCode: defaultOsCode,
+      vpsRegion: defaultRegion,
+      vpsInterval: 'MONTHLY' as const,
+      vpsLabel: '',
+      vpsUsername: 'administrator',
+      vpsPassword: '',
+    };
     if (existing) {
       const startYmd = existing.currentPeriodStart ? new Date(existing.currentPeriodStart).toISOString().slice(0, 10) : today;
       const endYmd = existing.currentPeriodEnd ? new Date(existing.currentPeriodEnd).toISOString().slice(0, 10) : addDaysYmd(startYmd, 7);
@@ -202,6 +234,7 @@ export default function AdminSubscriptionsPage() {
         endDate: endYmd,
         note: '',
         sendEmail: true,
+        ...baseVps,
       });
     } else {
       setTrialForm({
@@ -210,6 +243,7 @@ export default function AdminSubscriptionsPage() {
         endDate: addDaysYmd(today, 7),
         note: '',
         sendEmail: true,
+        ...baseVps,
       });
     }
     setTrialModalOpen(true);
@@ -272,26 +306,64 @@ export default function AdminSubscriptionsPage() {
       notify({ tone: 'error', title: 'End date must be after start date.' });
       return;
     }
+    if (trialForm.includeVps) {
+      if (!trialForm.vpsPlanCode || !trialForm.vpsOsCode || !trialForm.vpsRegion) {
+        notify({ tone: 'error', title: 'Choose a Cloud VPS plan, OS, and region for this Free Trial.' });
+        return;
+      }
+      if (new Date(`${trialForm.endDate}T23:59:59.999Z`).getTime() <= Date.now()) {
+        notify({ tone: 'error', title: 'End date must be in the future to deploy a Free Trial server.' });
+        return;
+      }
+    }
     setSubmittingTrial(true);
     try {
-      const res = await apiRequest<{ subscription: any; emailResult?: { sent?: boolean; recipient?: string } }>(
-        '/admin/subscriptions/assign-free-trial',
-        {
-          method: 'POST',
-          body: {
-            organizationId: trialForm.organizationId,
-            startDate: trialForm.startDate,
-            endDate: trialForm.endDate,
-            note: trialForm.note.trim() || undefined,
-            sendEmail: trialForm.sendEmail,
-          },
+      const res = await apiRequest<{
+        subscription: any;
+        vps?: { id: string; label: string; mainIp: string | null } | null;
+        autoBilling?: {
+          priceCents: number;
+          interval: 'MONTHLY' | 'ANNUAL';
+          hasSavedCard: boolean;
+          cardBrand: string | null;
+          cardLast4: string | null;
+        } | null;
+        emailResult?: { sent?: boolean; recipient?: string };
+      }>('/admin/subscriptions/assign-free-trial', {
+        method: 'POST',
+        body: {
+          organizationId: trialForm.organizationId,
+          startDate: trialForm.startDate,
+          endDate: trialForm.endDate,
+          note: trialForm.note.trim() || undefined,
+          sendEmail: trialForm.sendEmail,
+          ...(trialForm.includeVps
+            ? {
+                vps: {
+                  planCode: trialForm.vpsPlanCode,
+                  osCode: trialForm.vpsOsCode,
+                  region: trialForm.vpsRegion,
+                  interval: trialForm.vpsInterval,
+                  label: trialForm.vpsLabel.trim() || undefined,
+                  username: trialForm.vpsUsername.trim() || 'administrator',
+                  rootPassword: trialForm.vpsPassword || undefined,
+                },
+              }
+            : {}),
         },
-      );
+      });
+      const vpsMsg = res.vps
+        ? ` Server "${res.vps.label}" is deploying — ${
+            res.autoBilling?.hasSavedCard
+              ? `auto-billing ${formatVpsPrice(res.autoBilling.priceCents)}/${res.autoBilling.interval === 'ANNUAL' ? 'yr' : 'mo'} starts on ${trialForm.endDate} on ${res.autoBilling.cardBrand ?? 'card'} •••• ${res.autoBilling.cardLast4}.`
+              : `no saved card yet (client will be reminded to add one before ${trialForm.endDate}).`
+          }`
+        : '';
       const emailMsg = res.emailResult?.sent ? ` Notified ${res.emailResult.recipient} (no invoice).` : ' No invoice created.';
       notify({
         tone: 'success',
-        title: 'Free Trial assigned',
-        description: `${days}-day Free Trial (${trialForm.startDate} to ${trialForm.endDate}) activated.${emailMsg}`,
+        title: res.vps ? 'Free Trial & Cloud VPS assigned' : 'Free Trial assigned',
+        description: `${days}-day Free Trial (${trialForm.startDate} to ${trialForm.endDate}) activated.${vpsMsg}${emailMsg}`,
       });
       setTrialModalOpen(false);
       void load();
@@ -384,7 +456,11 @@ export default function AdminSubscriptionsPage() {
         organizationName: s.organization?.name ?? '—',
         clientEmail: s.organization?.billingEmail ?? s.organization?.owner?.email ?? '—',
         title: s.plan?.name ?? (isTrial ? 'Free Trial' : 'Custom Plan'),
-        subtitle: isTrial ? 'Complimentary · No invoice' : `${s.interval ?? 'MONTHLY'} workspace plan`,
+        subtitle: isTrial
+          ? vpsInstances.some((v) => v.organizationId === (s.organizationId ?? s.organization?.id) && v.trial?.active && v.status !== 'CANCELED')
+            ? 'Trial Cloud VPS attached · auto-bills at end'
+            : 'Workspace only · click Add Trial VPS to deploy a server'
+          : `${s.interval ?? 'MONTHLY'} workspace plan`,
         interval: s.interval ?? 'MONTHLY',
         priceCents: cents,
         status: s.status,
@@ -443,6 +519,7 @@ export default function AdminSubscriptionsPage() {
             {r.kind === 'FREE_TRIAL' && <Gift className="h-3.5 w-3.5 text-emerald-500" />}
             <span className="font-medium text-slate-900 dark:text-white">{r.title}</span>
             {r.kind === 'VPS' && <Badge tone="blue">Cloud VPS</Badge>}
+            {r.kind === 'VPS' && r.rawVps?.trial?.active && <Badge tone="green">Free Trial Server</Badge>}
             {r.kind === 'VPS_BACKUP' && <Badge tone="green">Backup Add-on</Badge>}
             {r.kind === 'FREE_TRIAL' && <Badge tone="green">Free Trial · No Invoice</Badge>}
             {r.kind === 'CUSTOM' && <Badge tone="blue">Custom Plan</Badge>}
@@ -484,6 +561,17 @@ export default function AdminSubscriptionsPage() {
       key: 'price',
       header: 'Price (USD)',
       render: (r) => {
+        if (r.kind === 'VPS' && r.rawVps?.trial?.active) {
+          const suffix = r.interval === 'ANNUAL' ? 'yr' : 'mo';
+          return (
+            <div>
+              <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">$0.00 trial</span>
+              <div className="font-mono text-[10px] text-slate-500 dark:text-[#A8B3C5]">
+                Then {r.priceCents != null ? `${formatVpsPrice(r.priceCents)}/${suffix}` : '—'}
+              </div>
+            </div>
+          );
+        }
         if (r.kind === 'FREE_TRIAL') {
           return (
             <div>
@@ -519,7 +607,15 @@ export default function AdminSubscriptionsPage() {
         <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
           {r.kind === 'FREE_TRIAL' && r.rawSub ? (
             <>
-              <Button size="sm" variant="outline" onClick={() => openFreeTrialModal(r.rawSub)}>
+              {!vpsInstances.some((v) => v.organizationId === r.organizationId && v.trial?.active && v.status !== 'CANCELED') && (
+                <Button
+                  size="sm"
+                  onClick={() => openFreeTrialModal(r.rawSub, r.organizationId, { includeVps: true })}
+                >
+                  <Server className="h-3.5 w-3.5" /> Add Trial VPS
+                </Button>
+              )}
+              <Button size="sm" variant="outline" onClick={() => openFreeTrialModal(r.rawSub, undefined, { includeVps: false })}>
                 <Calendar className="h-3.5 w-3.5" /> Edit Dates
               </Button>
               {r.status === 'TRIALING' && (
@@ -563,6 +659,19 @@ export default function AdminSubscriptionsPage() {
   const previewDollars = Number(form.customPriceDollars);
   const isComplimentary = Number.isFinite(previewDollars) && previewDollars === 0;
   const trialDurationDays = diffDays(trialForm.startDate, trialForm.endDate);
+  const selectedTrialPlan = vpsCatalog?.plans.find((p) => p.code === trialForm.vpsPlanCode) ?? null;
+  const selectedTrialOs = vpsCatalog?.operatingSystems.find((o) => o.code === trialForm.vpsOsCode) ?? null;
+  const selectedTrialMonthlyCents = selectedTrialPlan
+    ? selectedTrialOs?.family === 'WINDOWS'
+      ? selectedTrialPlan.windowsMonthlyPriceCents ?? null
+      : selectedTrialPlan.monthlyPriceCents
+    : null;
+  const selectedTrialBillCents =
+    selectedTrialMonthlyCents != null
+      ? trialForm.vpsInterval === 'ANNUAL'
+        ? selectedTrialMonthlyCents * 12
+        : selectedTrialMonthlyCents
+      : null;
 
   return (
     <AdminShell>
@@ -762,6 +871,161 @@ export default function AdminSubscriptionsPage() {
             </p>
           )}
 
+          {/* Optional Cloud VPS Plan Selection for Free Trial */}
+          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-[#24344B] dark:bg-[#08111F]">
+            <label className="flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={trialForm.includeVps}
+                onChange={(e) => setTrialForm((prev) => ({ ...prev, includeVps: e.target.checked }))}
+                className="mt-0.5"
+              />
+              <div>
+                <div className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
+                  <Server className="h-3.5 w-3.5 text-[#3978F6]" /> Deploy a Cloud VPS Server for this Free Trial
+                </div>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
+                  Deploys the chosen Cloud VPS immediately at <strong>$0.00</strong> (no invoice). When the trial ends on <strong>{trialForm.endDate || 'the end day'}</strong>, the client&apos;s saved card is charged automatically to keep the server running.
+                </p>
+              </div>
+            </label>
+
+            {trialForm.includeVps && (
+              <div className="space-y-3 border-t border-slate-200 pt-3 dark:border-[#24344B]">
+                <div>
+                  <label className="mb-1 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+                    VPS Server Plan *
+                  </label>
+                  <Select
+                    required={trialForm.includeVps}
+                    value={trialForm.vpsPlanCode}
+                    onChange={(e) => {
+                      const nextCode = e.target.value;
+                      const nextPlan = vpsCatalog?.plans.find((p) => p.code === nextCode);
+                      const osNow = vpsCatalog?.operatingSystems.find((o) => o.code === trialForm.vpsOsCode);
+                      const fallbackOs =
+                        osNow?.family === 'WINDOWS' && nextPlan?.windowsMonthlyPriceCents == null
+                          ? vpsCatalog?.operatingSystems.find((o) => o.family === 'LINUX')?.code ?? 'ubuntu-24.04'
+                          : trialForm.vpsOsCode;
+                      setTrialForm((prev) => ({ ...prev, vpsPlanCode: nextCode, vpsOsCode: fallbackOs }));
+                    }}
+                  >
+                    <option value="">Select VPS plan…</option>
+                    {(vpsCatalog?.plans ?? []).map((p) => (
+                      <option key={p.code} value={p.code}>
+                        {p.name} ({p.vcpu} vCPU · {Math.round(p.ramMb / 1024)} GB RAM · {p.diskGb} GB SSD) — {formatVpsPrice(p.monthlyPriceCents)}/mo Linux
+                        {p.windowsMonthlyPriceCents != null ? ` · ${formatVpsPrice(p.windowsMonthlyPriceCents)}/mo Win` : ''}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+                      Operating System *
+                    </label>
+                    <Select
+                      required={trialForm.includeVps}
+                      value={trialForm.vpsOsCode}
+                      onChange={(e) => setTrialForm((prev) => ({ ...prev, vpsOsCode: e.target.value }))}
+                    >
+                      {(vpsCatalog?.operatingSystems ?? [])
+                        .filter((o) =>
+                          o.family === 'WINDOWS' ? selectedTrialPlan?.windowsMonthlyPriceCents != null : true,
+                        )
+                        .map((o) => (
+                          <option key={o.code} value={o.code}>
+                            {o.name} ({o.family === 'WINDOWS' ? 'Windows RDP' : 'Linux SSH'})
+                          </option>
+                        ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+                      Region *
+                    </label>
+                    <Select
+                      required={trialForm.includeVps}
+                      value={trialForm.vpsRegion}
+                      onChange={(e) => setTrialForm((prev) => ({ ...prev, vpsRegion: e.target.value }))}
+                    >
+                      {(vpsCatalog?.regions ?? []).map((r) => (
+                        <option key={r.code} value={r.code}>
+                          {r.name} ({r.code})
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+                      Server Name (optional)
+                    </label>
+                    <Input
+                      value={trialForm.vpsLabel}
+                      onChange={(e) => setTrialForm((prev) => ({ ...prev, vpsLabel: e.target.value }))}
+                      placeholder={selectedTrialPlan ? `${selectedTrialPlan.name} Trial` : 'Trial Server'}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+                      Billing After Trial Ends
+                    </label>
+                    <Select
+                      value={trialForm.vpsInterval}
+                      onChange={(e) =>
+                        setTrialForm((prev) => ({
+                          ...prev,
+                          vpsInterval: e.target.value === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY',
+                        }))
+                      }
+                    >
+                      <option value="MONTHLY">Monthly (auto-renew)</option>
+                      <option value="ANNUAL">Annual — price × 12 (auto-renew)</option>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+                      Login Username
+                    </label>
+                    <Input
+                      value={trialForm.vpsUsername}
+                      onChange={(e) => setTrialForm((prev) => ({ ...prev, vpsUsername: e.target.value }))}
+                      placeholder="administrator"
+                      className="font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-slate-700 dark:text-[#A8B3C5]">
+                      Password (blank = auto-generate)
+                    </label>
+                    <Input
+                      type="password"
+                      value={trialForm.vpsPassword}
+                      onChange={(e) => setTrialForm((prev) => ({ ...prev, vpsPassword: e.target.value }))}
+                      placeholder="Leave blank to auto-generate"
+                    />
+                  </div>
+                </div>
+
+                {selectedTrialBillCents != null && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#3978F6]/30 bg-[#3978F6]/10 px-3 py-2 text-[11px] text-slate-800 dark:text-slate-100">
+                    <span>Auto-billing starts <strong>{trialForm.endDate}</strong>:</span>
+                    <span className="font-mono font-semibold text-[#3978F6] dark:text-[#7CB8FF]">
+                      {formatVpsPrice(selectedTrialBillCents)} / {trialForm.vpsInterval === 'ANNUAL' ? 'yr' : 'mo'} USD
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           <div>
             <label className="mb-1.5 block font-medium text-slate-700 dark:text-[#A8B3C5]">
               Note for Client (optional)
@@ -788,8 +1052,12 @@ export default function AdminSubscriptionsPage() {
             <Button type="button" variant="outline" onClick={() => setTrialModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" loading={submittingTrial} disabled={!trialDurationDays || !trialForm.organizationId}>
-              <Gift className="h-3.5 w-3.5" /> Assign Free Trial
+            <Button
+              type="submit"
+              loading={submittingTrial}
+              disabled={!trialDurationDays || !trialForm.organizationId || (trialForm.includeVps && !trialForm.vpsPlanCode)}
+            >
+              <Gift className="h-3.5 w-3.5" /> {trialForm.includeVps ? 'Assign Free Trial & Deploy VPS' : 'Assign Free Trial'}
             </Button>
           </div>
         </form>

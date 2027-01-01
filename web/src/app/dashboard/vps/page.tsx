@@ -156,7 +156,7 @@ export default function VpsListPage() {
       .reduce(
         (acc, s) =>
           acc +
-          (s.interval === 'ANNUAL' ? Math.round(s.priceCents / 12) : s.priceCents) +
+          (s.trial?.active ? 0 : s.interval === 'ANNUAL' ? Math.round(s.priceCents / 12) : s.priceCents) +
           (s.backup?.enabled ? s.backup.priceCents : 0),
         0,
       );
@@ -276,15 +276,24 @@ export default function VpsListPage() {
       render: (s) => (
         <div>
           <div className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
-            {formatUsd(s.priceCents, { showCents: true })}/{s.interval === 'ANNUAL' ? 'yr' : 'mo'}
+            {s.trial?.active ? (
+              <span className="text-emerald-600 dark:text-emerald-400">
+                Free Trial
+              </span>
+            ) : (
+              `${formatUsd(s.priceCents, { showCents: true })}/${s.interval === 'ANNUAL' ? 'yr' : 'mo'}`
+            )}
           </div>
           <div className="text-[10px] text-slate-500 dark:text-[#A8B3C5]">
-            {s.backup?.enabled ? `+ ${formatUsd(s.backup.priceCents, { showCents: false })}/mo Backup · ` : ''}
-            {s.cancelAtPeriodEnd
-              ? `Ends ${formatDate(s.currentPeriodEnd)}`
-              : s.currentPeriodEnd
-                ? `Next ${formatDate(s.currentPeriodEnd)}`
-                : '—'}
+            {s.trial?.active
+              ? `Ends ${formatDate(s.trial.endsAt ?? s.currentPeriodEnd)} · then ${formatUsd(s.priceCents, { showCents: true })}/${s.interval === 'ANNUAL' ? 'yr' : 'mo'}`
+              : `${s.backup?.enabled ? `+ ${formatUsd(s.backup.priceCents, { showCents: false })}/mo Backup · ` : ''}${
+                  s.cancelAtPeriodEnd
+                    ? `Ends ${formatDate(s.currentPeriodEnd)}`
+                    : s.currentPeriodEnd
+                      ? `Next ${formatDate(s.currentPeriodEnd)}`
+                      : '—'
+                }`}
           </div>
         </div>
       ),
@@ -601,18 +610,24 @@ export default function VpsListPage() {
                             <div className="min-w-0">
                               <div className="text-[10px] uppercase tracking-wider text-slate-400">Billing</div>
                               <div className="mt-1 font-mono font-semibold text-slate-900 dark:text-white">
-                                {formatUsd(s.priceCents, { showCents: true })}/{s.interval === 'ANNUAL' ? 'yr' : 'mo'}
+                                {s.trial?.active ? (
+                                  <span className="text-emerald-600 dark:text-emerald-400">$0.00 Trial</span>
+                                ) : (
+                                  `${formatUsd(s.priceCents, { showCents: true })}/${s.interval === 'ANNUAL' ? 'yr' : 'mo'}`
+                                )}
                               </div>
                               <div className="truncate text-[10px] text-slate-500 dark:text-[#A8B3C5]">
                                 {s.status === 'CANCELED'
                                   ? 'Terminated'
-                                  : s.cancelAtPeriodEnd
-                                    ? `Ends ${formatDate(s.currentPeriodEnd)}`
-                                    : s.currentPeriodEnd
-                                      ? `Renews ${formatDate(s.currentPeriodEnd)}`
-                                      : s.interval === 'ANNUAL'
-                                        ? 'Yearly'
-                                        : 'Monthly'}
+                                  : s.trial?.active
+                                    ? `Then ${formatUsd(s.priceCents, { showCents: true })}/${s.interval === 'ANNUAL' ? 'yr' : 'mo'} on ${formatDate(s.trial.endsAt ?? s.currentPeriodEnd)}`
+                                    : s.cancelAtPeriodEnd
+                                      ? `Ends ${formatDate(s.currentPeriodEnd)}`
+                                      : s.currentPeriodEnd
+                                        ? `Renews ${formatDate(s.currentPeriodEnd)}`
+                                        : s.interval === 'ANNUAL'
+                                          ? 'Yearly'
+                                          : 'Monthly'}
                               </div>
                             </div>
                           </div>
@@ -620,6 +635,9 @@ export default function VpsListPage() {
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-[#A8B3C5]">
                               <span className="font-mono">{s.os.family === 'WINDOWS' ? `RDP :${s.connectPort}` : `SSH :${s.connectPort}`}</span>
+                              {s.trial?.active && s.status !== 'CANCELED' && (
+                                <Badge tone="green" className="text-[10px]">Free Trial</Badge>
+                              )}
                               {s.cancelAtPeriodEnd && s.status !== 'CANCELED' && (
                                 <Badge tone="amber" className="text-[10px]">Cancels at period end</Badge>
                               )}

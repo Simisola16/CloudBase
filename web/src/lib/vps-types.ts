@@ -101,6 +101,8 @@ export interface VpsInstanceDto {
   pastDueSince: string | null;
   suspendedAt: string | null;
   lastChargeError: string | null;
+  /** Admin-granted Free Trial server: $0 until `endsAt`, then auto-billed to the saved card. */
+  trial?: { active: boolean; startedAt: string | null; endsAt: string | null };
   backup?: VpsBackupAddonDto;
   createdAt: string;
 }
