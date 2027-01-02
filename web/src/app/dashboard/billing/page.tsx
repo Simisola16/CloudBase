@@ -301,7 +301,7 @@ export default function BillingPage() {
     { key: 'due', header: 'Amount Due', render: (r) => formatUsd(r.amountDueCents, { showCents: true }) },
     { key: 'paid', header: 'Paid (USD)', render: (r) => formatUsd(r.amountPaidCents, { showCents: true }) },
     { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
-    { key: 'date', header: 'Issued', render: (r) => new Date(r.issuedAt ?? r.createdAt).toLocaleDateString() },
+    { key: 'date', header: 'Issued', render: (r) => new Date(r.issuedAt ?? r.createdAt).toLocaleDateString(undefined, { timeZone: 'UTC' }) },
     {
       key: 'pdf',
       header: 'Receipt',
@@ -587,9 +587,22 @@ export default function BillingPage() {
                         ({srv.plan.name} · {srv.os.name})
                       </span>
                       <StatusBadge status={srv.status} />
+                      {srv.trial?.active && <Badge tone="green">Free Trial</Badge>}
                     </div>
-                    <div className="font-mono font-semibold text-slate-900 dark:text-white">
-                      {formatUsd(srv.priceCents, { showCents: true })} / {srv.interval === 'ANNUAL' ? 'yr' : 'mo'}
+                    <div className="text-right font-mono font-semibold text-slate-900 dark:text-white">
+                      {srv.trial?.active ? (
+                        <div>
+                          <span className="text-emerald-600 dark:text-emerald-400">$0.00 Trial</span>
+                          <div className="text-[10px] font-normal text-slate-500 dark:text-[#A8B3C5]">
+                            Then {formatUsd(srv.priceCents, { showCents: true })} / {srv.interval === 'ANNUAL' ? 'yr' : 'mo'}
+                            {srv.trial.endsAt || srv.currentPeriodEnd
+                              ? ` on ${new Date(srv.trial.endsAt ?? srv.currentPeriodEnd!).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}`
+                              : ''}
+                          </div>
+                        </div>
+                      ) : (
+                        `${formatUsd(srv.priceCents, { showCents: true })} / ${srv.interval === 'ANNUAL' ? 'yr' : 'mo'}`
+                      )}
                     </div>
                   </div>
                 ))}

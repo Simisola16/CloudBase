@@ -383,7 +383,7 @@ export default function PaymentSettingsPage() {
                 </div>
                 <div className="mt-0.5 truncate text-[11px] text-slate-500">
                   {nextRenewal
-                    ? `${nextRenewal.label} · ${nextRenewal.interval} · ${nextRenewal.date.toLocaleDateString()}`
+                    ? `${nextRenewal.label} · ${nextRenewal.interval} · ${nextRenewal.date.toLocaleDateString(undefined, { timeZone: 'UTC' })}`
                     : activeVps.length > 0
                       ? 'Auto-renewal managed per Cloud VPS & Backup'
                       : 'Deploy a Cloud VPS to start billing'}
@@ -573,18 +573,20 @@ export default function PaymentSettingsPage() {
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-500">{srv.interval === 'ANNUAL' ? 'Yearly Rate' : 'Monthly Rate'}</span>
+                            <span className="text-slate-500">{srv.trial?.active ? 'Free Trial Rate' : srv.interval === 'ANNUAL' ? 'Yearly Rate' : 'Monthly Rate'}</span>
                             <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                              {formatUsd(srv.priceCents, { showCents: true })} USD / {srv.interval === 'ANNUAL' ? 'yr' : 'mo'}
+                              {srv.trial?.active
+                                ? `$0.00 Trial (then ${formatUsd(srv.priceCents, { showCents: true })} USD / ${srv.interval === 'ANNUAL' ? 'yr' : 'mo'})`
+                                : `${formatUsd(srv.priceCents, { showCents: true })} USD / ${srv.interval === 'ANNUAL' ? 'yr' : 'mo'}`}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-500">Next Billing Date</span>
+                            <span className="text-slate-500">{srv.trial?.active ? 'Trial Ends (Auto-Bills)' : 'Next Billing Date'}</span>
                             <span className="font-mono text-slate-900 dark:text-white">
                               {srv.cancelAtPeriodEnd
-                                ? `Cancels ${srv.currentPeriodEnd ? new Date(srv.currentPeriodEnd).toLocaleDateString() : 'at period end'}`
+                                ? `Cancels ${srv.currentPeriodEnd ? new Date(srv.currentPeriodEnd).toLocaleDateString(undefined, { timeZone: 'UTC' }) : 'at period end'}`
                                 : srv.currentPeriodEnd
-                                  ? `${new Date(srv.currentPeriodEnd).toLocaleDateString()} (${srv.autoRenew ? 'Auto-Renew' : 'Manual'})`
+                                  ? `${new Date(srv.currentPeriodEnd).toLocaleDateString(undefined, { timeZone: 'UTC' })} (${srv.autoRenew ? 'Auto-Renew' : 'Manual'})`
                                   : srv.interval === 'ANNUAL'
                                     ? 'Yearly'
                                     : 'Monthly'}
@@ -639,9 +641,9 @@ export default function PaymentSettingsPage() {
                               <span className="text-slate-500">Next Billing Date</span>
                               <span className="font-mono text-slate-900 dark:text-white">
                                 {bk.cancelAtPeriodEnd
-                                  ? `Ends ${bk.periodEnd ? new Date(bk.periodEnd).toLocaleDateString() : 'at period end'}`
+                                  ? `Ends ${bk.periodEnd ? new Date(bk.periodEnd).toLocaleDateString(undefined, { timeZone: 'UTC' }) : 'at period end'}`
                                   : bk.periodEnd
-                                    ? `${new Date(bk.periodEnd).toLocaleDateString()} (${bk.autoRenew ? 'Auto-Renew' : 'Manual'})`
+                                    ? `${new Date(bk.periodEnd).toLocaleDateString(undefined, { timeZone: 'UTC' })} (${bk.autoRenew ? 'Auto-Renew' : 'Manual'})`
                                     : 'Monthly'}
                               </span>
                             </div>
@@ -702,7 +704,7 @@ export default function PaymentSettingsPage() {
                           <div className="flex justify-between">
                             <span className="text-slate-500">Next Billing Date</span>
                             <span className="font-mono text-slate-900 dark:text-white">
-                              {sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).toLocaleDateString() : 'N/A'}
+                              {sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).toLocaleDateString(undefined, { timeZone: 'UTC' }) : 'N/A'}
                             </span>
                           </div>
                         </>
