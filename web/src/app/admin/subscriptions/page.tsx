@@ -157,7 +157,7 @@ export default function AdminSubscriptionsPage() {
       vpsRegion: 'EU',
       vpsInterval: 'MONTHLY',
       vpsLabel: '',
-      vpsUsername: 'administrator',
+      vpsUsername: 'admin',
       vpsPassword: '',
     };
   });
@@ -222,7 +222,7 @@ export default function AdminSubscriptionsPage() {
       vpsRegion: defaultRegion,
       vpsInterval: 'MONTHLY' as const,
       vpsLabel: '',
-      vpsUsername: 'administrator',
+      vpsUsername: 'admin',
       vpsPassword: '',
     };
     if (existing) {
@@ -345,7 +345,7 @@ export default function AdminSubscriptionsPage() {
                   region: trialForm.vpsRegion,
                   interval: trialForm.vpsInterval,
                   label: trialForm.vpsLabel.trim() || undefined,
-                  username: trialForm.vpsUsername.trim() || 'administrator',
+                  username: trialForm.vpsUsername.trim() || 'admin',
                   rootPassword: trialForm.vpsPassword || undefined,
                 },
               }
@@ -997,7 +997,7 @@ export default function AdminSubscriptionsPage() {
                     <Input
                       value={trialForm.vpsUsername}
                       onChange={(e) => setTrialForm((prev) => ({ ...prev, vpsUsername: e.target.value }))}
-                      placeholder="administrator"
+                      placeholder="admin"
                       className="font-mono"
                     />
                   </div>

@@ -7,7 +7,7 @@ import { PublicShell } from '../../components/public-shell';
 const CAPABILITY_ROWS = [
   ['Dedicated Public IPv4 & /64 IPv6', 'Included', 'Included'],
   ['Remote Access Protocol', 'SSH (Port 22)', 'Windows RDP (Port 3389)'],
-  ['Custom Username & Password at Deploy', 'Yes (Default: administrator)', 'Yes (Default: administrator)'],
+  ['Custom Username & Password at Deploy', 'Yes (Default: admin)', 'Yes (Default: admin)'],
   ['Self-Service Start / Stop / Reboot', 'Yes (Console & API)', 'Yes (Console & API)'],
   ['Clean OS Reinstall Anytime', 'Ubuntu, Debian, Rocky, Alma', 'Windows Server 2022 & 2025'],
   ['Unmetered Network Port Speeds', '200 Mbps – 900 Mbps', '200 Mbps – 900 Mbps'],

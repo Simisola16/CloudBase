@@ -126,7 +126,7 @@ export default function DeployVpsPage() {
   const [selectedOsCode, setSelectedOsCode] = useState<string>('');
   const [selectedRegionCode, setSelectedRegionCode] = useState<string>('');
   const [serverLabel, setServerLabel] = useState<string>('');
-  const [adminUsername, setAdminUsername] = useState<string>('administrator');
+  const [adminUsername, setAdminUsername] = useState<string>('admin');
   const [rootPassword, setRootPassword] = useState<string>('');
   const [confirmRootPassword, setConfirmRootPassword] = useState<string>('');
   const [showRootPassword, setShowRootPassword] = useState(false);
@@ -318,7 +318,7 @@ export default function DeployVpsPage() {
   const yearlyPriceCents = combinedMonthlyCents * 12;
   const dueTodayCents = billingCycle === 'ANNUAL' ? yearlyPriceCents : combinedMonthlyCents;
 
-  const normalizedUsername = adminUsername.trim().toLowerCase() || 'administrator';
+  const normalizedUsername = adminUsername.trim().toLowerCase() || 'admin';
   const usernameValid = /^[a-z][a-z0-9_-]{2,31}$/.test(normalizedUsername);
 
   const passwordChecks = useMemo(
@@ -958,7 +958,7 @@ export default function DeployVpsPage() {
                             Server Login Credentials
                           </CardTitle>
                           <CardDescription>
-                            Customize your server username (default: <code className="font-mono">administrator</code>) and password, or leave password blank to auto-generate.
+                            Customize your server username (default: <code className="font-mono">admin</code>) and password, or leave password blank to auto-generate.
                           </CardDescription>
                         </div>
                         <Button
@@ -986,7 +986,7 @@ export default function DeployVpsPage() {
                           value={adminUsername}
                           onChange={(e) => setAdminUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
                           maxLength={32}
-                          placeholder="administrator"
+                          placeholder="admin"
                           className="font-mono text-xs"
                         />
                         {!usernameValid ? (
@@ -995,7 +995,7 @@ export default function DeployVpsPage() {
                           </p>
                         ) : (
                           <p className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-                            Default is <code className="font-mono">administrator</code>. You can change it to any custom admin username.
+                            Default is <code className="font-mono">admin</code>. You can change it to any custom admin username.
                           </p>
                         )}
                       </div>

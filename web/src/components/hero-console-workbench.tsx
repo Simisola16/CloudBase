@@ -57,7 +57,7 @@ const PREVIEW_SERVERS: PreviewServer[] = [
     badges: ['500 Mbps Unmetered', 'SSH Port 22'],
     ip: '198.51.100.24',
     port: 22,
-    username: 'administrator',
+    username: 'admin',
     icon: Terminal,
   },
   {
@@ -72,7 +72,7 @@ const PREVIEW_SERVERS: PreviewServer[] = [
     badges: ['Licensed RDP', 'Port 3389'],
     ip: '198.51.100.48',
     port: 3389,
-    username: 'administrator',
+    username: 'admin',
     icon: Monitor,
   },
   {
@@ -87,7 +87,7 @@ const PREVIEW_SERVERS: PreviewServer[] = [
     badges: ['200 Mbps Port', 'Dedicated IPv4'],
     ip: '198.51.100.72',
     port: 22,
-    username: 'administrator',
+    username: 'admin',
     icon: Server,
   },
   {
@@ -102,7 +102,7 @@ const PREVIEW_SERVERS: PreviewServer[] = [
     badges: ['900 Mbps Port', 'Dedicated IPv4'],
     ip: '198.51.100.96',
     port: 3389,
-    username: 'administrator',
+    username: 'admin',
     icon: Cpu,
   },
 ];

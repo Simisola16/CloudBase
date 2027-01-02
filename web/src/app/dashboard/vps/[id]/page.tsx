@@ -139,7 +139,7 @@ export default function VpsDetailPage() {
   // Power actions & confirmation modals
   const [actionLoading, setActionLoading] = useState<PowerAction | null>(null);
   const [confirmAction, setConfirmAction] = useState<'stop' | 'reboot' | 'reinstall' | null>(null);
-  const [reinstallUsername, setReinstallUsername] = useState('administrator');
+  const [reinstallUsername, setReinstallUsername] = useState('admin');
   const [reinstallPassword, setReinstallPassword] = useState('');
   const [showReinstallPassword, setShowReinstallPassword] = useState(false);
 
@@ -376,7 +376,7 @@ export default function VpsDetailPage() {
             action,
             ...(action === 'reinstall'
               ? {
-                  username: (reinstallUsername.trim().toLowerCase() || 'administrator'),
+                  username: (reinstallUsername.trim().toLowerCase() || 'admin'),
                   ...(reinstallPassword ? { rootPassword: reinstallPassword } : {}),
                 }
               : {}),
@@ -567,7 +567,7 @@ export default function VpsDetailPage() {
 
   const isWindows = vps?.os.family === 'WINDOWS';
   const defaultUsername = vps
-    ? credentials?.username || vps.adminUsername || (isWindows ? 'Administrator' : 'root')
+    ? credentials?.username || vps.adminUsername || 'admin'
     : '';
   const derivedConnectCommand =
     credentials?.connectCommand ||
@@ -1231,7 +1231,7 @@ export default function VpsDetailPage() {
                             (vps.status !== 'ACTIVE' && vps.status !== 'STOPPED')
                           }
                           onClick={() => {
-                            setReinstallUsername((vps.adminUsername || 'administrator').toLowerCase());
+                            setReinstallUsername((vps.adminUsername || 'admin').toLowerCase());
                             setReinstallPassword('');
                             setShowReinstallPassword(false);
                             setConfirmAction('reinstall');
@@ -1478,7 +1478,7 @@ export default function VpsDetailPage() {
                   value={reinstallUsername}
                   onChange={(e) => setReinstallUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
                   maxLength={32}
-                  placeholder="administrator"
+                  placeholder="admin"
                   className="font-mono text-xs"
                 />
               </div>

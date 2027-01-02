@@ -22,7 +22,7 @@ const LINUX_VPS_SPEC: ProductSpec = {
     'Automated provisioning in 1–5 minutes with dedicated public IPv4 & IPv6',
     '4 to 16 vCPU cores, 8 GB to 64 GB RAM, and 80 GB to 1800 GB SSD storage',
     'Unmetered port speeds from 200 Mbps up to 900 Mbps',
-    'Choose your own login username (default: administrator) and strong password',
+    'Choose your own login username (default: admin) and strong password',
     '1-click Start, Stop, Reboot, and clean OS Reinstall from the console',
     'AES-256-GCM encrypted credentials vault and instant USD PDF invoices',
   ],
@@ -36,7 +36,7 @@ const LINUX_VPS_SPEC: ProductSpec = {
   "planCode": "vps-core-16",
   "osCode": "ubuntu-24.04",
   "region": "us-east",
-  "username": "administrator"
+  "username": "admin"
 }`,
 };
 
@@ -62,7 +62,7 @@ const WINDOWS_VPS_SPEC: ProductSpec = {
   "planCode": "vps-pro-16",
   "osCode": "windows-2025",
   "region": "eu-central",
-  "username": "administrator"
+  "username": "admin"
 }`,
 };
 

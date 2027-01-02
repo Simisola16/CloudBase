@@ -105,7 +105,7 @@ export function InteractivePlayground() {
   >(() => VPS_PLANS.map((p) => ({ ...p })));
   const [planCode, setPlanCode] = useState<string>('vps-core-4');
   const [label, setLabel] = useState('prod-web-01');
-  const [username, setUsername] = useState('administrator');
+  const [username, setUsername] = useState('admin');
   const [simStep, setSimStep] = useState<number>(-1);
 
   useEffect(() => {
@@ -150,7 +150,7 @@ export function InteractivePlayground() {
     planCode,
     osCode,
     region,
-    username: username || 'administrator',
+    username: username || 'admin',
   };
   const payloadJson = JSON.stringify(payloadObj, null, 2);
 
@@ -299,7 +299,7 @@ res = requests.post(
               id="vps-pg-user"
               value={username}
               onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
-              placeholder="administrator"
+              placeholder="admin"
               className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 dark:border-[#24344B] dark:bg-[#08111F] dark:text-white"
             />
           </div>

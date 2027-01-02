@@ -120,7 +120,7 @@ export const DOC_PAGES: DocPageData[] = [
           {
             title: 'Choose OS Image, Region & Login Credentials',
             detail:
-              'Pick your exact operating system (e.g., Ubuntu 24.04 LTS or Windows Server 2025), select the global data center closest to your users, name your server, and choose your custom login username (default: administrator) and strong password — or let Database Orbit generate a secure password automatically.',
+              'Pick your exact operating system (e.g., Ubuntu 24.04 LTS or Windows Server 2025), select the global data center closest to your users, name your server, and choose your custom login username (default: admin) and strong password — or let Database Orbit generate a secure password automatically.',
           },
           {
             title: 'Review Billing Cycle, Optional Backup & Complete Checkout',
@@ -140,8 +140,8 @@ export const DOC_PAGES: DocPageData[] = [
         table: {
           headers: ['Platform', 'Typical Ready Time', 'Default Access Port', 'Default Username'],
           rows: [
-            ['Linux Cloud VPS', '1 – 5 minutes', 'SSH · Port 22', 'administrator (customizable)'],
-            ['Windows Server Cloud VPS', '5 – 15 minutes', 'RDP · Port 3389', 'administrator (customizable)'],
+            ['Linux Cloud VPS', '1 – 5 minutes', 'SSH · Port 22', 'admin (customizable)'],
+            ['Windows Server Cloud VPS', '5 – 15 minutes', 'RDP · Port 3389', 'admin (customizable)'],
           ],
         },
         callout: {
@@ -240,7 +240,7 @@ export const DOC_PAGES: DocPageData[] = [
           {
             title: 'Reveal Your Encrypted Credentials',
             detail:
-              'Click Reveal Credentials to copy your username (default: administrator) and password from the encrypted vault.',
+              'Click Reveal Credentials to copy your username (default: admin) and password from the encrypted vault.',
           },
           {
             title: 'Connect from Your Terminal',
@@ -267,7 +267,7 @@ export const DOC_PAGES: DocPageData[] = [
           language: 'bash',
           label: 'SSH Connect',
           code: `# Replace <SERVER_IP> with the dedicated IPv4 from Dashboard -> Servers (VPS)
-ssh administrator@<SERVER_IP>
+ssh admin@<SERVER_IP>
 
 # Or connect explicitly on port 22 with a custom username
 ssh -p 22 yourusername@<SERVER_IP>`,
@@ -321,7 +321,7 @@ uptime && free -h && df -h`,
           {
             title: 'Copy Your Dedicated IP & Password',
             detail:
-              'Open Dashboard → Servers (VPS) → select your Windows server → click Reveal Credentials to view your IPv4 address, username (default: administrator), and password.',
+              'Open Dashboard → Servers (VPS) → select your Windows server → click Reveal Credentials to view your IPv4 address, username (default: admin), and password.',
           },
           {
             title: 'Launch Remote Desktop Client',
@@ -382,7 +382,7 @@ uptime && free -h && df -h`,
         id: 'os-reinstall',
         heading: 'Clean OS Reinstall',
         paragraphs: [
-          'When reinstalling your operating system, you may supply a new custom username (default: administrator) and strong password, or let the control plane generate a fresh secure password automatically.',
+          'When reinstalling your operating system, you may supply a new custom username (default: admin) and strong password, or let the control plane generate a fresh secure password automatically.',
         ],
         callout: {
           tone: 'warning',
@@ -752,7 +752,7 @@ ORDER_ID=$(curl -s -X POST https://api.databaseorbit.com/v1/vps \\
     "region": "EU",
     "interval": "MONTHLY",
     "includeBackup": true,
-    "username": "administrator"
+    "username": "admin"
   }' | jq -r '.data.id')
 
 # 2. Charge workspace default saved card to start provisioning
@@ -785,7 +785,7 @@ const orderRes = await fetch(\`\${API}/vps\`, {
     region: "EU",
     interval: "MONTHLY",
     includeBackup: true,
-    username: "administrator",
+    username: "admin",
   }),
 });
 const { data: order } = await orderRes.json();
@@ -828,7 +828,7 @@ const createRes = await fetch(\`\${API}/vps\`, {
     region: "US-east",
     interval: "ANNUAL",
     includeBackup: true,
-    username: "administrator",
+    username: "admin",
   }),
 });
 const { data: draft }: { data: VpsInstance } = await createRes.json();
@@ -858,7 +858,7 @@ order = requests.post(
         "region": "EU",
         "interval": "MONTHLY",
         "includeBackup": True,
-        "username": "administrator",
+        "username": "admin",
     },
     timeout=15,
 ).json()["data"]
