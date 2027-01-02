@@ -191,7 +191,7 @@ export function CookieConsentBanner() {
               onClick={() => setVisible(false)}
               className="font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]"
             >
-              Terms of Service
+              Terms and Conditions
             </Link>
             .
           </p>

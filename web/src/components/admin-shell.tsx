@@ -156,7 +156,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen bg-[#F7F9FC] dark:bg-[#08111F]">
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 bg-white dark:border-[#24344B] dark:bg-[#0B1526]">
         <div className="flex h-14 items-center justify-between px-4 border-b border-slate-200 dark:border-[#24344B]">
-          <Link href="/admin"><CloudbaseLogo size="sm" /></Link>
+          <Link href="/" title="Go to Database Orbit website" className="inline-flex items-center transition-opacity hover:opacity-85">
+            <CloudbaseLogo size="sm" />
+          </Link>
           <Badge tone="amber">ADMIN</Badge>
         </div>
         <AdminNavItems pathname={pathname} adminUnreadCount={adminUnreadCount} />
@@ -213,7 +215,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
           <div className="relative flex w-72 max-w-[85vw] flex-col bg-white dark:bg-[#0B1526] border-r border-slate-200 dark:border-[#24344B]">
             <div className="flex h-14 items-center justify-between px-4 border-b border-slate-200 dark:border-[#24344B]">
-              <CloudbaseLogo size="sm" />
+              <Link href="/" onClick={() => setMobileOpen(false)} title="Go to Database Orbit website" className="inline-flex items-center transition-opacity hover:opacity-85">
+                <CloudbaseLogo size="sm" />
+              </Link>
               <button type="button" aria-label="Close admin menu" onClick={() => setMobileOpen(false)} className="p-1 text-slate-500">
                 <X className="h-5 w-5" />
               </button>

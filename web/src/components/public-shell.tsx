@@ -374,7 +374,7 @@ export function PublicFooter() {
               <li><Link href="/about" className="hover:text-[#3978F6]">About Database Orbit</Link></li>
               <li><Link href="/contact-sales" className="hover:text-[#3978F6]">Contact Sales</Link></li>
               <li><Link href="/legal/privacy" className="hover:text-[#3978F6]">Privacy Policy</Link></li>
-              <li><Link href="/legal/terms" className="hover:text-[#3978F6]">Terms of Service</Link></li>
+              <li><Link href="/legal/terms" className="hover:text-[#3978F6]">Terms and Conditions</Link></li>
               <li>
                 <button type="button" onClick={openCookiePreferences} className="hover:text-[#3978F6]">
                   Cookie Preferences
