@@ -554,7 +554,7 @@ export default function BillingPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Link href="/dashboard/backups">
                   <Button variant="outline" size="sm">
-                    <ShieldCheck className="h-3.5 w-3.5" /> Add Backup ($1/mo)
+                    <ShieldCheck className="h-3.5 w-3.5" /> Add Backup ($11/mo)
                   </Button>
                 </Link>
                 <Link href="/dashboard/vps/new">

@@ -391,7 +391,7 @@ export default function AdminSubscriptionsPage() {
     }
   };
 
-  // Combine Cloud VPS subscriptions, $1/mo Backup add-ons, Free Trials, and Custom Plans into one live list
+  // Combine Cloud VPS subscriptions, $11/mo Backup add-ons, Free Trials, and Custom Plans into one live list
   const unifiedRows = useMemo<UnifiedAdminSubscriptionRow[]>(() => {
     const list: UnifiedAdminSubscriptionRow[] = [];
 
@@ -682,7 +682,7 @@ export default function AdminSubscriptionsPage() {
               Subscriptions, Free Trials &amp; Custom Plans
             </h1>
             <p className="text-xs text-slate-600 dark:text-[#A8B3C5]">
-              View all active Cloud VPS servers, $1/mo Backup add-ons, zero-invoice Free Trials, and custom USD client plans in one place.
+              View all active Cloud VPS servers, $11/mo Backup add-ons, zero-invoice Free Trials, and custom USD client plans in one place.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -737,7 +737,7 @@ export default function AdminSubscriptionsPage() {
           {[
             { id: 'ALL' as const, label: `All (${unifiedRows.length})` },
             { id: 'VPS' as const, label: `Cloud VPS (${vpsCount})` },
-            { id: 'VPS_BACKUP' as const, label: `Backups ($1/mo) (${backupCount})` },
+            { id: 'VPS_BACKUP' as const, label: `Backups ($11/mo) (${backupCount})` },
             { id: 'FREE_TRIAL' as const, label: `Free Trials (${unifiedRows.filter((r) => r.kind === 'FREE_TRIAL').length})` },
             { id: 'CUSTOM' as const, label: `Custom Plans (${customCount})` },
           ].map((tab) => (
@@ -763,7 +763,7 @@ export default function AdminSubscriptionsPage() {
           loading={loading}
           searchPlaceholder="Filter by organization, client email, server, or plan…"
           emptyTitle="No subscriptions in this category yet"
-          emptyDescription="Active Cloud VPS servers, $1/mo Backup add-ons, Free Trials, and Custom Plans appear here automatically."
+          emptyDescription="Active Cloud VPS servers, $11/mo Backup add-ons, Free Trials, and Custom Plans appear here automatically."
         />
       </div>
 

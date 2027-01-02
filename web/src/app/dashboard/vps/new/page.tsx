@@ -1236,7 +1236,7 @@ export default function DeployVpsPage() {
                         </div>
                       </div>
 
-                      {/* Optional Automated Cloud Backup Upsell Prompt ($1/mo) */}
+                      {/* Optional Automated Cloud Backup Upsell Prompt ($11/mo) */}
                       <div
                         className={`rounded-xl border p-3.5 transition-all ${
                           includeBackup

@@ -304,7 +304,7 @@ export default function BackupsPage() {
               <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 Cloud VPS Backups
               </h1>
-              <Badge tone="blue">$1 / mo per VPS</Badge>
+              <Badge tone="blue">$11 / mo per VPS</Badge>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-[#A8B3C5]">
               Purchase automated off-site cloud backups for any Cloud VPS in your workspace. Active backup plans appear automatically in your Active Subscriptions.
@@ -408,7 +408,7 @@ export default function BackupsPage() {
               <EmptyState
                 icon={<Server className="h-5 w-5" />}
                 title="No active Cloud VPS servers yet"
-                description="Deploy a Linux or Windows Cloud VPS first, then return here to purchase $1/mo Automated Cloud Backup for your server."
+                description="Deploy a Linux or Windows Cloud VPS first, then return here to purchase $11/mo Automated Cloud Backup for your server."
                 action={
                   <Link href="/dashboard/vps/new">
                     <Button>
@@ -419,12 +419,12 @@ export default function BackupsPage() {
               />
             ) : (
               <>
-                {/* ───────────── PURCHASE CLOUD BACKUP ($1/mo) ───────────── */}
+                {/* ───────────── PURCHASE CLOUD BACKUP ($11/mo) ───────────── */}
                 <div className="grid gap-6 lg:grid-cols-12">
                   {/* Left: VPS Selector */}
                   <Card className="lg:col-span-7">
                     <CardHeader>
-                      <CardTitle>Buy Automated Cloud Backup ($1/mo)</CardTitle>
+                      <CardTitle>Buy Automated Cloud Backup ($11/mo)</CardTitle>
                       <CardDescription>
                         {eligibleServers.length > 1
                           ? 'Choose which Cloud VPS server you want to add Automated Cloud Backup to.'
@@ -536,7 +536,7 @@ export default function BackupsPage() {
                                       <Badge tone="green">Backup Active</Badge>
                                     ) : (
                                       <div className="font-mono text-xs font-semibold text-[#3978F6] dark:text-[#55A6FF]">
-                                        $1.00/mo
+                                        $11.00/mo
                                       </div>
                                     )}
                                   </div>
@@ -635,7 +635,7 @@ export default function BackupsPage() {
                       >
                         <CreditCard className="h-4 w-4" />
                         {selectedServer
-                          ? `Buy Backup for ${selectedServer.label} ($1.00)`
+                          ? `Buy Backup for ${selectedServer.label} ($11.00)`
                           : 'All Servers Backed Up'}
                       </Button>
                       {!billingReady && billing && (
@@ -667,7 +667,7 @@ export default function BackupsPage() {
                     {protectedServers.length === 0 ? (
                       <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500 dark:border-[#24344B] dark:text-[#A8B3C5]">
                         No active backup subscriptions yet. Select a Cloud VPS above and click{' '}
-                        <strong className="text-slate-900 dark:text-white">Buy Backup ($1.00)</strong> to activate cloud backups immediately.
+                        <strong className="text-slate-900 dark:text-white">Buy Backup ($11.00)</strong> to activate cloud backups immediately.
                       </div>
                     ) : (
                       <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-[#24344B] dark:border-[#24344B]">

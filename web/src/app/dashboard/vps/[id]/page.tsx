@@ -892,7 +892,7 @@ export default function VpsDetailPage() {
                     </div>
                   </div>
 
-                  {/* Ask whether client wants to add $1/mo Automated Cloud Backup before paying */}
+                  {/* Ask whether client wants to add $11/mo Automated Cloud Backup before paying */}
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3.5 dark:border-[#24344B] dark:bg-[#08111F]">
                     <div className="flex items-start gap-2.5">
                       <ShieldCheck className={`mt-0.5 h-4 w-4 shrink-0 ${vps.backup?.enabled ? 'text-emerald-500' : 'text-[#3978F6]'}`} />
@@ -912,7 +912,7 @@ export default function VpsDetailPage() {
                         loading={togglingDraftBackup}
                         onClick={() => void handleToggleDraftBackup(!vps.backup?.enabled)}
                       >
-                        {vps.backup?.enabled ? 'Backup Added (Remove)' : 'Yes, Add Backup (+$1/mo)'}
+                        {vps.backup?.enabled ? 'Backup Added (Remove)' : 'Yes, Add Backup (+$11/mo)'}
                       </Button>
                     </div>
                   </div>
@@ -1283,7 +1283,7 @@ export default function VpsDetailPage() {
                             href={`/dashboard/backups?vps=${encodeURIComponent(vps.id)}`}
                             className="font-medium text-[#3978F6] hover:underline dark:text-[#55A6FF]"
                           >
-                            Add Backup ($1/mo) →
+                            Add Backup ($11/mo) →
                           </Link>
                         ) : (
                           <span className="text-slate-400">Not enabled</span>

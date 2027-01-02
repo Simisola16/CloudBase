@@ -70,7 +70,7 @@ export const DOC_PAGES: DocPageData[] = [
             ['Operating Systems', 'Ubuntu, Debian, Rocky Linux, AlmaLinux, and licensed Windows Server 2022 & 2025'],
             ['Networking', 'Dedicated public IPv4, /64 IPv6 subnet, and unmetered port speeds (200 Mbps – 900 Mbps)'],
             ['Access & Security', 'Custom SSH/RDP credentials, AES-256-GCM encrypted vault, Google Authenticator 2FA'],
-            ['Automated Backups', 'Optional $1.00/mo Automated Cloud Backup add-on per server (enable at checkout or anytime)'],
+            ['Automated Backups', 'Optional $11.00/mo Automated Cloud Backup add-on per server (enable at checkout or anytime)'],
             ['Billing & Invoices', 'Flat Monthly or Annual (×12) USD card billing, saved cards, instant official PDF receipts'],
             ['Teams & Automation', 'Isolated company workspaces, role-based team invites, scoped API keys, and REST API v1'],
             ['24/7 Support', 'Instant Orbito AI assistant, live human agent chat, and tracked support tickets'],
@@ -125,7 +125,7 @@ export const DOC_PAGES: DocPageData[] = [
           {
             title: 'Review Billing Cycle, Optional Backup & Complete Checkout',
             detail:
-              'On Step 3 (Review & Pay), choose Monthly or Annual (price × 12) USD billing, decide whether to add Automated Cloud Backups (+$1.00/mo or +$12.00/yr), and pay securely using your debit/credit card or a saved card.',
+              'On Step 3 (Review & Pay), choose Monthly or Annual (price × 12) USD billing, decide whether to add Automated Cloud Backups (+$11.00/mo or +$132.00/yr), and pay securely using your debit/credit card or a saved card.',
           },
           {
             title: 'Copy Your IPv4 & Connect via SSH or RDP',
@@ -256,7 +256,7 @@ export const DOC_PAGES: DocPageData[] = [
           'Update packages immediately after connecting (sudo apt update && sudo apt upgrade -y on Ubuntu/Debian).',
           'Add your SSH public key to ~/.ssh/authorized_keys for passwordless key-based sign-in.',
           'Enable a host firewall (such as UFW) allowing SSH (22) and only the application ports you need (e.g., 80 and 443).',
-          'Consider enabling the $1.00/mo Automated Cloud Backup add-on from Dashboard → Backups before putting production workloads live.',
+          'Consider enabling the $11.00/mo Automated Cloud Backup add-on from Dashboard → Backups before putting production workloads live.',
         ],
       },
     ],
@@ -341,7 +341,7 @@ uptime && free -h && df -h`,
         bullets: [
           'Use a strong, unique Administrator password (14+ characters with mixed case, numbers, and symbols).',
           'Keep Windows Update current and leave Windows Defender Firewall enabled.',
-          'Enable Automated Cloud Backups ($1.00/mo) from Dashboard → Backups if your server stores business files, accounting tools, or ERP data.',
+          'Enable Automated Cloud Backups ($11.00/mo) from Dashboard → Backups if your server stores business files, accounting tools, or ERP data.',
         ],
       },
     ],
@@ -397,21 +397,21 @@ uptime && free -h && df -h`,
   {
     slug: 'cloud-backups',
     section: 'Backups, Billing & Security',
-    title: 'Automated Cloud Backups ($1/mo)',
+    title: 'Automated Cloud Backups ($11/mo)',
     summary:
-      'Protect any Linux or Windows Cloud VPS with per-server Automated Cloud Backups for $1.00/mo ($12.00/yr on annual billing).',
+      'Protect any Linux or Windows Cloud VPS with per-server Automated Cloud Backups for $11.00/mo ($132.00/yr on annual billing).',
     readTime: '3 min read',
     body: [
       {
         id: 'how-backups-work',
         heading: 'Simple Per-Server Backup Protection',
         paragraphs: [
-          'Database Orbit offers optional Automated Cloud Backups at a flat $1.00/month per Cloud VPS ($12.00/year when paired with Annual server billing). If your workspace runs multiple servers, you choose exactly which Cloud VPS instances you want backed up.',
+          'Database Orbit offers optional Automated Cloud Backups at a flat $11.00/month per Cloud VPS ($132.00/year when paired with Annual server billing). If your workspace runs multiple servers, you choose exactly which Cloud VPS instances you want backed up.',
         ],
         table: {
           headers: ['Detail', 'Specification'],
           rows: [
-            ['Price', '$1.00 / month per protected Cloud VPS ($12.00 / year on annual checkout)'],
+            ['Price', '$11.00 / month per protected Cloud VPS ($132.00 / year on annual checkout)'],
             ['Scope', 'Per-server selection — protect one, several, or all VPS instances'],
             ['Billing Visibility', 'Listed cleanly under Active Subscriptions alongside your Cloud VPS servers'],
             ['Renewal Control', 'Auto-renews on your saved payment card; toggle off or cancel anytime'],
@@ -425,12 +425,12 @@ uptime && free -h && df -h`,
           {
             title: 'During New Server Checkout (Step 3: Review & Pay)',
             detail:
-              'On Step 3 of /dashboard/vps/new, toggle "Add Automated Cloud Backup (+$1.00/mo or +$12.00/yr)" to bundle backup protection into your single checkout payment automatically.',
+              'On Step 3 of /dashboard/vps/new, toggle "Add Automated Cloud Backup (+$11.00/mo or +$132.00/yr)" to bundle backup protection into your single checkout payment automatically.',
           },
           {
             title: 'Anytime on Existing Servers (Dashboard → Backups)',
             detail:
-              'Open Dashboard → Backups (/dashboard/backups), pick the Cloud VPS you want to protect from your server list, and click Buy Backup ($1/mo) using your saved card or card checkout.',
+              'Open Dashboard → Backups (/dashboard/backups), pick the Cloud VPS you want to protect from your server list, and click Buy Backup ($11/mo) using your saved card or card checkout.',
           },
         ],
       },
@@ -584,7 +584,7 @@ uptime && free -h && df -h`,
             ['PATCH /v1/vps/:id', 'Rename server label or update auto-renewal preference', 'API Key / Bearer'],
             ['POST /v1/vps/:id/charge-saved-card', 'Pay for a draft Cloud VPS order using your default saved card', 'API Key / Bearer'],
             ['POST /v1/vps/:id/cancel', 'Cancel a Cloud VPS subscription at period end or immediately', 'API Key / Bearer'],
-            ['PATCH /v1/vps/:id/backup-addon', 'Update Automated Cloud Backup ($1/mo) auto-renewal settings', 'API Key / Bearer'],
+            ['PATCH /v1/vps/:id/backup-addon', 'Update Automated Cloud Backup ($11/mo) auto-renewal settings', 'API Key / Bearer'],
             ['GET /v1/billing/invoices', 'List paid USD invoices and PDF receipt records', 'API Key / Bearer'],
           ],
         },
@@ -720,7 +720,7 @@ if servers:
           {
             title: '2. Create Draft Server Order',
             detail:
-              'Call POST /v1/vps with planCode, osCode, region, interval ("MONTHLY" or "ANNUAL"), optional includeBackup: true ($1/mo), server label, and custom username/rootPassword.',
+              'Call POST /v1/vps with planCode, osCode, region, interval ("MONTHLY" or "ANNUAL"), optional includeBackup: true ($11/mo), server label, and custom username/rootPassword.',
           },
           {
             title: '3. Charge Saved Card & Start Provisioning',
@@ -774,7 +774,7 @@ const headers = {
   "X-API-Key": process.env.DATABASE_ORBIT_API_KEY,
 };
 
-// 1. Create draft Cloud VPS order (with optional $1/mo backup)
+// 1. Create draft Cloud VPS order (with optional $11/mo backup)
 const orderRes = await fetch(\`\${API}/vps\`, {
   method: "POST",
   headers,

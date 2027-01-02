@@ -56,7 +56,7 @@ export interface VpsCatalogDto {
 
 import { formatUsd } from '@cloudbase/shared';
 
-export const VPS_BACKUP_ADDON_PRICE_CENTS = 100;
+export const VPS_BACKUP_ADDON_PRICE_CENTS = 1100;
 
 /**
  * Formats Admin-configured VPS prices accurately without rounding fractional cents
