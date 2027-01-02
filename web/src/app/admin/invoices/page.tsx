@@ -51,11 +51,33 @@ export default function AdminInvoicesPage() {
       subtitle="Customer billing invoices tracked in the Database Orbit ledger with PDF generation and email delivery."
       endpoint="/admin/invoices"
       columns={[
-        { key: 'num', header: 'Invoice #', render: (r) => <span className="font-mono text-xs">{r.number ?? r.id}</span> },
+        {
+          key: 'num',
+          header: 'Invoice #',
+          render: (r) => (
+            <div>
+              <div className="font-mono text-xs font-semibold">{r.number ?? r.id}</div>
+              {r.lineDescription && <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">{r.lineDescription}</div>}
+            </div>
+          ),
+        },
         { key: 'org', header: 'Organization', render: (r) => r.organization?.name ?? '—' },
         { key: 'due', header: 'Due', render: (r) => formatUsd(r.amountDueCents, { showCents: true }) },
         { key: 'paid', header: 'Paid', render: (r) => formatUsd(r.amountPaidCents, { showCents: true }) },
         { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
+        {
+          key: 'issued',
+          header: 'Issued',
+          render: (r) => (
+            <span className="text-xs text-slate-500">
+              {new Date(r.issuedAt ?? r.createdAt).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: '2-digit',
+              })}
+            </span>
+          ),
+        },
         {
           key: 'actions',
           header: 'Receipt',

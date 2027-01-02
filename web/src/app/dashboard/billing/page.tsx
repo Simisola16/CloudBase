@@ -288,7 +288,16 @@ export default function BillingPage() {
   };
 
   const invoiceColumns: Column<any>[] = [
-    { key: 'num', header: 'Invoice', render: (r) => <span className="font-mono text-xs">{r.number ?? r.id}</span> },
+    {
+      key: 'num',
+      header: 'Invoice',
+      render: (r) => (
+        <div>
+          <div className="font-mono text-xs">{r.number ?? r.id}</div>
+          {r.lineDescription && <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">{r.lineDescription}</div>}
+        </div>
+      ),
+    },
     { key: 'due', header: 'Amount Due', render: (r) => formatUsd(r.amountDueCents, { showCents: true }) },
     { key: 'paid', header: 'Paid (USD)', render: (r) => formatUsd(r.amountPaidCents, { showCents: true }) },
     { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },

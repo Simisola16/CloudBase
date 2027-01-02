@@ -147,7 +147,7 @@ export default function InvoicesPage() {
             {r.number ?? `CB-${r.id.slice(-8).toUpperCase()}`}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-[#A8B3C5]">
-            {r.subscription?.plan?.name ? `Database Orbit ${r.subscription.plan.name}` : 'Infrastructure Plan'}
+            {r.lineDescription || (r.subscription?.plan?.name ? `Database Orbit ${r.subscription.plan.name}` : 'Infrastructure Plan')}
           </div>
         </div>
       ),
@@ -397,11 +397,16 @@ export default function InvoicesPage() {
                     <tr>
                       <td className="py-3">
                         <div className="font-semibold text-slate-900">
-                          {selectedInvoice.subscription?.plan?.name
-                            ? `Database Orbit ${selectedInvoice.subscription.plan.name} Plan (${selectedInvoice.subscription.interval === 'ANNUAL' ? 'Annual' : 'Monthly'})`
-                            : 'Database Orbit Infrastructure Subscription'}
+                          {selectedInvoice.lineDescription ||
+                            (selectedInvoice.subscription?.plan?.name
+                              ? `Database Orbit ${selectedInvoice.subscription.plan.name} Plan (${selectedInvoice.subscription.interval === 'ANNUAL' ? 'Annual' : 'Monthly'})`
+                              : 'Database Orbit Infrastructure Subscription')}
                         </div>
-                        <div className="text-[11px] text-slate-500">Period: {previewPeriod}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {selectedInvoice.lineSubtext
+                            ? `${selectedInvoice.lineSubtext} · Period: ${previewPeriod}`
+                            : `Period: ${previewPeriod}`}
+                        </div>
                       </td>
                       <td className="py-3 text-right">1</td>
                       <td className="py-3 text-right font-semibold">
